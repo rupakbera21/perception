@@ -1,0 +1,151 @@
+// Continuous signed fields, evaluated directly at display resolution.
+// The contour and the rounded normal field share the same moving free surface.
+const metalShader=`#version 300 es
+precision highp float;
+uniform vec4 phase;
+uniform vec2 pointer;
+uniform float px;
+in vec2 pos;
+out vec4 outputColor;
+float sat(float x){return clamp(x,0.,1.);}
+float joinMetal(float a,float b,float k){
+ float h=max(k-abs(a-b),0.);
+ return min(a,b)-.25*h*h/k;
+}
+float intersect(float a,float b,float k){return -joinMetal(-a,-b,k);}
+float square(float v){return v*v;}
+float lobe(float value,float width){
+ float t=value/width;return exp2(-1.4427*t*t);
+}
+float logo(vec2 p,float k){
+ float x=p.x,y=p.y;
+ float top=intersect(-y-.5,y-.5,k);
+ float xR=intersect(-1.62-x,x+.2,k);
+ float notch=joinMetal(y,(.531915*(x+1.14)-y)*.882,k);
+ float R=intersect(intersect(xR,top,k),notch,k)-.015;
+ float V=(x-1.01-1.22*intersect(y,-y,k))*.634;
+ float B=intersect(intersect(.37-x,top,k),V,k)-.015;
+ return x<.085?R:B;
+}
+float surface(vec2 p,vec2 wave,float bevel){
+ float t=phase.x,m=phase.y,velocity=phase.z,fill=phase.w;
+ float melt=smoothstep(0.,.79,m),push=smoothstep(0.,.68,m);
+ float body=smoothstep(.36,1.,m);
+ float recoil=(m-.49)*14.;
+ float pulse=.046*sin(2.32*t)+.145*sin(recoil)*exp(-abs(recoil)*.36)*melt+.009*velocity;
+ float drift=body*(pointer.x*.095+.026*sin(t*1.9));
+ float lift=body*pointer.y*.09;
+ vec2 a=vec2(-.97+push*.62+body*.085+drift,lift+melt*(.05+.05*cos(1.43*t)));
+ vec2 b=vec2(.94-push*.585-body*.135+drift,lift-melt*(.07+.052*sin(t*1.73)));
+ vec2 v=p-wave.yx*melt;
+ float radius=.59+.045*body;
+ vec2 L=v-a,R=v-b;
+ float f;
+ if(m==0.)f=logo(p,bevel);
+ else{
+  float l=(dot(L*L,vec2(.88+pulse,1.03-pulse))-radius*radius)/(2.*radius);
+  float r=(dot(R*R,vec2(1.04-pulse,.94+pulse))-square(radius-.05))/(2.*(radius-.05));
+  if(melt<1.){
+   vec2 left=L+vec2(-.97,0.),right=R+vec2(.94,0.);
+   l=mix(left.x<.085?logo(left,bevel):left.x+.2,l,melt);
+   r=mix(right.x>.085?logo(right,bevel):.37-right.x,r,melt);
+  }
+  f=joinMetal(l,r,.045+push*.21+body*.30);
+  float pull=smoothstep(.075,.325,m)*(1.-smoothstep(.26,.61,m));
+  f-=.155*pull/((1.+75.*square(p.y+.164+.048*sin(t*2.6+p.x*4.)))*(1.+8.*p.x*p.x));
+ }
+ float contained=1.-smoothstep(0.,.2,m);
+ f+=contained*(.003+.16*wave.y+.143*wave.x);
+ if(fill<1.){
+  bool left=p.x<.085;
+  float travel=left?2.48*sat((fill-.427)/.573):2.23*sat(fill/.61);
+  float u=max(0.,(left?-.19:1.63)-p.x);
+  float direct=length(vec2(.831*u,1.49*(p.y+.49)));
+  float around=left?1.085+length(p-vec2(-1.11,.005))*1.08:1.015+length(p-vec2(.985,-.01))*1.14;
+  float detour=smoothstep(-.14,.17,p.y)*smoothstep(0.,.41,p.x-(left?-1.35:.64));
+  float front=mix(direct,around,detour)+(wave.x*1.55+wave.y*1.62)*smoothstep(0.,.29,travel);
+  f=(left&&travel==0.)?.24:intersect(f,front-travel,.108+bevel*.22);
+  float strand=smoothstep(.31,.433,fill);
+  float link=smoothstep(.31,.38,fill)*(1.-smoothstep(.462,.557,fill));
+  if(link>0.){
+   float center=-.32+.05*cos(7.*p.x+t*2.8)-.085*sin(4.6*p.x+t);
+   float end=.42-.69*strand;
+   float thread=length(vec2(max(0.,max(end-p.x,p.x-.42)),p.y-center))-link*(.062+.023*sin(p.x*15.+t*4.));
+   f=joinMetal(f,thread,max(.0001,.09*link));
+  }
+ }
+ return f;
+}
+void main(){
+ float t=phase.x;
+ vec2 p=pos;
+ vec2 wave=vec2(.024*sin(p.x*5.8+t*1.45)+.04*sin(p.x*3.2-t*1.15),
+                .024*sin(p.y*5.2-t*1.65)+.029*sin(p.y*3.2+t*1.2));
+ float dist=surface(p,wave,.018);
+ float g=surface(p,wave,.345);
+ vec2 gradient=vec2(dFdx(g),-dFdy(g))/px;
+ if(dist>px){outputColor=vec4(0.);return;}
+ if(phase.y==0.&&phase.w==1.){
+  vec2 e=vec2(.006,0.);
+  gradient=vec2(logo(p+e,.345)-logo(p-e,.345),logo(p+e.yx,.345)-logo(p-e.yx,.345))/.012;
+ }
+ float coverage=1.-smoothstep(-.72*px,.72*px,dist);
+ float depth=max(.0001,-dist);
+ float rim=1./(1.+depth*9.);
+ vec2 tilt=vec2(.062*sin(t*.93)-pointer.x*.09,.043*cos(t*.77)-pointer.y*.07);
+ vec2 roll=vec2(1.89*wave.x+1.23*wave.y,1.81*wave.y-1.66*wave.x);
+ vec3 normal=normalize(vec3(gradient*(.61+.48*rim)+roll+tilt,sqrt(.002+1.94*depth)));
+ vec3 ray=reflect(vec3(0.,0.,-1.),normal);
+ float u=ray.x,v=ray.y,z=ray.z;
+ float h=v+.135*sin(3.2*u+.93*z)+.09*u;
+ float box=lobe(h+.50,.28)*(.65+.35*z);
+ float strip=lobe(h+.23,.059)+.64*lobe(h+.81,.124);
+ float floorLight=lobe(h-.48,.135)*(.59+.4*cos(4.*u));
+ float side=lobe(u+.845+.075*v,.083)+.89*lobe(u-.84+.12*v,.087);
+ float white=.042+.89*box+.86*strip+.74*floorLight+.76*side+.92*lobe(normal.z-.17,.097)
+      +.31*lobe(h-.185,.041)+.27*lobe(z+.79,.29)+.074*(1.-v);
+ float red=.71*lobe(h-.79,.062)+.17*lobe(h-.85,.18)+.33*lobe(u+.97,.078);
+ vec3 color=white*vec3(.963,.994,1.047)+red*vec3(1.,.044,.115);
+ outputColor=vec4(min(vec3(1.),color)*coverage,coverage);
+}`;
+function chromeSurface(canvas){
+ const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false});
+ if(!gl)return fluidSurface(canvas);
+ const program=gl.createProgram();
+ const vertex=`#version 300 es
+ out vec2 pos;
+ void main(){
+  vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
+  gl_Position=vec4(p,0.,1.);
+  pos=p*vec2(2.,-1.);
+ }`;
+ function compile(type,code){
+  const shader=gl.createShader(type);gl.shaderSource(shader,code);gl.compileShader(shader);
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+  gl.attachShader(program,shader);
+ }
+ try{
+  compile(gl.VERTEX_SHADER,vertex);compile(gl.FRAGMENT_SHADER,metalShader);gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ }catch(err){
+  console.warn(err.message);const copy=canvas.cloneNode();canvas.replaceWith(copy);
+  return fluidSurface(copy);
+ }
+ gl.useProgram(program);
+ const phase=gl.getUniformLocation(program,'phase'),pointer=gl.getUniformLocation(program,'pointer'),px=gl.getUniformLocation(program,'px');
+ canvas.dataset.renderer='webgl2';
+ return (t,m,speed,x,y,fill)=>{
+  canvas.hidden=fill<=0;
+  if(fill<=0)return;
+  const box=scale/dpr,r=Math.min(640,Math.ceil(box*Math.min(2.4,devicePixelRatio*1.44)));
+  if(canvas.width!==4*r){
+   canvas.width=4*r;canvas.height=2*r;gl.viewport(0,0,4*r,2*r);
+   gl.uniform1f(px,1/r);
+  }
+  canvas.style.width=box*4+'px';canvas.style.height=box*2+'px';
+  canvas.style.transform='translate(-50%,-50%) translateY('+(.015*box*Math.sin(t*1.25))+'px)';
+  canvas.style.opacity=ease(fill/.018);
+  gl.uniform4f(phase,t,m,speed,fill);gl.uniform2f(pointer,x,y);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+ };
+}
