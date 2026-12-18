@@ -9,8 +9,19 @@ for(const name of ['undertow','mercury','gel']){
  }).catch(()=>null);
  clips[name]={bytes};
 }
-let ambient,wetGain,wetPan,wetFilter,wetPlayer,metalPlayer,metalStart=null;
+let reaper,wetGain,wetPan,wetFilter,wetPlayer,metalPlayer,metalStart=null;
 let prevX,prevY,prevTime=-Infinity,travel=0,pressure=0,lastWet=0;
+let reaperLevel=0;
+// Undertow belongs to the figure. It follows the hand, builds as the
+// surface opens and recedes independently of the submerged heartbeat.
+function reaperSound(motion,depth){
+ if(!reaper)return;
+ const level=motion>0?Math.min(1.14,Math.pow(motion,.39)*(.84+.45*depth)):0;
+ if(level===reaperLevel)return;
+ const at=audio.currentTime;
+ reaper.gain.setTargetAtTime(level,at,level>reaperLevel?.105:.37);
+ reaperLevel=level;
+}
 function player(buffer,bus,gain,loop,offset=0){
  const channel=audio.createGain(),source=audio.createBufferSource();
  channel.gain.value=gain;source.buffer=buffer;source.loop=loop;
@@ -33,7 +44,7 @@ function resetPour(){
  if(metalPlayer){metalPlayer.stop();metalPlayer=null}
 }
 function startLayers(){
- ambient=audio.createGain();ambient.gain.value=.79;ambient.connect(below);
+ reaper=audio.createGain();reaper.gain.value=0;reaper.connect(mix);
  wetGain=audio.createGain();wetGain.gain.value=0;
  wetFilter=audio.createBiquadFilter();wetFilter.type='lowpass';wetFilter.frequency.value=800;
  wetPan=audio.createStereoPanner?audio.createStereoPanner():audio.createGain();
@@ -42,7 +53,7 @@ function startLayers(){
   clip.bytes.then(async bytes=>{
    if(!bytes)return;
    clip.buffer=await audio.decodeAudioData(bytes);
-   if(name==='undertow')player(clip.buffer,ambient,1,true);
+   if(name==='undertow')player(clip.buffer,reaper,1,true);
    if(name==='gel')wetPlayer=player(clip.buffer,wetFilter,1,true);
    if(name==='mercury')joinPour();
   }).catch(()=>console.warn('Audio layer unavailable: '+name));
@@ -61,15 +72,16 @@ function dragSound(x,y,now){
  prevTime=now;prevX=x;prevY=y;
 }
 function quietDrag(){
- travel=pressure=lastWet=0;prevTime=-Infinity;
+ travel=pressure=lastWet=0;prevTime=-Infinity;reaperSound(0,0);
  if(wetGain)wetGain.gain.setTargetAtTime(0,audio.currentTime,.038);
 }
 function jellySound(dt){
- if(!enabled||!wetPlayer){travel=0;return}
+ if(!enabled){travel=0;return}
  const speed=1-Math.exp(-travel/(dt*490));
  travel=0;
  pressure+=(speed-pressure)*(1-Math.exp(-dt/(speed>pressure?.035:.083)));
- if(pressure<.004&&!lastWet)return;
+ reaperSound(pressure<.004?0:pressure,water.volume);
+ if(!wetPlayer||(pressure<.004&&!lastWet))return;
  const at=audio.currentTime;
  const amount=pressure<.004?0:Math.pow(pressure,.58)*(.53+.11*water.volume);
  // Smooth the touch but leave a short wet release after the pointer stops.
@@ -91,9 +103,14 @@ function voice(bus,hz,at,len,gain,end=hz,attack=.048,type='sine',pan=0){
  }else v.connect(bus);
  o.start(at);o.stop(at+len+.04);
 }
-function typing(ch){
- if(!enabled||!ch.trim())return;
- const at=audio.currentTime,code=ch.charCodeAt(0);
+// The audio thread can keep time even if rendering skips a character.
+function scheduleTyping(text,start,step){
+ for(let i=0;i<text.length;i++){
+  if(text[i].trim())typing(text[i],start+(i+1)*step);
+ }
+}
+function typing(ch,at){
+ const code=ch.charCodeAt(0);
  const click=audio.createBufferSource(),gain=audio.createGain();
  click.buffer=clickBuffer;click.playbackRate.value=.81+code%10*.04;
  gain.gain.value=.08;click.connect(gain).connect(mix);click.start(at);
@@ -138,6 +155,11 @@ function exposureSound(depth){
  }
  lastMix=depth;
 }
+function startSceneSound(){
+ if(!enabled)return;
+ joinPour();lastMix=-1;exposureSound(water.volume);
+ schedule();timer=setInterval(schedule,75);
+}
 function sound(on){
  if(on&&!audio){
   try{
@@ -159,7 +181,10 @@ function sound(on){
  if(audio){
   if(on)audio.resume().catch(()=>sound(false));
   mix.gain.setTargetAtTime(on?.82:0,audio.currentTime,on?.018:.043);
-  if(on){joinPour();lastMix=-1;exposureSound(water.volume);schedule();timer=setInterval(schedule,75)}
+  if(on){
+   if(stage===2)startSceneSound();
+   else below.gain.setValueAtTime(0,audio.currentTime);
+  }
   else{
    quietDrag();inside.gain.setTargetAtTime(0,audio.currentTime,.025);
    if(metalPlayer){metalPlayer.stop(audio.currentTime+.24);metalPlayer=null}

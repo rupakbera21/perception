@@ -4,7 +4,7 @@ An interactive portfolio by Rupak Bera. The opening scene combines a liquid-meta
 
 ## Explore the scene
 
-Choose **Enter with sound** or **Enter muted** when the counter reaches 100%. Rub a small area above the monogram to reveal the hidden layer. Stop moving and the surface closes again.
+The black loader displays a rotating, dot-shaded icosahedron. Choose **Enter with sound** or **Enter muted** when the counter reaches 100%. The quote and title type out before the mercury arrives. With sound enabled, moving the pointer brings in the darker soundtrack. Rub a small area above the monogram to reveal the hidden layer. Stop moving and the surface closes again.
 
 Scroll or swipe vertically to merge the letters and reverse the gesture to restore them. You can also use the up and down arrow keys. Press **M** to toggle sound or **Esc** to replay the introduction.
 
@@ -25,6 +25,7 @@ The `docs/` directory contains the complete static site and can be served direct
 | Files in docs/ | Purpose |
 | --- | --- |
 | index.html, scene.js | Layout, loading sequence, ASCII rendering and input |
+| icosahedron.js | Canvas adaptation of the [Framer AsciiHero](https://framer.com/m/AsciiHero-pvQb7d.js@KNfGpIgfyzZLwQmuoUMn) icosahedron with dot shading |
 | chrome.js, fluid.js | WebGL 2 mercury shader and Canvas fallback |
 | flight.js, stream.js | Mercury flyby and its rendering worker |
 | water.js, watcher.js | Surface deformation and the hidden figure |

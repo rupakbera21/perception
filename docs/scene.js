@@ -117,117 +117,112 @@ function beneath(t){
  }
  ctx.globalAlpha=1;
 }
-function scramble(text,n){
- if(calm)return text;
- return [...text].map((c,i)=>i<text.length*n||c==='\n'||c===' '?c:chars[Math.floor(Math.random()*chars.length)]).join('');
-}
-let stamp=-1,velocity=0,pour,lastField=-1,ready=false;
+let velocity=0,pour,lastField=-1,ready=false;
 let molten=$('fluid');
-function phaseTitle(now,elapsed){
- // The counter times the opening sequence. It never measures network bytes.
- const span=calm?1.6:6.8;
- const p=clamp(elapsed/span);
- $('value').textContent=Math.floor(p*100);
- if(ready)return;
- if(now-stamp>=55){
-  stamp=now;
-  const first=p<.47;
-  let n=first?p/.47:(p-.47)/.53;
-  const visible=n<.25?ease(n/.25):1-ease((n-.66)/.28);
-  const phrase=first?'RUPAK BERA\nCREATIVE DESIGNER':'COMPUTER SCIENCE';
-  words.textContent=scramble(phrase,visible);
-  words.style.opacity=ease(n/.065)*(1-ease((n-.84)/.12));
+const solid=icosahedron(),quote=$('quote');
+const title='PERCEPTION',quoteStep=.042,titleStep=.104;
+let quoteDuration,introClock;
+let quoteText='',quoteCount=-1,titleCount=-1,percent=-1,loaderFrame=-1;
+function loading(now,elapsed,dt){
+ const p=clamp(elapsed/(calm?1.6:6.8));
+ // Update the thin line continuously, independently of the integer readout.
+ const ratio=p-Math.sin(2*Math.PI*p)*.28/(2*Math.PI);
+ const value=p===1?100:Math.min(99,Math.floor(ratio*100));
+ if(percent!==value){
+  percent=value;$('value').textContent=value;
+  $('count').setAttribute('aria-valuenow',String(value));
  }
- if(p===1){
-  ready=true;words.hidden=true;
-
-  $('audio').hidden=$('silent').hidden=false;
+ $('line').style.transform='scaleX('+ratio+')';
+ if(loaderFrame<0||frame!==W+H||(!calm&&now-loaderFrame>=1000/60-1)){
+  solid.paint(ctx,W,H,dpr,elapsed,dt,calm);
+  field.style.opacity=calm?1:ease((elapsed-.16)/.92);
+  loaderFrame=now;frame=W+H;
+ }
+ if(!ready&&p===1){
+  ready=true;$('audio').hidden=$('silent').hidden=false;
  }
 }
-let quoteText='',typedCount=-1;
 function launch(now){
- stage=1;start=now;stamp=-1;typedCount=-1;
+ stage=1;start=now;quoteCount=titleCount=-1;
  quoteText=innerWidth<590?'THE FIRST GLANCE TELLS YOU\nWHAT’S THERE.\nTHE SECOND TELLS YOU\nWHAT’S WATCHING.':'THE FIRST GLANCE TELLS YOU WHAT’S THERE.\nTHE SECOND TELLS YOU WHAT’S WATCHING.';
- $('quote').hidden=false;$('quote').style.opacity=1;
- enter.hidden=true;enter.inert=true;typeQuote(0);
+ quoteDuration=calm?2.25:quoteText.length*quoteStep+1.25;
+ introClock=enabled&&!calm?audio.currentTime:null;
+ if(introClock!==null){
+  scheduleTyping(quoteText,introClock,quoteStep);
+  scheduleTyping(title,introClock+quoteDuration,titleStep);
+ }
+ enter.hidden=true;enter.inert=true;
+ field.style.opacity=0;
+ quote.hidden=false;quote.style.opacity=1;
+ typeLine(quoteText,0,false);
 }
-function typeQuote(elapsed){
- const count=calm?quoteText.length:Math.min(quoteText.length,Math.floor(elapsed/.042));
- if(count!==typedCount){
-  if(count>0&&!calm)typing(quoteText[count-1]);
-  typedCount=count;$('typed').textContent=quoteText.slice(0,count);
-  const tail=quoteText.slice(count),k=Math.min(3,tail.split('\n')[0].length);
-  $('noise').textContent=scramble(tail.slice(0,k),0);
-  $('remaining').textContent=tail.slice(k);
+function typeLine(text,seconds,isTitle){
+ const count=calm?text.length:Math.min(text.length,Math.floor(seconds/(isTitle?titleStep:quoteStep)));
+ const before=isTitle?titleCount:quoteCount;
+ if(count===before)return;
+ if(isTitle)titleCount=count;else quoteCount=count;
+ $(isTitle?'titleText':'typed').textContent=text.slice(0,count);
+ $(isTitle?'titleTail':'remaining').textContent=text.slice(count);
+}
+function introduction(now,elapsed){
+ // Keep the display aligned with the keystrokes across dropped frames and tab switches.
+ if(introClock!==null&&enabled&&audio.state==='running')elapsed=audio.currentTime-introClock;
+ const duration=quoteDuration;
+ if(elapsed<duration){
+  typeLine(quoteText,elapsed,false);
+  quote.style.opacity=1-ease((elapsed-duration+.35)/.35);return;
+ }
+ quote.hidden=true;
+ const time=elapsed-duration;
+ const length=calm?.95:title.length*titleStep+1.02;
+ words.hidden=false;
+ typeLine(title,time,true);
+ words.style.opacity=1-ease((time-length+.37)/.37);
+ if(time>=length){
+  stage=2;start=now;words.hidden=true;controls.hidden=false;
+  startSceneSound();
+  if(!calm)startPour(now);
+  if(document.activeElement===document.body)controls.focus({preventScroll:true});
  }
 }
-const bead=$('bead');
-let bx=0,by=0,hx=0,hy=0;
-function hideCursor(){
- bead.hidden=true;document.body.classList.remove('pulling');
-}
-function stretchCursor(dt){
- if(bead.hidden)return;
- const lag=1-Math.exp(-dt/(.036+.071*water.volume));
- bx+=(hx-bx)*lag;by+=(hy-by)*lag;
- const dx=hx-bx,dy=hy-by,len=Math.min(49,Math.hypot(dx,dy));
- const angle=Math.atan2(dy,dx);
- const x=hx-Math.cos(angle)*len*.58,y=hy-Math.sin(angle)*len*.58;
- bead.style.transform='translate3d('+(x-9)+'px,'+(y-9)+'px,0) rotate('+angle+'rad) scale('+(1+len*.047)+','+(1-len*.008)+')';
-}
-addEventListener('blur',()=>{hideCursor();quietDrag()});
-document.documentElement.addEventListener('pointerleave',hideCursor);
+addEventListener('blur',quietDrag);
+document.documentElement.addEventListener('pointerleave',quietDrag);
 function draw(now){
  requestAnimationFrame(draw);
  if(now-last<(calm?80:12))return;
  let dt=Math.min(.1,(now-last)/1000);last=now;
  const lag=1-Math.exp(-dt*6.8);mx+=(px-mx)*lag;my+=(py-my)*lag;
  let elapsed=Math.max(0,(now-start)/1000), t=calm?1:now/1000;
- let hero=stage===2?(calm?1:ease(elapsed/.76)):0;
- const wet=stage===2&&water.tick(now,dt);
+ if(stage===0){loading(now,elapsed,dt);return}
+ if(stage===1){introduction(now,elapsed);return}
+ const hero=calm?1:ease(elapsed/.76);
+ field.style.opacity=hero;
+ const wet=water.tick(now,dt);
+ exposureSound(water.volume);jellySound(dt);
 
- if(!wet&&calm&&stage===2&&frame===W+H+stage&&goal===progress)return;
- const repaint=painted<0||frame!==W+H+stage||(!calm&&now-lastField>(stage===2&&elapsed<2.9?90:62));
+ if(!wet&&calm&&frame===W+H+stage&&goal===progress)return;
+ const repaint=painted<0||frame!==W+H+stage||(!calm&&now-lastField>(elapsed<2.9?90:62));
  if(repaint){ascii(t,hero);lastField=now}
  if(repaint||wet){
   ctx.drawImage(backplane,0,0);
   if(wet){beneath(t);water.shimmer(ctx)}
  }
- if(stage===2){stretchCursor(dt);exposureSound(water.volume);jellySound(dt)}
  frame=W+H+stage;
- if(stage<2){
-  if(stage===0){phaseTitle(now,elapsed);return}
-  const span=calm?2.25:quoteText.length*.042+1.16;
-  if(elapsed<span){
-   typeQuote(elapsed);$('quote').style.opacity=1-ease((elapsed-span+.33)/.33);return;
-  }
-  const time=elapsed-span;
-  $('quote').hidden=true;words.hidden=false;words.className='title';
-  if(now-stamp>43){
-   stamp=now;words.textContent=scramble('PERCEPTION',time/.33);
-  }
-  words.style.opacity=1-ease((time-.72)/.37);
-  if(time>=(calm?.65:1.09)){
-   stage=2;start=now;if(!calm)startPour(now);words.hidden=true;controls.hidden=false;
-   if(document.activeElement===document.body)$('controls').focus({preventScroll:true});
-  }
- }else{
-  // The tip of the projected stream arrives at B before the rest drains into it.
-  const fill=calm?1:clamp((elapsed-1.77)/3.86);
-  if(!calm)fly(elapsed*1.286,t,scale/W,scale/H);
-  if(fill===1&&!hint.hidden)hint.style.opacity=1;
-  if(fill===1&&hint.hidden){hint.hidden=false;move(0)}
-  // Damped spring maintains continuity when scrolling changes direction.
-  if(calm){progress=goal;velocity=0}
-  else for(let span=dt;span>0;span-=.01){
-   const step=Math.min(span,.01);
-   const contact=Math.exp(-(((progress-.265)/.15)**2));
-   velocity+=((goal-progress)*12-velocity*(5+6.5*contact))*step;
-   progress=clamp(progress+velocity*step);
-  }
-  if(Math.abs(progress-goal)<.001&&Math.abs(velocity)<.08){progress=goal;velocity=0}
-  pour(t,progress,velocity,mx,my,fill);
+ // The tip of the projected stream arrives at B before the rest drains into it.
+ const fill=calm?1:clamp((elapsed-1.77)/3.86);
+ if(!calm)fly(elapsed*1.286,t,scale/W,scale/H);
+ if(fill===1&&!hint.hidden)hint.style.opacity=1;
+ if(fill===1&&hint.hidden){hint.hidden=false;move(0)}
+ // Damped spring maintains continuity when scrolling changes direction.
+ if(calm){progress=goal;velocity=0}
+ else for(let span=dt;span>0;span-=.01){
+  const step=Math.min(span,.01);
+  const contact=Math.exp(-(((progress-.265)/.15)**2));
+  velocity+=((goal-progress)*12-velocity*(5+6.5*contact))*step;
+  progress=clamp(progress+velocity*step);
  }
+ if(Math.abs(progress-goal)<.001&&Math.abs(velocity)<.08){progress=goal;velocity=0}
+ pour(t,progress,velocity,mx,my,fill);
 }
 function begin(music){
  if(stage!==0||!ready)return;
@@ -237,12 +232,13 @@ function begin(music){
 $('audio').onclick=()=>begin(true);$('silent').onclick=()=>begin(false);
 $('sound').onclick=()=>sound(!enabled);
 $('back').onclick=()=>{
- hideCursor();sound(false);resetPour();stage=0;goal=progress=velocity=mx=my=px=py=0;
- ready=false;stamp=-1;painted=-1;
+ sound(false);resetPour();stage=0;goal=progress=velocity=mx=my=px=py=0;
+ ready=false;painted=percent=loaderFrame=-1;solid.reset();
+ field.style.opacity=0;$('line').style.transform='scaleX(0)';
  $('quote').hidden=$('audio').hidden=$('silent').hidden=$('flight').hidden=true;
- $('value').textContent='0';
+ $('value').textContent='0';$('count').setAttribute('aria-valuenow','0');
  molten.hidden=true;water.resize(W,H,dpr);start=performance.now();controls.hidden=hint.hidden=true;
- words.hidden=enter.hidden=enter.inert=false;words.className='';words.style.opacity=enter.style.opacity=1;
+ words.hidden=true;enter.hidden=enter.inert=false;
 };
 function move(v){
  if(stage!==2||hint.hidden)return;
@@ -257,11 +253,8 @@ addEventListener('touchmove',e=>{const y=e.touches[0].clientY,x=e.touches[0].cli
  if(swipe===null&&Math.hypot(touch-y,touchX-x)>18)swipe=Math.abs(touch-y)>2*Math.abs(touchX-x);
  if(swipe){move(goal+(touch-y)/(innerHeight*.45));touch=y}},{passive:true});
 addEventListener('pointermove',e=>{
- if(stage!==2||e.target.closest('button,nav')||(e.pointerType==='touch'&&swipe)){hideCursor();return}
- if(!calm&&e.pointerType==='mouse'){
-  hx=e.clientX;hy=e.clientY;
-  if(bead.hidden){bx=hx;by=hy;bead.hidden=false;document.body.classList.add('pulling')}
- }
+ if(stage===0&&!calm)solid.steer(e.clientX/innerWidth,e.clientY/innerHeight);
+ if(stage!==2||e.target.closest('button,nav')||(e.pointerType==='touch'&&swipe))return;
  const now=performance.now();
  water.target(e.clientX*dpr,e.clientY*dpr,now);
  dragSound(e.clientX,e.clientY,now);
@@ -272,7 +265,7 @@ addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='m'&&stage===2)sound(!enabled);
  if(e.key==='Escape'&&stage===2)$('back').click();
 });
-ascii(0,0);
+field.style.opacity=0;
 requestAnimationFrame(()=>{
  pour=chromeSurface(molten);molten=$("fluid");
  fly=flyBy($('flight'));
