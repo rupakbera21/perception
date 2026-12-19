@@ -119,6 +119,7 @@ function beneath(t){
 }
 let velocity=0,pour,lastField=-1,ready=false;
 let molten=$('fluid');
+const voyage=journey();
 const solid=icosahedron(),quote=$('quote');
 const title='PERCEPTION',quoteStep=.042,titleStep=.104;
 let quoteDuration,introClock;
@@ -195,12 +196,13 @@ function draw(now){
  let elapsed=Math.max(0,(now-start)/1000), t=calm?1:now/1000;
  if(stage===0){loading(now,elapsed,dt);return}
  if(stage===1){introduction(now,elapsed);return}
+ if(voyage.paint(now,dt)){progress=1;velocity=0;return;}
  const hero=calm?1:ease(elapsed/.76);
  field.style.opacity=hero;
  const wet=water.tick(now,dt);
  exposureSound(water.volume);jellySound(dt);
 
- if(!wet&&calm&&frame===W+H+stage&&goal===progress)return;
+ if(!wet&&calm&&frame===W+H+stage&&Math.min(1,goal)===progress)return;
  const repaint=painted<0||frame!==W+H+stage||(!calm&&now-lastField>(elapsed<2.9?90:62));
  if(repaint){ascii(t,hero);lastField=now}
  if(repaint||wet){
@@ -214,14 +216,15 @@ function draw(now){
  if(fill===1&&!hint.hidden)hint.style.opacity=1;
  if(fill===1&&hint.hidden){hint.hidden=false;move(0)}
  // Damped spring maintains continuity when scrolling changes direction.
- if(calm){progress=goal;velocity=0}
+ const merge=Math.min(1,voyage.position);
+ if(calm||voyage.position>1){progress=merge;velocity=0}
  else for(let span=dt;span>0;span-=.01){
   const step=Math.min(span,.01);
   const contact=Math.exp(-(((progress-.265)/.15)**2));
-  velocity+=((goal-progress)*12-velocity*(5+6.5*contact))*step;
+  velocity+=((merge-progress)*68-velocity*(13+5*contact))*step;
   progress=clamp(progress+velocity*step);
  }
- if(Math.abs(progress-goal)<.001&&Math.abs(velocity)<.08){progress=goal;velocity=0}
+ if(Math.abs(progress-merge)<.001&&Math.abs(velocity)<.08){progress=merge;velocity=0}
  pour(t,progress,velocity,mx,my,fill);
 }
 function begin(music){
@@ -232,7 +235,7 @@ function begin(music){
 $('audio').onclick=()=>begin(true);$('silent').onclick=()=>begin(false);
 $('sound').onclick=()=>sound(!enabled);
 $('back').onclick=()=>{
- sound(false);resetPour();stage=0;goal=progress=velocity=mx=my=px=py=0;
+ voyage.reset();sound(false);resetPour();stage=0;goal=progress=velocity=mx=my=px=py=0;
  ready=false;painted=percent=loaderFrame=-1;solid.reset();
  field.style.opacity=0;$('line').style.transform='scaleX(0)';
  $('quote').hidden=$('audio').hidden=$('silent').hidden=$('flight').hidden=true;
@@ -240,30 +243,35 @@ $('back').onclick=()=>{
  molten.hidden=true;water.resize(W,H,dpr);start=performance.now();controls.hidden=hint.hidden=true;
  words.hidden=true;enter.hidden=enter.inert=false;
 };
-function move(v){
- if(stage!==2||hint.hidden)return;
- goal=clamp(v);hint.querySelector('span').textContent=goal>.5?'Restore RB':(W<H?'Swipe to merge':'Scroll to merge');
- hint.querySelector('svg').style.transform=goal>.5?'rotate(180deg)':'';
-}
-hint.onclick=()=>move(goal>.5?0:1);
-addEventListener('wheel',e=>move(goal+e.deltaY/650),{passive:true});
+function move(v){voyage.go(v)}
+hint.onclick=()=>{if(voyage.position>=voyage.end-.1)move(0);else voyage.advance(1)};
+addEventListener('wheel',e=>{
+ if(!e.ctrlKey&&!voyage.inDetail)move(goal+Math.max(-.68,Math.min(.68,e.deltaY*(e.deltaMode===1?28:e.deltaMode===2?500:1)/630)))
+},{passive:true});
 let touch,touchX,swipe;
 addEventListener('touchstart',e=>{touch=e.touches[0].clientY;touchX=e.touches[0].clientX;swipe=null},{passive:true});
 addEventListener('touchmove',e=>{const y=e.touches[0].clientY,x=e.touches[0].clientX;
  if(swipe===null&&Math.hypot(touch-y,touchX-x)>18)swipe=Math.abs(touch-y)>2*Math.abs(touchX-x);
- if(swipe){move(goal+(touch-y)/(innerHeight*.45));touch=y}},{passive:true});
+ if(swipe){move(goal+(touch-y)/(innerHeight*.53));touch=y}},{passive:true});
 addEventListener('pointermove',e=>{
  if(stage===0&&!calm)solid.steer(e.clientX/innerWidth,e.clientY/innerHeight);
- if(stage!==2||e.target.closest('button,nav')||(e.pointerType==='touch'&&swipe))return;
+ if(stage!==2||voyage.position>1||e.target.closest('button,nav')||(e.pointerType==='touch'&&swipe))return;
  const now=performance.now();
  water.target(e.clientX*dpr,e.clientY*dpr,now);
  dragSound(e.clientX,e.clientY,now);
  if(!calm){px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1}});
 addEventListener('keydown',e=>{
- if(e.key==='ArrowDown')move(1);
- if(e.key==='ArrowUp')move(0);
- if(e.key.toLowerCase()==='m'&&stage===2)sound(!enabled);
- if(e.key==='Escape'&&stage===2)$('back').click();
+ if(stage!==2)return;
+ if(e.key.toLowerCase()==='m'){sound(!enabled);$('hush').textContent=enabled?'Sound on':'Sound off';return}
+ if(voyage.inDetail){
+  if(!voyage.modal&&e.key==='Escape')voyage.cancel();
+  return;
+ }
+ if(['ArrowDown','ArrowRight','PageDown'].includes(e.key))voyage.advance(1);
+ if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key))voyage.advance(-1);
+ if(e.key==='Home')move(0);
+ if(e.key==='End')move(voyage.end);
+ if(e.key==='Escape')$('back').click();
 });
 field.style.opacity=0;
 requestAnimationFrame(()=>{

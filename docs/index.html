@@ -43,12 +43,28 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
 @keyframes appear{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="voyage.css">
 </head>
 <body>
 <main>
 <canvas id="field" aria-hidden="true"></canvas>
 <canvas id="fluid" hidden role="img" aria-label="Mercury forming the RB monogram"></canvas>
 <canvas id="flight" hidden aria-hidden="true"></canvas>
+<canvas id="space" hidden aria-hidden="true"></canvas>
+<canvas id="actor" class="hero" hidden aria-hidden="true"></canvas>
+<canvas id="wake" hidden aria-hidden="true"></canvas>
+<canvas id="pages" hidden aria-hidden="true"></canvas>
+<section id="intro" hidden><small>Creative designer</small><h1>Rupak Bera</h1><p>I build interactive experiences and tools that make complex information easier to use.</p></section>
+<button id="jump" hidden>Selected work</button>
+<div id="trail" hidden aria-hidden="true"><i></i></div>
+<div id="selector" hidden role="group" aria-label="Choose project"><small>Selected work</small></div>
+<button id="openSheet" hidden><span></span></button>
+<dialog id="detail" aria-labelledby="projectTitle">
+ <button id="hush">Sound off</button><button id="closeSheet">Close ×</button>
+ <article><section><small id="medium"></small><h2 id="projectTitle"></h2><p id="brief"></p><p id="decision"></p><a id="demo" target="_blank" rel="noopener">Visit project</a><a id="source" target="_blank" rel="noopener">View on GitHub</a></section>
+ <figure><img id="preview" alt=""></figure></article>
+ <button id="nextSheet">Next project</button>
+</dialog>
 <blockquote id="quote" hidden aria-label="The first glance tells you what’s there. The second tells you what’s watching."><em style="font-style:normal" id="typed"></em><i></i><span id="remaining"></span></blockquote>
 <div id="words" hidden aria-hidden="true"><b id="titleText" style="font-weight:inherit"></b><i></i><span id="titleTail"></span></div>
 <nav id="enter" aria-label="Enter Perception by Rupak Bera">
@@ -63,6 +79,6 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
 </nav>
 <button id="hint" hidden><svg viewBox="0 0 24 24"><path d="M12 2v19m-7-7 7 7 7-7"/></svg><span>Scroll to merge</span></button>
 </main>
-<script src="fluid.js"></script><script src="flight.js"></script><script src="water.js"></script><script src="watcher.js"></script><script src="sound.js"></script><script src="chrome.js"></script><script src="icosahedron.js"></script><script src="scene.js"></script>
+<script src="fluid.js"></script><script src="flight.js"></script><script src="water.js"></script><script src="watcher.js"></script><script src="sound.js"></script><script src="chrome.js"></script><script src="icosahedron.js"></script><script src="actor.js"></script><script src="score.js"></script><script src="voyage.js"></script><script src="scene.js"></script>
 </body>
 </html>

@@ -163,14 +163,14 @@ function startSceneSound(){
 function sound(on){
  if(on&&!audio){
   try{
-   audio=new AudioContext();mix=audio.createGain();mix.gain.value=0;mix.connect(audio.destination);
+   audio=new AudioContext();mix=audio.createGain();mix.gain.value=0;const limit=audio.createDynamicsCompressor();limit.threshold.value=-8;limit.knee.value=5;limit.ratio.value=8;limit.attack.value=.004;limit.release.value=.22;mix.connect(limit).connect(audio.destination);
    below=audio.createGain();below.connect(mix);
    cutoff=audio.createBiquadFilter();cutoff.type='lowpass';cutoff.frequency.value=275;
    inside=audio.createGain();inside.gain.value=0;inside.connect(cutoff).connect(mix);
    clickBuffer=audio.createBuffer(1,Math.ceil(audio.sampleRate*.018),audio.sampleRate);
    const data=clickBuffer.getChannelData(0);
    for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.exp(-8*i/data.length);
-   startLayers();
+   startLayers();travelScore();
    for(let f of [55,73.42,110.3,146.84,147.19]){
     let o=audio.createOscillator(),g=audio.createGain();g.gain.value=.72/f;
     o.frequency.value=f;o.connect(g).connect(below);o.start();
@@ -186,7 +186,7 @@ function sound(on){
    else below.gain.setValueAtTime(0,audio.currentTime);
   }
   else{
-   quietDrag();inside.gain.setTargetAtTime(0,audio.currentTime,.025);
+   quietDrag();for(const v of Object.values(voices))v.g.gain.setTargetAtTime(0,audio.currentTime,.04);inside.gain.setTargetAtTime(0,audio.currentTime,.025);
    if(metalPlayer){metalPlayer.stop(audio.currentTime+.24);metalPlayer=null}
   }
  }
