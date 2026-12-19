@@ -29,8 +29,10 @@ function makeMetal(){
   const floor=light(horizon-.48,.13)*(.6+.4*Math.cos(4*u));
   const side=light(u+.845+.075*v,.084)+.9*light(u-.84+.12*v,.085);
   const rim=light(z-.19,.105);
-  const shine=11+221*softbox+211*strip+180*floor+183*side+213*rim
-    +53*light(horizon-.185,.041)+55*light(depth+.79,.29)+19*(1-v);
+  const white=.016+.73*softbox+1.07*strip+.76*floor+.85*side+.93*rim
+    +.33*light(horizon-.185,.036)+.22*light(depth+.79,.27)+.045*(1-v)
+    +.52*light(horizon+.423,.029)*(.58+.4*depth)+.24*light(u+.33*v-.47,.028);
+  const shine=255*white/(.92+.22*white);
   const red=158*light(horizon-.79,.062)+44*light(horizon-.85,.18)+75*light(u+.97,.078);
   const r=Math.min(255,shine*.985+red)|0,g=Math.min(255,shine+red*.035)|0,b=Math.min(255,shine*1.045+red*.11)|0;
   map[i]=(255<<24)|(b<<16)|(g<<8)|r;
@@ -56,8 +58,15 @@ function fluidSurface(canvas){
  const sx=new Float32Array(w),sy=new Float32Array(h);
  const wx=new Float32Array(w),wy=new Float32Array(h),dxWave=new Float32Array(w),dyWave=new Float32Array(h),crest=new Float32Array(w);
 
- let previous=-1;
- return function pour(t,m,velocity,xp,yp,fill,hole=0){
+ let previous=-1,inGate=false;const gate=softwareGate(c,map);
+ return function pour(t,m,velocity,xp,yp,fill,hole=0,flow=null){
+  if(flow){
+   inGate=true;canvas.hidden=false;canvas.style.width=canvas.style.height="100%";
+   gate(t,flow);return;
+  }
+  if(inGate){
+   canvas.width=w;canvas.height=h;inGate=false;previous=-1;resting=false;
+  }
   if(fill<=0){canvas.hidden=true;previous=-1;return}
   canvas.hidden=false;
   const box=scale/dpr;
@@ -241,5 +250,76 @@ function finishedMetal(ctx,R,map){
    pixels[i]=d<-.7/R?rgb:(rgb&0xffffff)|(clamp(.5-d*R*.76)*255<<24);
   }
   ctx.putImageData(image,0,0);
+ };
+}
+// The same cross section on Canvas 2D. Cache the ripples by column and
+// stop scanning once only the boots and the lower surface are in view.
+function softwareGate(c,map){
+ let w,h,field,image,pixels;
+ return (t,{path,frame,contact})=>{
+  const [scale,iris,collect,drain]=path,[span,height,ex,ey]=frame;
+  const [lx,ly,rx,ry]=contact;
+  const f=Math.min(1,Math.sqrt(460000/(W*H)));
+  if(w!==Math.round(W*f)||h!==Math.round(H*f)||c.canvas.width!==w||c.canvas.height!==h){
+   c.canvas.width=w=Math.round(W*f);c.canvas.height=h=Math.round(H*f);
+   field=new Float32Array(w*h);image=c.createImageData(w,h);pixels=new Uint32Array(image.data.buffer);
+  }
+  const res=Math.min(w,h),mix=ease(iris/.19),foot=ease(drain/.64);
+  const {sin,cos,sqrt,max,min}=Math;
+  const limit=(iris*1.51-.25)*max(span,height);
+  const tide=ease(collect/.37)*(1-ease((collect-.53)/.42));
+  const gather=ease((collect-.62)/.38);
+  const floor=.822*height*(1-collect)+min(.88*height,.5*(ly+ry)-.024)*collect-.135*height*tide;
+  const thick=.55*height*(1-collect)+.073*collect;
+  const width=span*.68*(1-collect)+.36*collect;
+  const first=iris<.89?0:max(0,(min(floor-.16,ly-.32,ry-.32)*res)|0);
+  const ripple=new Float32Array(w),wave=new Float32Array(w);
+  for(let i=0;i<w;i++){
+   let x=(i-w*.5)/res;
+   ripple[i]=.044*sin(x*8.3-t*1.1)+.022*cos(14*x+t*.75)+.009*sin(25*x+t*1.3);
+   wave[i]=.024*sin(x/scale*5.8+t*1.45)+.04*sin(x/scale*3.2-t*1.15);
+  }
+  pixels.fill(0);
+  for(let j=first;j<h;j++){
+   const y=j/res,py=(y-.475*height)/scale,wy=.024*sin(py*5.2-t*1.65)+.029*sin(py*3.2+t*1.2);
+   const dy=(y-ly+.162*drain)*(1.32-.52*drain),dy2=(y-ry+.162*drain)*(1.32-.52*drain);
+   for(let i=0,k=j*w;i<w;i++,k++){
+    const x=(i-w*.5)/res;
+    const slit=limit-sqrt(((x-ex)*.88)**2+((y-ey)*1.29+ripple[i])**2);
+    const shore=floor+ripple[i]*(1-.42*collect);
+    const roof=bond(slit,shore-y,.185);
+    let d=-bond(bond(-roof,shore+thick-y,.07),width-Math.abs(x),.138);
+    if(gather>0||foot>0){
+     const dist=bond(sqrt((x-lx)**2+dy*dy),sqrt((x-rx)**2+dy2*dy2),.064);
+     const lobes=dist-.107-.008*sin(2.1*(x*8.3-t*1.1))-.006*sin(y*54+t);
+     d+=gather*(bond(d+.048,lobes,.068)-d);
+     d+=foot*(dist-.137+.181*drain-d);
+    }
+    if(mix<1){
+     const X=x/scale-wy-.026*sin(t*1.9),Y=py-wave[i];
+     const l=((X+.265)**2*.88+(Y-.06-.06*sin(t*1.73))**2*1.03-.635**2)/1.27;
+     const r=((X-.22)**2*1.04+(Y+.07+.052*sin(t*1.73))**2*.94-.585**2)/1.17;
+     d=mix*d+(1-mix)*scale*bond(l,r,.555);
+    }
+    field[k]=d;
+   }
+  }
+  for(let j=first;j<h;j++){
+   const y=j/res,py=(y-.475*height)/scale;
+   const wy=.024*sin(py*5.2-t*1.65)+.029*sin(py*3.2+t*1.2);
+   for(let i=0,k=j*w;i<w;i++,k++){
+    let d=field[k];if(d>1/res)continue;
+    let x=(i-w*.5)/res;
+    let X=wave[i]+mix*.1*sin(x*7+t+y*11),Y=wy+mix*.075*cos(x*12-.7*t+y*22);
+    const depth=max(.0001,-d/(1+(scale-1)*(1-mix))),rim=.61+.48/(1+9*depth);
+    const dx=(field[k+(i<w-1?1:0)]-field[k-(i?1:0)])*res*(i&&i<w-1?.5:1);
+    const dy=(field[k+(j<h-1?w:0)]-field[k-(j>first?w:0)])*res*(j>first&&j<h-1?.5:1);
+    const nx=dx*rim+1.36*X+.98*Y+.062*sin(t*.93),ny=dy*rim+1.52*Y-1.18*X+.043*cos(t*.77);
+    const unit=255/sqrt(nx*nx+ny*ny+.002+depth*1.94);
+    const rgb=map[((256+ny*unit|0)<<9)+(256+nx*unit|0)];
+    pixels[k]=(rgb&0xffffff)|((255*clamp(.5-d*res))<<24);
+   }
+  }
+  c.putImageData(image,0,0);
  };
 }

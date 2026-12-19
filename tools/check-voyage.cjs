@@ -6,6 +6,13 @@ assert.deepEqual(Object.keys(data.files),['person','alloy','strands']);
 assert(ctx.choreography(data,8.9,0).camera[3]>0);
 assert(ctx.choreography(data,9.7,0).camera[3]<0);
 for(const texture of ['skin','veins'])assert(fs.statSync(root+'rig/'+texture+'.webp').size>0);
+const skin=fs.readFileSync(root+'rig/skin.webp');
+assert.equal(skin.toString('ascii',12,16),'VP8 ');
+assert.deepEqual([26,28].map(i=>skin.readUInt16LE(i)&16383),[4096,4096]);
+for(const family of ['space-grotesk','dm-mono']){
+ assert(fs.statSync(root+'fonts/'+family+'.ttf').size>0);
+ assert(read('fonts/'+family+'-OFL.txt').includes('OPEN FONT LICENSE'));
+}
 assert.equal(data.joints.length,55);
 for(const [i,parent] of data.parent.entries())assert(parent<i);
 for(const [name,n] of Object.entries(data.files)){
@@ -33,4 +40,4 @@ assert.equal(ctx.choreography(data,10,0,1).t,0);
 for(let i=0;i<=20;i++)assert(fs.statSync(root+'film/'+String(i).padStart(2,'0')+'.webp').size>0);
 for(const f of ['notice','clear','elected'])assert(fs.statSync(root+'art/'+f+'.webp').size>0);
 for(const f of ['seal','air','orbit','flight','mercury','gel','undertow','plunge','leaf'])assert(fs.statSync(root+'audio/'+f+'.mp3').size>0);
-console.log('Three meshes, rig weights, 1,331 poses, project release, fallback atlases, screens and sound assets passed.');
+console.log('4K texture, fonts, three meshes, rig weights, 1,331 poses, project release, fallback atlases, screens and sound assets passed.');

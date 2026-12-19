@@ -8,8 +8,10 @@ vec3 studio(vec3 normal,vec3 ray){
  float strip=lobe(h+.23,.059)+.64*lobe(h+.81,.124);
  float floorLight=lobe(h-.48,.135)*(.59+.4*cos(4.*u));
  float side=lobe(u+.845+.075*v,.083)+.89*lobe(u-.84+.12*v,.087);
- float white=.042+.89*box+.86*strip+.74*floorLight+.76*side+.92*lobe(normal.z-.17,.097)
-      +.31*lobe(h-.185,.041)+.27*lobe(z+.79,.29)+.074*(1.-v);
+ float white=.016+.73*box+1.07*strip+.76*floorLight+.85*side+.93*lobe(normal.z-.17,.079)
+      +.33*lobe(h-.185,.036)+.22*lobe(z+.79,.27)+.045*(1.-v)
+      +.52*lobe(h+.423,.029)*(.58+.4*z)+.24*lobe(u+.33*v-.47,.028);
+ white=white/(.92+.22*white);
  float red=.71*lobe(h-.79,.062)+.17*lobe(h-.85,.18)+.33*lobe(u+.97,.078);
  vec3 color=white*vec3(.963,.994,1.047)+red*vec3(1.,.044,.115);
  return min(vec3(1.),color);
@@ -21,6 +23,7 @@ precision highp float;
 uniform vec4 phase;
 uniform vec2 pointer;
 uniform float px,opening;
+uniform vec4 path,contact,frameSize;
 in vec2 pos;
 out vec4 outputColor;
 float sat(float x){return clamp(x,0.,1.);}
@@ -107,16 +110,56 @@ float portalSample(vec2 p){
              .024*sin(p.y*5.2-t*1.65)+.029*sin(p.y*3.2+t*1.2));
  return surface(p,w,.345);
 }
+// Screen-space cross section of the same material. The lens starts inside
+// the outer contour. A slit rolls down to the floor and follows the boots.
+float reservoir(vec2 q){
+ float time=phase.x, iris=path.y, collect=path.z, drain=path.w;
+ float span=frameSize.x, height=frameSize.y;
+ float a=q.x*8.3-time*1.1;
+ float ripple=.044*sin(a)+.022*cos(14.*q.x+time*.75)+.009*sin(25.*q.x+time*1.3);
+ vec2 eye=vec2(q.x-frameSize.z,q.y-frameSize.w);
+ float slit=(iris*1.51-.25)*max(span,height)-length(vec2(eye.x*.88,eye.y*1.29+ripple));
+ float tide=smoothstep(.0,.37,collect)*(1.-smoothstep(.53,.95,collect));
+ float shore=mix(.822*height, min(.88*height,.5*(contact.y+contact.w)-.024),collect)-.135*height*tide+ripple*(1.-.42*collect);
+ float roof=joinMetal(slit,shore-q.y,.185);
+ float edge=intersect(roof,q.y-(shore+mix(.55*height,.073,collect)),.07);
+ float width=mix(span*.68,.36,collect);
+ edge=intersect(edge,abs(q.x)-width,.138);
+ // As the take-up reaches each ankle, the broad pool narrows to two
+ // menisci. The last drops travel up the shin with the skin front.
+ vec2 k=vec2(1.,1.32-.52*drain);
+ vec2 lead=vec2(0.,-.162*drain);
+ float foot=joinMetal(length((q-contact.xy-lead)*k),length((q-contact.zw-lead)*k),.064);
+ float bead=foot-(.137*(1.-drain)-.044*drain);
+ float gather=smoothstep(.62,1.,collect);
+ float lobes=foot-.107-.008*sin(a*2.1)-.006*sin(q.y*54.+time);
+ return mix(mix(edge,joinMetal(edge+.048,lobes,.068),gather),bead,smoothstep(.0,.64,drain));
+}
 void main(){
  float t=phase.x;
  vec2 p=pos;
+ if(path.x>0.)p=vec2(pos.x*.25*frameSize.x,(pos.y*.5+.025)*frameSize.y)/path.x;
  vec2 wave=vec2(.024*sin(p.x*5.8+t*1.45)+.04*sin(p.x*3.2-t*1.15),
                 .024*sin(p.y*5.2-t*1.65)+.029*sin(p.y*3.2+t*1.2));
  float dist=surface(p,wave,.018);
  float g=surface(p,wave,.345);
  vec2 gradient=vec2(dFdx(g),-dFdy(g))/px;
+ if(path.x>0.){
+  vec2 q=vec2(p.x*path.x,p.y*path.x+frameSize.y*.475);
+  float plane=reservoir(q);
+  float mixIn=smoothstep(0.,.19,path.y);
+  vec2 delta=vec2(.002,0.);
+  float gradX=reservoir(q+delta)-reservoir(q-delta);
+  float gradY=reservoir(q+delta.yx)-reservoir(q-delta.yx);
+  vec2 n=vec2(gradX,gradY)/.004;
+  vec2 e=vec2(.003,0.);
+  vec2 old=vec2(portalSample(p+e)-portalSample(p-e),portalSample(p+e.yx)-portalSample(p-e.yx))/.006;
+  gradient=mix(old,n,mixIn);
+  dist=mix(dist,plane,mixIn);
+  wave+=mixIn*vec2(.1*sin(q.x*7.+t+q.y*11.),.075*cos(q.x*12.-.7*t+q.y*22.));
+ }
  if(dist>px){outputColor=vec4(0.);return;}
- if(opening>0.){
+ if(path.x==0.&&(opening>0.||phase.y>.79)){
   // Centre the slope on the pixel even when a reflection is very narrow.
   vec2 e=vec2(.003,0.);
   gradient=vec2(portalSample(p+e)-portalSample(p-e),portalSample(p+e.yx)-portalSample(p-e.yx))/.006;
@@ -129,7 +172,7 @@ void main(){
  float depth=max(.0001,-dist);
  float rim=1./(1.+depth*9.);
  vec2 tilt=vec2(.062*sin(t*.93)-pointer.x*.09,.043*cos(t*.77)-pointer.y*.07);
- vec2 roll=vec2(1.89*wave.x+1.23*wave.y,1.81*wave.y-1.66*wave.x);
+ vec2 roll=vec2(1.36*wave.x+.98*wave.y,1.52*wave.y-1.18*wave.x);
  vec3 normal=normalize(vec3(gradient*(.61+.48*rim)+roll+tilt,sqrt(.002+1.94*depth)));
  vec3 ray=reflect(vec3(0.,0.,-1.),normal);
  vec3 color=studio(normal,ray);
@@ -160,18 +203,29 @@ function chromeSurface(canvas){
  }
  gl.useProgram(program);
  const opening=gl.getUniformLocation(program,'opening');
+ const path=gl.getUniformLocation(program,'path'),contact=gl.getUniformLocation(program,'contact'),frame=gl.getUniformLocation(program,'frameSize');
  const phase=gl.getUniformLocation(program,'phase'),pointer=gl.getUniformLocation(program,'pointer'),px=gl.getUniformLocation(program,'px');
  canvas.dataset.renderer='webgl2';
- return (t,m,speed,x,y,fill,hole=0)=>{
+ return (t,m,speed,x,y,fill,hole=0,flow=null)=>{
+  if(flow){
+   gl.uniform4fv(path,flow.path);gl.uniform4fv(contact,flow.contact);gl.uniform4fv(frame,flow.frame);
+  }else gl.uniform4f(path,0,0,0,0);
   gl.uniform1f(opening,hole);
   canvas.hidden=fill<=0;
   if(fill<=0)return;
   const box=scale/dpr,r=Math.min(640,Math.ceil(box*Math.min(2.4,devicePixelRatio*1.44)));
-  if(canvas.width!==4*r){
+  if(flow){
+   const k=Math.min(1,Math.sqrt(2000000/(W*H)));
+   const w=Math.round(W*k),h=Math.round(H*k);
+   if(canvas.width!==w||canvas.height!==h){
+    canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);
+   }
+   gl.uniform1f(px,1/Math.min(w,h));
+  }else if(canvas.width!==4*r||canvas.height!==2*r){
    canvas.width=4*r;canvas.height=2*r;gl.viewport(0,0,4*r,2*r);
    gl.uniform1f(px,1/r);
   }
-  canvas.style.width=box*4+'px';canvas.style.height=box*2+'px';
+  canvas.style.width=flow?'100%':box*4+'px';canvas.style.height=flow?'100%':box*2+'px';
   canvas.style.transform='translate(-50%,-50%) translateY('+(.015*box*Math.sin(t*1.25))+'px)';
   canvas.style.opacity=ease(fill/.018);
   gl.uniform4f(phase,t,m,speed,fill);gl.uniform2f(pointer,x,y);

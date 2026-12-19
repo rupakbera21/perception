@@ -2,34 +2,41 @@
 function choreography(data,x,time,release=0,still=false,look=0){
  const {sin:S,cos:C,PI}=Math;
  function step(a,b,x0=x){let q=Math.max(0,Math.min(1,(x0-a)/(b-a)));return q*q*(3-2*q)}
- const orbit=step(2.85,5.25),full=step(3.55,5.3),turn=step(5.26,6.86),takeoff=step(7.78,9.55),fly=step(8.03,9.3);
+ const orbit=step(2.85,5.25),full=step(3.46,5.07),turn=step(5.36,6.94),takeoff=step(7.67,8.56),fly=step(7.78,8.63);
  const t=step(5.12,7.66)*(1-step(.04,.73,release));
- const clock=still?0:time,breath=S(clock*1.92),reach=S(turn*PI),lift=step(3.5,5.35);
+ const clock=still?0:time,breath=S(clock*1.92),reach=S(turn*PI),lift=step(3.84,5.38);
+ // The first contraction starts at the ankle. The ribs open as the wave hits
+ // the shoulders, then the body coils for a dive and extends on launch.
+ const bow=1-step(1.96,2.87),brace=step(5.08,5.88)*step(6.6,5.88);
+ const spread=step(5.93,6.79)*step(7.63,6.83),coil=step(7.14,7.71)*step(8.38,7.71);
+ const roll=step(5.16,6.07)*step(7.15,6.07),lean=step(8.35,8.76)*step(9.15,8.76);
  function mul(a,b){let r=[];for(let j=0;j<16;j++){let v=0;for(let i=0;i<4;i++)v+=a[j%4+4*i]*b[(j&12)+i];r.push(v)}return r}
  function rot(x=0,y=0,z=0){
  return mul([C(y),0,-S(y),0,0,1,0,0,S(y),0,C(y),0,0,0,0,1],mul([1,0,0,0,0,C(x),S(x),0,0,-S(x),C(x),0,0,0,0,1],[C(z),S(z),0,0,-S(z),C(z),0,0,0,0,1,0,0,0,0,1]))}
  let l=[];
  data.joints.forEach(([x,y,z],j)=>{
  let s=j<28?1:-1,a=rot();
- if([10,29].includes(j))a=rot(0,s*(.16-.27*reach+.65*fly),-s*(1.18-.94*lift+.26*turn+.64*fly+.03*breath));
- if([11,30].includes(j))a=rot(0,-s*(.27-.16*lift+.17*fly),s*(.11+.085*reach));
- if([12,31].includes(j))a=rot(-.14,s*.11,s*(.15*reach-.13));
- if(j==6)a=rot(.07-.14*orbit-.4*fly+.026*S(clock*1.45),.22-.33*orbit+.13*turn+.05*S(clock*.95)+look*.1,-.025+.045*breath);
- if(j==3)a=rot(-.053*lift+.028*breath,.13*reach,.02*breath);
- if(j==4)a=rot(-.055*reach+.017*breath,.12*S(orbit*PI),0);
- if(j==47||j==51)a=rot((j==47?-.21:.065)*lift-.21*fly,0,(j==47?-1:1)*(.063*lift+.014*breath));
- if(j==48||j==52)a=rot((j==48?.34:.11)*lift+(j==48?.34:.14)*fly);
- if(j==49||j==53)a=rot(.4*lift+.38*fly);
+ if(j===2)a=rot(.17*brace-.08*spread+.21*coil,.23*roll-.25*coil,.08*roll);
+ if([9,28].includes(j))a=rot(-.08*spread,s*(.13*brace-.09*spread),s*.112*spread);
+ if([10,29].includes(j))a=rot(.12*roll,s*(.12-.31*reach+.31*fly+.26*spread),-s*(1.24-.91*lift+.52*brace-.42*spread+.27*turn+.34*coil+.55*fly+.032*breath)+.13*reach);
+ if([11,30].includes(j))a=rot(.07*s,-s*(.24-.17*lift+.62*brace+.36*coil+.19*fly),s*(.11+.26*spread+.37*brace));
+ if([12,31].includes(j))a=rot(-.14+.53*spread,s*(.11-.24*roll),s*(.23*reach-.11-.23*spread));
+ if(j==6)a=rot(.052+.29*bow-.14*orbit-.71*fly+.12*brace-.21*spread+.026*S(clock*1.45),.11-.4*bow-.18*orbit+.18*turn+.05*S(clock*.95)+look*.12,-.025+.035*breath-.12*brace);
+ if(j==3)a=rot(-.041*lift+.022*breath+.096*brace-.18*spread,.1*reach-.16*coil,.02*breath+.1*coil);
+ if(j==4)a=rot(-.055*reach+.017*breath-.12*spread,.12*S(orbit*PI),-.072*reach);
+ if(j==47||j==51)a=rot((j==47?-.19:.043)*lift+(j==47?-.54:-.11)*brace+(j==47?-.18:-.59)*coil+.09*fly,0,(j==47?1:-1)*(.032*lift+.012*breath+.09*spread));
+ if(j==48||j==52)a=rot((j==48?.28:.1)*lift+(j==48?.81:.32)*brace+(j==48?.32:.85)*coil+(j==48?.14:.08)*fly);
+ if(j==49||j==53)a=rot(.32*lift+.47*fly+.18*brace);
  a[12]=x-a[0]*x-a[4]*y-a[8]*z;a[13]=y-a[1]*x-a[5]*y-a[9]*z;a[14]=z-a[2]*x-a[6]*y-a[10]*z;
  l.push(j?mul(l[data.parent[j]],a):a)
  });
- let yaw=still?0:-.48*(1-step(1.92,2.8))-2*PI*(orbit+turn)-3.13*takeoff+.13*S((x-9)*3)*fly;
- let pitch=still?0:(-.05-.19*S(orbit*2*PI)+.16*S(turn*2*PI))*(1-fly);
- let o=mul(rot(pitch,yaw,.14*fly),rot((still?0:1.36)*fly,0,.25*fly));
+ let yaw=still?0:-.82*bow-2*PI*(orbit+turn)-PI*takeoff+.078*S((x-8)*5)*fly+.21*coil;
+ let pitch=still?0:(-.06-.19*S(orbit*2*PI)+.24*S(turn*2*PI))*(1-fly);
+ let o=mul(rot(pitch,yaw,.077*S(orbit*2*PI)+.11*S(turn*2*PI)-.078*fly+.082*lean),rot((still?0:1.32)*fly,0,.12*fly-.1*roll+.27*lean));
  let a=l[6],head=[0,.906,.002,1],focus=[0,1,2].map(i=>head.reduce((v,n,j)=>v+n*a[i+4*j],0));
  let framing=(1-full)*(1-step(2.99,4.1)*.23);
- let scale=1.56+framing*(3.84+1.4*(1-step(1.72,2.85)))+.12*turn-.08*fly;
- let camera=[focus[0]*(1-full),.49+(.858-.49)*(1-full)-.01*lift,.001+focus[2]*(1-full),scale];
+ let scale=1.56+framing*(3.6+1.05*bow)+.037*turn-.07*fly+.065*reach;
+ let camera=[focus[0]*(1-full),.49+(.854-.49)*(1-full)-.01*lift,.001+focus[2]*(1-full),scale];
  // After catching the pilot, the lens settles between the outstretched arms.
  if(x>=9.12){
   const reach=step(9.12,9.7);
@@ -131,7 +138,7 @@ void main(){
  float key=sat(dot(n,normalize(vec3(-.35,.38,.9))));
  float rim=pow(1.-sat(dot(n,V)),3.);
  // Blink within the two eye sockets, sampling the cheek for the closing lids.
- if(h>.905&&h<.93&&P.z>.033){
+ if(mask<.5&&h>.905&&h<.93&&P.z>.033){
   vec2 uv=vec2((abs(P.x-.001)-.0175)/.012,(h-.9161)/.0059);
   float blink=1.-smoothstep(.018,.122,abs(mod(clock+.96,3.85)-1.97));
   float lid=(1.-smoothstep(.65,1.35,length(uv)))*blink;
@@ -139,16 +146,27 @@ void main(){
  }
  vec3 c=ink*(.73+.31*key)+vec3(.011,.011,.018);
  c+=rim*mix(vec3(.53,.54,.59),vec3(.79,.035,.065),smoothstep(-.07,.075,W.x))*(1.-.7*smoothstep(.835,.9,h));
- vec3 sn=normalize(n+.038*sin(P.yzx*75.+clock*1.47));
+ // A moving strip light reveals the profile and follows the metal up the body.
+ float sweep=.5+.5*cos(t*7.8+clock*.81);
+ float spec=pow(sat(dot(n,normalize(vec3(1.6*sweep-.8,.51,.7)))),12.);
+ float flash=ridge(h-.024-sat(t*1.25)*1.06,.078)*smoothstep(0.,.18,t)*(1.-smoothstep(.79,1.,t));
+ c+=vec3(.44,.47,.51)*spec*(.13+.63*flash)*(1.-smoothstep(.84,.9,h));
+ c+=vec3(.93,.041,.08)*flash*(.17+rim);
+ vec3 sn=normalize(n+.017*sin(P.yzx*64.+clock*1.47));
  vec3 metal=steel(sn,V);
  if(mask>.5){
   float ruby=smoothstep(.11,.48,ink.r-max(ink.g,ink.b));
   float gloss=smoothstep(.16,.85,ink.g);
-  metal=metal*(.5+.55*gloss)+ink*.35;
+  metal=metal*(.42+.55*gloss)+ink*.24+spec*.11;
+  metal+=flash*vec3(.24,.19,.17);
   metal=mix(metal,vec3(1.,.018,.064)+ink.g*.91,ruby);
  }
  c=mix(c,metal,mask>.5?1.:smoothstep(-.014,.008,edge));
  c+=vec3(.68,.24,.23)*ridge(edge,.005);
+ // A lowered chin is lit from behind before the key sweeps across the eyes.
+ float portrait=smoothstep(5.16,6.16,camera.w);
+ float scan=smoothstep(-.022,.044,P.x+.12-.19*portrait);
+ c=mix(c,c*(.115+.885*scan)+rim*vec3(.52,.016,.033),portrait);
  frag=vec4(c,1.);
 }`;
 // Display either the rig or an export of this same camera path on software-only clients.
@@ -247,7 +265,7 @@ function cast(canvas){
   el.style.width=el.style.height=size/dpr+'px';
   el.style.transform='translate3d('+((cx-size*.5)/dpr)+'px,'+((cy-size*.5)/dpr)+'px,0)';
   el.style.opacity=alpha;
-  const fade=x>=9.12?112:85+17*ease((x-4.32)/.75);
+  const fade=x>=9.12?112:85+17*ease((x-3.7)/.88);
   el.style.maskImage='linear-gradient(black '+(fade-9)+'%, transparent '+fade+'%)';
   (render||fallback)?.(x,t,release);
  };

@@ -6,7 +6,7 @@ function journey(){
   {name:'ElectED',art:'elected',kind:'Interactive guide',repo:'ElectED-ElectionAssistant',live:'https://rupakbera21.github.io/ElectED-ElectionAssistant/',brief:'A bilingual journey through the Indian electoral process, from getting on the electoral roll to understanding the count.',decision:'Each phase pairs a practical checklist with an explanation of how the system works. Visitors can follow the sequence or ask Votey a question along the way.',alt:'ElectED with registration, voting day and results navigation.'}
  ];
  const first=10,gap=1.65,end=first+(works.length-1)*gap;
- const route=[0,1,1.85,2.8,5.22,6.72,7.7,9.47,...works.map((_,i)=>first+gap*i)];
+ const route=[0,1,2.97,5.22,6.63,7.32,8.66,9.47,...works.map((_,i)=>first+gap*i)];
  const bg=$('space'),sheets=$('pages'),under=bg.getContext('2d'),page=sheets.getContext('2d');
  const intro=$('intro'),jump=$('jump'),trail=$('trail'),index=$('selector'),open=$('openSheet'),details=$('detail');
  const actor=cast($('actor')),pi=Math.PI,S=Math.sin,C=Math.cos,step=(a,b,x)=>ease((x-a)/(b-a)),mix=(a,b,t)=>a+(b-a)*t;
@@ -75,8 +75,10 @@ function journey(){
   const spin=step(2.85,5.25,x)+step(5.26,6.86,x);
   const depth=7*x+flight*36+Math.max(0,x-9)*12+t*1.52;
   const bank=.74*spin+.44*flight+.33*S(.97*x)+.024*t;
-  const camX=W*.5+u*(.096*S(x*1.63)+.067*C(x*.7)+mx*.037);
-  const camY=H*.455+u*(.05*C(x*2.38)+my*.039);
+  const offset=.096*S(x*1.63)+.067*C(x*.7)+mx*.037;
+  const plunge=calm?0:step(7.52,8.61,x)*step(9.84,9.18,x);
+  const camX=W*.5+u*mix(offset,.117*S(step(7.72,9.25,x)*2*pi),plunge);
+  const camY=mix(H*.455+u*(.05*C(x*2.38)+my*.039),H*.219,plunge);
   c.fillStyle='#020203';c.fillRect(0,0,W,H);
   if(bend<1){
    if(painted<0||Math.abs(t-painted)>.086)ascii(t,1);
@@ -96,7 +98,7 @@ function journey(){
    const X=mix(camX,W*.5,v)+u*(.154*S(4.5*v+.92*x)*v+.13*S(v*3.7)*S(x));
    const Y=mix(camY,H*.5,v)+u*.11*S(v*5)*C(1.31*x);
    if(j<22&&layer%2)continue;
-   const light=step(0,.21,v)*(1-.24*v)*bend*(j<22?1.25:1);
+   const light=(1-.54*plunge)*step(0,.21,v)*(1-.24*v)*bend*(j<22?1.25:1);
    const size=u*r*2*pi/n;
    for(let i=0;i<n;i++){
     const key=(i+layer*293)&65535,f=random[key];
@@ -121,18 +123,141 @@ function journey(){
   glow(c,camX,camY,u*.041,'236,0,30',bend*.49);
   glow(c,camX,camY,u*.006,'255,155,151',bend);
  }
- function aperture(x,t,u){
-  const dive=x<3;
-  if(!dive&&(x<4.53||x>=9.64)){molten.hidden=true;return}
-  const hole=dive?step(1.12,1.97,x):1;
-  const rush=dive?step(1.67,2.81,x):step(8.32,9.65,x);
-  const size=dive?mix(scale,u*.57,step(1.02,1.88,x)):u*(.89+.048*S(2*x)+.046*C(t*.61))*(1+step(7.3,8.43,x)*.31);
-  const rho=(size/scale)/(1-.964*rush);
-  const roll=dive?.53*hole:-.38*x+1.74*rush;
-  pour(t,1,speed*.1,mx*(1-hole),my*(1-hole),1,hole);
-  molten.style.transform='translate(-50%,-50%) rotate('+roll+'rad) scale('+rho+','+rho*(1-.23*S(x*2)*hole)+')';
-  molten.style.opacity=(dive?1:step(4.53,5.68,x)*(.52+.48*step(7.56,8.43,x)))*(1-step(.84,1,rush));
+ // Project the skinned foot contacts through the same camera as the character.
+ // The reservoir follows the ankles even during the fast part of the orbit.
+ let bind;
+ fetch('rig/bones.json').then(r=>r.json()).then(data=>bind=data).catch(()=>{});
+ function boots(x,t,cx,cy,size,u){
+  const base=H*.845/u;
+  if(x<3.92||!bind)return [-.06,base,.06,base];
+  const pose=choreography(bind,x,t,0,calm,mx),{bones,orbit,camera}=pose;
+  const foot=j=>{
+   const [a,b,c]=bind.joints[j],v=[a,b-.04,c+.013,1];
+   const p=[0,1,2].map(i=>v.reduce((acc,d,k)=>acc+d*bones[j*16+4*k+i],-camera[i]));
+   const [X,Y,Z]=[0,1,2].map(i=>p.reduce((acc,d,k)=>acc+d*orbit[k*3+i],0));
+   const ratio=camera[3]*size*.5/(1-.38*Z);
+   return [(cx-W*.5+X*ratio)/u,(cy-Y*ratio)/u]
+  };
+  return foot(49).concat(foot(53));
+ }
+ function aperture(x,t,u,cx,cy,size){
+  if(x>=6.29){molten.hidden=true;return}
+  const rise=step(1.04,1.72,x),radius=1.38*Math.max(W,H);
+  const zoom=mix(1,radius/scale,rise*rise);
+  const anchor=boots(x,t,cx,cy,size,u);
+  const flow=x<1.72?null:{
+   path:[radius/u,step(1.72,2.8,x),step(3.73,5.24,x),step(5.13,6.28,x)],
+   frame:[W/u,H/u,W>H?W*.154/u:0,H*(W>H?.319:.265)/u],
+   contact:anchor
+  };
+  pour(t,1,0,mx*(1-rise),my*(1-rise),1,0,flow);
+  molten.style.transform=flow?'translate(-50%,-47.5%)':'translate(-50%,-50%) scale('+zoom+')';
+  molten.style.opacity=1;
   molten.style.filter='none';
+ }
+ // Bank just above a second projection of the glyph field. Forward travel
+ // pushes the high-frequency detail past the near plane much faster than
+ // the horizon. Exposure streaks scale with depth and actual scroll speed.
+ function dive(c,x,t,u){
+  if(calm)return;
+  const drop=step(7.52,8.61,x)*step(9.84,9.18,x);
+  const launch=step(7.72,9.25,x),thrust=step(8.03,8.97,x);
+  const motion=clamp(Math.abs(speed)/1.75);
+  const pull=drop*(.32+.68*motion);
+  if(drop<=0)return;
+  const horizon=H*(.48-.252*drop),focus=W*.5+u*.117*S(launch*2*pi);
+  const bank=.115*S(launch*2*pi)*drop;
+  c.save();c.translate(focus,horizon);c.rotate(bank);
+  const depth=launch*23+thrust*35+t*.84;
+  const fog=c.createLinearGradient(0,-H*.16,0,H*.73);
+  fog.addColorStop(0,'#18010600');fog.addColorStop(.195,'#18020699');fog.addColorStop(.38,'#070102');fog.addColorStop(1,'#020203');
+  c.globalAlpha=.93*drop;c.fillStyle=fog;c.fillRect(-W,-H*.16,2*W,H*1.42);
+  for(let row=0;row<56;row++){
+   const z=56-row-depth%1;
+   const y=H*3.4/(z+2.2),dz=y/(z+2.2);
+   if(y>H*1.09)continue;
+   const cell=y*.136, half=Math.min(51,Math.ceil(W*.78/cell));
+   const v=clamp(y/H);
+   for(let col=-half;col<=half;col++){
+    const key=(col+(row-Math.floor(depth))*193)&65535;
+    const r=random[key],dx=(col+.23)*cell+.081*y*S(z*.28+x*6.8);
+    const length=1+pull*(1+v*8)*(.4+.6*r);
+    c.globalAlpha=drop*(.14+.69*r*r)*step(0,15,row);
+    if(v<.22||r<.72){
+     c.save();c.translate(dx,y);c.transform(1,0,dx/y,1,0,0);
+     c.drawImage(atlas,(key%30)*20,(r>.905?26:6+(key%10))*24,20,24,-cell*.45,0,cell*.97,dz*1.06);c.restore();
+    }
+    if(length>1.03&&r>.44){
+     c.globalAlpha=drop*pull*(.09+.37*r*r);
+     c.strokeStyle=r>.949?'#ffdad0':'#fc1636';c.lineWidth=Math.max(.5,cell*(.009+.025*r));
+     c.beginPath();c.moveTo(dx,y);c.lineTo(dx*(1+length/(z+2.2)),y+dz*length);c.stroke();
+    }
+   }
+  }
+  c.globalCompositeOperation='lighter';
+  // A throat of short, curved glyph trails expands past the lens.
+  const cross=step(8.63,9.38,x),radius=u*(.046+.052*launch)/(1.045-cross);
+  c.globalAlpha=1;
+  const shadow=c.createRadialGradient(0,0,0,0,0,radius*2);
+  shadow.addColorStop(0,'#010003');shadow.addColorStop(.42,'#070001da');shadow.addColorStop(1,'#05000200');
+  c.globalCompositeOperation='source-over';c.globalAlpha=drop*(1-cross);
+  c.fillStyle=shadow;c.fillRect(-radius*2,-radius*2,4*radius,4*radius);
+  c.globalCompositeOperation='lighter';
+  for(let j=0;j<10;j++){
+   const r=radius*(.45+.107*j);
+   const theta=t*.49+launch*6+.31*j;
+   for(let i=0;i<55;i++){
+    const a=theta+i*2*pi/55;
+    const k=i+55*j, v=random[k],rad=r*(1+.078*S(3*a+.29*j+t)+.044*C(5*a-t));
+    const size=.128*rad;
+    c.globalAlpha=drop*(1-.8*cross)*(.17+.8*v)*S((j+.5)*pi/10);
+    c.save();c.translate(C(a)*rad,S(a)*rad);c.rotate(a+pi*.5);
+    c.drawImage(atlas,k%30*20,(v>.91?29:15)*24,20,24,-size*.5,-size*.6,size,size*1.18);
+    c.restore();
+   }
+  }
+  c.globalAlpha=1;
+  glow(c,0,0,u*.26,'220,0,24',drop*.46);
+  glow(c,0,0,u*.037,'255,40,35',drop*.92);
+  glow(c,0,0,u*.012,'255,239,219',drop);
+  const flare=c.createLinearGradient(-.48*W,0,.48*W,0);
+  flare.addColorStop(0,'#ff001400');flare.addColorStop(.5,'#ff4634');flare.addColorStop(1,'#ff001400');
+  c.globalAlpha=drop*.73;c.fillStyle=flare;c.fillRect(-.48*W,-dpr*.65,W,dpr*1.3);
+  for(let i=0;i<340;i++){
+   const a=i*2.39996+bank,phase=(random[i]+launch*3.7+t*.142)%1;
+   const r=.024/(1.006-phase);
+   const X=C(a)*W*r,Y=S(a)*H*r;
+   const length=(.3+random[i+413])*(.04+pull*1.47)*Math.sqrt(r);
+   c.globalAlpha=pull*(.1+.76*random[i+910])*S(pi*phase);
+   c.strokeStyle=i%7?'#fc1c3b':'#eee2da';c.lineWidth=dpr*(.6+2*r);
+   c.beginPath();c.moveTo(X,Y);c.lineTo(X*(1+length),Y*(1+length));c.stroke();
+  }
+  c.restore()
+  const burst=step(8.92,9.09,x)*step(9.33,9.09,x);
+  if(burst){
+   c.save();c.globalCompositeOperation='lighter';
+   glow(c,focus,horizon,u*1.22,'227,0,32',burst*.88);
+   glow(c,focus,horizon,u*.53,'255,215,201',burst);
+   c.restore();
+  }
+ }
+ function signature(x,t){
+  const read=calm?1:step(2.26,2.92,x),breakup=calm?0:step(3.45,4.26,x);
+  intro.hidden=x<2.26||x>=4.26;
+  if(intro.hidden)return;
+  intro.style.setProperty('--read',read);
+  intro.style.setProperty('--break',breakup);
+  intro.style.setProperty('--slide',((1-read)*-6+breakup*6)+'%');
+  intro.style.setProperty('--shine',(50+47*S(t*.91))+'%');
+  const letters=intro.querySelectorAll('use');
+  letters.forEach((el,j)=>{
+   const q=step(j*.054,.48+j*.054,read)*step(1-j*.054,.51-j*.054,breakup);
+   el.style.transform='translateY('+(1-q)*(j%2?-34:38)+'px) scaleY('+(q*.94+.06)+')';
+   el.style.opacity=q;
+  });
+  const role=intro.querySelector('small'),txt='CREATIVE DESIGNER';
+  const k=Math.floor((read-breakup)*txt.length);
+  role.textContent=Array.from(txt,(v,i)=>i<k||v===' '?v:chars[(i*13+Math.floor(t*19))%chars.length]).join('');
  }
  // Screens curl around their local vertical axes.
  // Rasterize into an unbroken strip buffer to avoid cracks between samples.
@@ -226,7 +351,7 @@ function journey(){
    }
    const before=at;
    let diff=goal-at;
-   const limit=shortcutMode?6:goal<at?3.4:at<1.17?1.36:at<5.22?1.55:at<7.9?1.97:1.84;
+   const limit=shortcutMode?6:goal<at?3.4:at<1.17?1.36:at<3.1?1.08:at<5.22?1.45:at<7.72?1.64:at<9.5?2.56:1.84;
    at=calm?goal:at+Math.sign(diff)*Math.min(Math.abs(diff)*(1-Math.exp(-6*dt)),dt*limit);
    if(Math.abs(at-goal)<.0006)at=goal;
    speed=(at-before)/dt;
@@ -238,7 +363,7 @@ function journey(){
    jump.hidden=release>.01;trail.hidden=false;
    const shortcut=x>=9.5?'Back to RB':'Selected work';if(jump.textContent!==shortcut)jump.textContent=shortcut;
    trail.firstElementChild.style.transform='scaleX('+x/end+')';
-   const msg=x<.68?(W<H?'Swipe to merge':'Scroll to merge'):x<2?'Dive in':x<4.65?'Orbit':x<7.23?'Transform':x<9.38?'Go through':x>=end-.1?'Return to start':'Next project';
+   const msg=x<.68?(W<H?'Swipe to merge':'Scroll to merge'):x<2.46?'Reveal':x<4.65?'Orbit':x<6.3?'Transform':x<7.12?'Fuse':x<8.28?'Launch':x<9.38?'Dive':x>=end-.1?'Return to start':'Next project';
    if(hint.querySelector('span').textContent!==msg)hint.querySelector('span').textContent=msg;
    hint.querySelector('svg').style.transform=x>=end-.1?'rotate(180deg)':'';
    hint.hidden=false;hint.style.visibility=release>.01?'hidden':'';
@@ -259,20 +384,31 @@ function journey(){
   }
   page.clearRect(0,0,W,H);
   const mobile=W<=H,u=Math.min(H,W);
-  const portrait=step(1.83,2.64,x)*(1-step(3.49,4.89,x));
-  const launch=step(7.76,8.71,x),pursuit=step(8.75,9.16,x);
-  const cx=W*(.5+(mobile?0:.155)*portrait)+u*.09*S(pi*launch);
-  const cy=H*(.48-(mobile?.132:.006)*portrait)+u*(.012*S(t*1.67)-.047*S(pi*launch));
-  const zoom=(1-.61*launch+1.49*pursuit);
-  const size=mix(Math.min(H*.935,W*1.17),Math.min(H*1.16,W*(mobile?1.12:.81)),portrait)*zoom;
+  const portrait=step(1.72,2.52,x)*(1-step(3.49,4.84,x));
+  const launch=step(7.76,8.69,x),pursuit=step(8.76,9.14,x);
+  const dip=step(7.63,8.62,x)*step(9.75,9.18,x);
+  const rise=step(5.14,6.52,x)*step(7.85,7.07,x),coil=step(7.16,7.71,x)*step(8.36,7.71,x);
+  const cx=W*(.5+(mobile?0:.157)*portrait)+u*(.104*S(pi*launch)+.071*S(2*pi*rise)-.095*dip);
+  const cy=H*(.475-(mobile?.159:.005)*portrait-.093*dip)+u*(.012*S(t*1.67)-.034*rise+.065*coil-.038*S(pi*launch));
+  const zoom=1-.414*launch+.89*pursuit;
+  const size=mix(Math.min(H*.89,W*1.14),Math.min(H*1.10,W*(mobile?1.09:.8)),portrait)*zoom;
   tunnel(under,x,t,u);
-  aperture(x,t,u);
-  if(x<9.12)actor(x,t,release,cx,cy,size,step(1.94,2.55,x)*step(9.11,8.84,x));
+  if(portrait>0){
+   glow(under,cx,cy-.06*u,u*.48,'164,4,28',portrait*.30);
+   glow(under,W*.225,H*.50,W*.45,'0,0,0',portrait*.93);
+  }
+  if(x>5&&x<8.3){
+   const pulse=step(5,6.34,x)*step(8.3,7.07,x);
+   glow(under,cx+.21*u*S(5*x),cy-.082*u,u*.57,'211,0,23',pulse*.34);
+  }
+  dive(under,x,t,u);
+  aperture(x,t,u,cx,cy,size);
+  if(x<9.12)actor(x,t,release,cx,cy,size,x<1.72?0:step(9.105,8.96,x));
   else{
    const povWidth=Math.min(W*1.07,H*2.23);
-   actor(x,t,release,W*.5,H*(mobile?.62:.538)-Math.max(0,povWidth-H*1.54)*.17,povWidth,step(9.15,9.54,x));
+   actor(x,t,release,W*.5,H*(mobile?.62:.538)-Math.max(0,povWidth-H*1.54)*.17,povWidth,step(9.14,9.46,x));
   }
-  intro.hidden=portrait<.035;intro.style.opacity=step(2.23,2.74,x)*step(4.39,3.51,x);
+  signature(x,t);
   if(x>=8.8)papers(x,t,W*.5-Math.min(W*1.07,H*2.23)*.207,H*(mobile?.72:.74),u);
   else open.hidden=index.hidden=true;
   return true
