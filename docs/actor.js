@@ -2,7 +2,7 @@
 function choreography(data,x,time,release=0,still=false,look=0){
  const {sin:S,cos:C,PI}=Math;
  function step(a,b,x0=x){let q=Math.max(0,Math.min(1,(x0-a)/(b-a)));return q*q*(3-2*q)}
- const orbit=step(2.85,5.25),full=step(3.55,5.3),turn=step(5.28,7.64),takeoff=step(7.78,9.55),fly=step(8.03,9.3);
+ const orbit=step(2.85,5.25),full=step(3.55,5.3),turn=step(5.26,6.86),takeoff=step(7.78,9.55),fly=step(8.03,9.3);
  const t=step(5.12,7.66)*(1-step(.04,.73,release));
  const clock=still?0:time,breath=S(clock*1.92),reach=S(turn*PI),lift=step(3.5,5.35);
  function mul(a,b){let r=[];for(let j=0;j<16;j++){let v=0;for(let i=0;i<4;i++)v+=a[j%4+4*i]*b[(j&12)+i];r.push(v)}return r}
@@ -11,7 +11,7 @@ function choreography(data,x,time,release=0,still=false,look=0){
  let l=[];
  data.joints.forEach(([x,y,z],j)=>{
  let s=j<28?1:-1,a=rot();
- if([10,29].includes(j))a=rot(0,s*(.16-.27*reach+.65*fly),-s*(1.18-.97*lift+.39*turn+.49*fly+.03*breath));
+ if([10,29].includes(j))a=rot(0,s*(.16-.27*reach+.65*fly),-s*(1.18-.94*lift+.26*turn+.64*fly+.03*breath));
  if([11,30].includes(j))a=rot(0,-s*(.27-.16*lift+.17*fly),s*(.11+.085*reach));
  if([12,31].includes(j))a=rot(-.14,s*.11,s*(.15*reach-.13));
  if(j==6)a=rot(.07-.14*orbit-.4*fly+.026*S(clock*1.45),.22-.33*orbit+.13*turn+.05*S(clock*.95)+look*.1,-.025+.045*breath);
@@ -23,15 +23,32 @@ function choreography(data,x,time,release=0,still=false,look=0){
  a[12]=x-a[0]*x-a[4]*y-a[8]*z;a[13]=y-a[1]*x-a[5]*y-a[9]*z;a[14]=z-a[2]*x-a[6]*y-a[10]*z;
  l.push(j?mul(l[data.parent[j]],a):a)
  });
- let yaw=still?0:-.36*(1-step(1.9,2.8))-2*PI*(orbit+turn)-2.61*takeoff+.13*S((x-9)*3)*fly;
+ let yaw=still?0:-.48*(1-step(1.92,2.8))-2*PI*(orbit+turn)-3.13*takeoff+.13*S((x-9)*3)*fly;
  let pitch=still?0:(-.05-.19*S(orbit*2*PI)+.16*S(turn*2*PI))*(1-fly);
- let o=mul(rot(pitch,yaw,.14*fly),rot((still?0:.92)*fly,0,.25*fly));
+ let o=mul(rot(pitch,yaw,.14*fly),rot((still?0:1.36)*fly,0,.25*fly));
  let a=l[6],head=[0,.906,.002,1],focus=[0,1,2].map(i=>head.reduce((v,n,j)=>v+n*a[i+4*j],0));
  let framing=(1-full)*(1-step(2.99,4.1)*.23);
- let scale=1.56+framing*(5.55+2.1*(1-step(1.72,2.85)))+.12*turn-.08*fly;
- let camera=[focus[0]*(1-full),.49+(.90-.49)*(1-full)-.01*lift,.001+focus[2]*(1-full),scale];
+ let scale=1.56+framing*(3.84+1.4*(1-step(1.72,2.85)))+.12*turn-.08*fly;
+ let camera=[focus[0]*(1-full),.49+(.858-.49)*(1-full)-.01*lift,.001+focus[2]*(1-full),scale];
+ // After catching the pilot, the lens settles between the outstretched arms.
+ if(x>=9.12){
+  const reach=step(9.12,9.7);
+  camera=[reach,still?0:look,release,-1];
+ }
  return {bones:l.flat(),orbit:[0,1,2,4,5,6,8,9,10].map(i=>o[i]),camera,t,clock};
 }
+// One arrival field drives both skins, the free strands and the closing rim.
+const arrivalField=`
+float arrival(vec3 p){
+ float x=abs(p.x),h=p.y;
+ float arm=smoothstep(.089,.151,x)*smoothstep(.64,.74,h);
+ float head=smoothstep(.818,.879,h)*(1.-arm);
+ float body=.056+.64*h+.018*cos(23.*h+45.*p.z);
+ float sleeve=.49+.49*(x-.091)+.129*smoothstep(-.16,.14,p.x);
+ float face=.687+.84*(h-.838)+.116*smoothstep(-.03,.031,p.x);
+ float wind=sin(41.*h+29.*p.x+1.8*sin(p.z*49.));
+ return mix(mix(body,sleeve,arm),face,head)+.026*wind+.013*cos(85.*p.x+121.*h+71.*p.z);
+}`;
 const vertexActor=`#version 300 es
 precision highp float;
 layout(location=0)in vec3 point;
@@ -44,75 +61,75 @@ uniform mat4 bones[55];uniform mat3 orbit;
 uniform vec4 camera;
 uniform float t,mask,clock;
 out vec3 N,P,W;out vec2 UV;
-float arrival(vec3 p){
- float x=abs(p.x),h=p.y;
- float arm=smoothstep(.085,.14,x)*smoothstep(.65,.75,h);
- float q=mix(.41+(.76-h)*.665,.04+(.48-x)*1.07,arm);
- q=mix(q,.64+(h-.83)*1.34,smoothstep(.785,.87,h));
- return q+.02*sin(h*78.+p.x*49.+sin(p.z*93.))+.011*cos(p.x*119.+h*186.+p.z*65.);
-}
+${arrivalField}
 void main(){
  vec3 pos=point/30000.;
- mat4 m=bones[6];
- if(mask<1.5)m=(bones[int(joints.x)]*weights.x+bones[int(joints.y)]*weights.y+bones[int(joints.z)]*weights.z+bones[int(joints.w)]*weights.w)/max(.01,dot(weights,vec4(1.)));
+ mat4 m=(bones[int(joints.x)]*weights.x+bones[int(joints.y)]*weights.y+bones[int(joints.z)]*weights.z+bones[int(joints.w)]*weights.w)/max(.01,dot(weights,vec4(1.)));
  float d=t-arrival(pos);
  vec3 p=pos;
  if(mask<.5){
   float hair=smoothstep(.938,1.,p.y);
   p.xz+=hair*vec2(.006*sin(clock*3.+p.x*75.+p.z*23.),-.009*(1.+.7*cos(clock*2.5+p.x*40.)));
   p.y+=hair*.004*sin(p.x*135.+clock*3.);
-  p=mix(p,goal/30000.,smoothstep(.012,.14,d));
+  p=mix(p,goal/30000.,smoothstep(-.012,.112,d));
  }
  if(mask>.5&&mask<1.5){
-  float strip=abs(p.x)+.013*cos(p.y*21.+p.z*20.);
-  float vein=sin(143.*strip+5.*sin(p.y*12.)+p.z*26.);
-  float f=.0025*vein+.0015*cos(98.*p.y+23.*p.x+clock);
-  p+=nor*(f+.009*exp(-1600.*d*d))*(1.-smoothstep(.82,.9,p.y));
+  p+=nor*(.008*exp(-880.*d*d)+.0012*sin(clock*2.1+p.x*63.+p.y*92.));
+ }
+ if(mask>1.5){
+  float envelope=smoothstep(-.148,-.024,d)*(1.-smoothstep(.055,.21,d))*smoothstep(0.,.14,t)*(1.-smoothstep(.8,1.,t));
+  vec3 core=goal/30000.;
+  p=mix(core,pos,envelope);
+  p.xz+=envelope*vec2(.008*sin(19.*tex.x+clock*5.+tex.y*21.),.006*cos(24.*tex.x-clock*4.));
  }
  P=pos;UV=tex;W=orbit*((m*vec4(p,1.)).xyz-camera.xyz);N=orbit*mat3(m)*nor;
  gl_Position=vec4(W.xy*camera.w,-W.z,1.-W.z*.38);
+ if(camera.w<0.){
+  float side=sign(pos.x),q=camera.x,reach=camera.z;
+  float bank=clock*1.73+side;
+  vec3 u=normalize(vec3(side*(.53+reach*.65+.045*sin(bank)),.73+.08*cos(bank)+.16*reach,-.97));
+  vec3 v=normalize(vec3(-side*.12+.14*sin(bank*.7),1.,.78));
+  vec3 lateral=normalize(cross(side*u,v));
+  v=cross(lateral,side*u);
+  mat3 eye=mat3(side*u,v,lateral);
+  vec3 local=pos-vec3(side*.354,.779,-.014);
+  vec3 wrist=vec3(-side*(.208-.052*q-.04*reach)+.009*camera.y,-.235+.109*q+.044*reach+.007*sin(bank),-.39);
+  W=wrist+eye*local;
+  N=eye*nor;
+  gl_Position=vec4(2.13*W.xy,-1.22*W.z-.22,-W.z);
+ }
 }`;
 const fragmentActor=`#version 300 es
 precision highp float;
-in vec3 N,P,W;in vec2 UV;uniform sampler2D img;uniform float t,mask,clock;
+in vec3 N,P,W;in vec2 UV;uniform vec4 camera;uniform sampler2D img;uniform float t,mask,clock;
 out vec4 frag;
 float sat(float x){return clamp(x,0.,1.);}
 float ridge(float x,float w){return exp(-x*x/(w*w));}
+${studioLighting}
 vec3 steel(vec3 n,vec3 V){
  vec3 r=reflect(-V,n);
- float az=atan(r.x,r.z);
- float v=r.y+.19*sin(az*2.+.3)+.045*cos(5.*az);
- float light=.052+.35*smoothstep(.04,.84,v)+.51*ridge(v-.43,.086)+.68*ridge(v+.65,.155)+.42*ridge(v+.43,.039)+.21*ridge(v-.25,.025);
- light*=.32+.68*smoothstep(.18,.5,abs(sin(az*1.5-.52)));
- light+=.77*ridge(r.x+.76+.19*r.y,.10)*smoothstep(-.6,.5,r.z)+.57*ridge(r.x-.58+.35*r.y,.055)*smoothstep(-.4,.0,r.y);
- vec3 c=vec3(.94,.968,1.)*light+vec3(.028,.025,.035);
- c+=vec3(.75,.025,.05)*ridge(v+.22,.045)*smoothstep(.1,.7,abs(r.x));
- return c+pow(1.-sat(dot(n,V)),4.)*vec3(.47,.48,.52);
+ return studio(vec3(n.x,-n.y,sat(dot(n,V))),vec3(r.x,-r.y,r.z));
 }
-float arrival(vec3 p){
- float x=abs(p.x),h=p.y;
- float arm=smoothstep(.085,.14,x)*smoothstep(.65,.75,h);
- float q=mix(.41+(.76-h)*.665,.04+(.48-x)*1.07,arm);
- q=mix(q,.64+(h-.83)*1.34,smoothstep(.785,.87,h));
- return q+.02*sin(h*78.+p.x*49.+sin(p.z*93.))+.011*cos(p.x*119.+h*186.+p.z*65.);
-}
+${arrivalField}
 void main(){
  vec3 n=normalize(N),V=normalize(vec3(0.,0.,2.63)-W);if(dot(n,V)<0.)n=-n;
  float x=abs(P.x),h=P.y;
+ if(camera.w<0.){
+  if(x<.173||h<.65)discard;
+  V=normalize(-W);
+
+ }
  float edge=t-arrival(P)+.007*sin(P.x*241.+h*182.+clock*3.);
+ if(camera.w<0.)edge=.23-camera.z*.57+(.378-x)*.93+.014*sin(134.*P.z+P.x*89.+clock*2.);
  vec3 ink=texture(img,UV).rgb;
  if(mask>1.5){
-  float e=t-(.695+UV.y*.231+.014*sin(23.*UV.x+clock*2.)-.054*abs(UV.x-.5));
-  if(e<0.)discard;
-  vec3 c=steel(n,V)+ink*vec3(1.4,1.45,1.7)+vec3(.92,.03,.04)*ridge(e,.009);
-  c=mix(c,vec3(1.,.055,.09)+ink.g*.95,smoothstep(.08,.8,ink.r));
-  frag=vec4(c,1);return;
+  if(camera.w<0.||edge<-.147||edge>.208||t<.009||t>.995)discard;
+  frag=vec4(steel(n,V),1.);return;
  }
- bool hand=x>.367&&h>.68;
- if(mask>.5&&edge<-.008)discard;
- if(mask<.5&&(edge>.17||t>.991)&&!hand)discard;
- float key=sat(dot(n,normalize(vec3(-.58,.45,.81))));
- float rim=pow(1.-sat(dot(n,V)),2.);
+ if(mask>.5 && edge<-.008 && (t<.984||camera.w<0.))discard;
+ if(mask<.5 && (edge>.139||(t>.985&&camera.w>=0.)))discard;
+ float key=sat(dot(n,normalize(vec3(-.35,.38,.9))));
+ float rim=pow(1.-sat(dot(n,V)),3.);
  // Blink within the two eye sockets, sampling the cheek for the closing lids.
  if(h>.905&&h<.93&&P.z>.033){
   vec2 uv=vec2((abs(P.x-.001)-.0175)/.012,(h-.9161)/.0059);
@@ -120,16 +137,18 @@ void main(){
   float lid=(1.-smoothstep(.65,1.35,length(uv)))*blink;
   ink=mix(ink,mix(vec3(.765,.52,.38),vec3(.15,.083,.066),ridge(uv.y+.16-.25*uv.x*uv.x,.15)),lid);
  }
- vec3 c=ink*(.51+.75*key)+vec3(.022,.022,.032);
- c+=rim*mix(vec3(.6,.72,.94),vec3(.96,.033,.072),smoothstep(-.07,.05,W.x));
- float path=x-(.033+.04*smoothstep(.63,.79,h)+.036*(1.-smoothstep(.2,.56,h)))+.23*P.z+.009*sin(h*22.);
- float line=mix(path,h-.78+.015*sin(x*17.),smoothstep(.096,.166,x)*smoothstep(.7,.76,h));
- float fold=sin(143.*line+2.*sin(33.*h+16.*P.z));
- vec3 sn=normalize(n+.103*vec3(fold,sin(92.*line+1.9*fold),.04)+.035*sin(P.yzx*78.+clock*1.7));
- vec3 metal=steel(sn,V)*(.92+.19*fold);
- metal+=vec3(.98,.012,.036)*(ridge(line,.0016)+.22*ridge(line,.005))*smoothstep(.08,.18,h)*(1.-smoothstep(.81,.845,h));
- c=mix(c,metal,mask>.5?1.:smoothstep(-.009,.013,edge));
- c+=vec3(.95,.075,.11)*ridge(edge,.007);
+ vec3 c=ink*(.73+.31*key)+vec3(.011,.011,.018);
+ c+=rim*mix(vec3(.53,.54,.59),vec3(.79,.035,.065),smoothstep(-.07,.075,W.x))*(1.-.7*smoothstep(.835,.9,h));
+ vec3 sn=normalize(n+.038*sin(P.yzx*75.+clock*1.47));
+ vec3 metal=steel(sn,V);
+ if(mask>.5){
+  float ruby=smoothstep(.11,.48,ink.r-max(ink.g,ink.b));
+  float gloss=smoothstep(.16,.85,ink.g);
+  metal=metal*(.5+.55*gloss)+ink*.35;
+  metal=mix(metal,vec3(1.,.018,.064)+ink.g*.91,ruby);
+ }
+ c=mix(c,metal,mask>.5?1.:smoothstep(-.014,.008,edge));
+ c+=vec3(.68,.24,.23)*ridge(edge,.005);
  frag=vec4(c,1.);
 }`;
 // Display either the rig or an export of this same camera path on software-only clients.
@@ -145,7 +164,7 @@ function cast(canvas){
    gl.attachShader(pg,shader);
   }
   gl.linkProgram(pg);if(!gl.getProgramParameter(pg,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pg));
-  const [data,human,eye,...parts]=await Promise.all([fetch('rig/bones.json').then(r=>r.json()),load('rig/skin.webp'),load('rig/eye.png'),...['person','alloy','visor'].map(f=>fetch('rig/'+f+'.bin').then(r=>{if(!r.ok)throw Error(f);return r.arrayBuffer()}))]);
+  const [data,human,eye,...parts]=await Promise.all([fetch('rig/bones.json').then(r=>r.json()),load('rig/skin.webp'),load('rig/veins.webp'),...['person','alloy','strands'].map(f=>fetch('rig/'+f+'.bin').then(r=>{if(!r.ok)throw Error(f);return r.arrayBuffer()}))]);
   gl.useProgram(pg);gl.enable(gl.DEPTH_TEST);
   const textures=[human,eye].map(im=>{
    const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
@@ -160,7 +179,7 @@ function cast(canvas){
    });
    const faces=new Uint16Array(part,offset);
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,faces,gl.STATIC_DRAW);
-   return {vao,count:faces.length,tex:textures[k===2?1:0]};
+   return {vao,count:faces.length,tex:textures[k===1?1:0]};
   });
   const u={};for(const k of ['camera','bones[0]','orbit','t','clock','mask'])u[k]=gl.getUniformLocation(pg,k);
   return (x,time,release)=>{
@@ -171,7 +190,7 @@ function cast(canvas){
    gl.uniformMatrix4fv(u['bones[0]'],false,p.bones);gl.uniformMatrix3fv(u.orbit,false,p.orbit);
    gl.uniform4fv(u.camera,p.camera); gl.uniform1f(u.t,p.t);gl.uniform1f(u.clock,p.clock);
    models.forEach(({vao,count,tex},k)=>{
-    if(k===1&&p.t<.003||k===2&&p.t<.62)return;
+    if(k===0&&p.t>.985||k>0&&p.t<.003||k===2&&p.t>.995)return;
     gl.bindTexture(gl.TEXTURE_2D,tex);gl.bindVertexArray(vao);gl.uniform1f(u.mask,k);gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0);
    });
   };
@@ -187,17 +206,25 @@ function cast(canvas){
    }
    return cache.get(k);
   }
-  const warm=[0,8,15,20,1,2,3,4,5,6,7,9,10,11,12,13,14,16,17,18,19];
+  // Leave the large atlases encoded until the camera approaches them.
+  const warm=[0,1,20];
   function next(){if(warm.length)get(warm.shift()).decode().catch(()=>{}).then(next)}
   next();
+  // Prime the HTTP cache in order, without retaining decoded RGBA for the whole film.
+  (async()=>{
+   for(let k=2;k<20;k++){
+    try{const r=await fetch('film/'+String(k).padStart(2,'0')+'.webp',{priority:'low'});await r.blob()}catch{}
+   }
+  })();
   let prior=-1;
   fallback=(x,time,release)=>{
    let i=Math.round(Math.min(240,Math.max(0,(x-1.8)*240/7.9)))+Math.round(10*release);
-   if(calm)i=x<4?30:x<6?105:x<8?183:240+Math.round(10*release);
-   const page=i/12|0;get(page);get(page+1);
+   if(calm)i=x<4?30:x<6?105:x<8?183:x<9.12?215:240+Math.round(10*release);
+   const page=i/12|0;get(page);get(page+1);get(page-1);
+   for(const k of cache.keys())if(Math.abs(k-page)>1&&k!==20)cache.delete(k);
    if(!cache.get(page).naturalWidth){
     if(prior>=0)return;
-    const ready=[...cache.keys()].filter(k=>cache.get(k).naturalWidth).sort((a,b)=>Math.abs(a-page)-Math.abs(b-page));
+    const ready=[...cache.keys()].filter(k=>Math.abs(page-k)<=1&&cache.get(k).naturalWidth).sort((a,b)=>Math.abs(a-page)-Math.abs(b-page));
     if(!ready.length)return;i=ready[0]*12;
    }
    if(prior===i)return;prior=i;
@@ -220,7 +247,7 @@ function cast(canvas){
   el.style.width=el.style.height=size/dpr+'px';
   el.style.transform='translate3d('+((cx-size*.5)/dpr)+'px,'+((cy-size*.5)/dpr)+'px,0)';
   el.style.opacity=alpha;
-  const fade=86+15*ease((x-4.32)/.75);
+  const fade=x>=9.12?112:85+17*ease((x-4.32)/.75);
   el.style.maskImage='linear-gradient(black '+(fade-9)+'%, transparent '+fade+'%)';
   (render||fallback)?.(x,t,release);
  };

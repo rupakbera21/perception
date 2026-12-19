@@ -1,10 +1,26 @@
+const studioLighting=`float lobe(float value,float width){
+ float t=value/width;return exp2(-1.4427*t*t);
+}
+vec3 studio(vec3 normal,vec3 ray){
+ float u=ray.x,v=ray.y,z=ray.z;
+ float h=v+.135*sin(3.2*u+.93*z)+.09*u;
+ float box=lobe(h+.50,.28)*(.65+.35*z);
+ float strip=lobe(h+.23,.059)+.64*lobe(h+.81,.124);
+ float floorLight=lobe(h-.48,.135)*(.59+.4*cos(4.*u));
+ float side=lobe(u+.845+.075*v,.083)+.89*lobe(u-.84+.12*v,.087);
+ float white=.042+.89*box+.86*strip+.74*floorLight+.76*side+.92*lobe(normal.z-.17,.097)
+      +.31*lobe(h-.185,.041)+.27*lobe(z+.79,.29)+.074*(1.-v);
+ float red=.71*lobe(h-.79,.062)+.17*lobe(h-.85,.18)+.33*lobe(u+.97,.078);
+ vec3 color=white*vec3(.963,.994,1.047)+red*vec3(1.,.044,.115);
+ return min(vec3(1.),color);
+}`;
 // Continuous signed fields, evaluated directly at display resolution.
 // The contour and the rounded normal field share the same moving free surface.
 const metalShader=`#version 300 es
 precision highp float;
 uniform vec4 phase;
 uniform vec2 pointer;
-uniform float px;
+uniform float px,opening;
 in vec2 pos;
 out vec4 outputColor;
 float sat(float x){return clamp(x,0.,1.);}
@@ -14,9 +30,7 @@ float joinMetal(float a,float b,float k){
 }
 float intersect(float a,float b,float k){return -joinMetal(-a,-b,k);}
 float square(float v){return v*v;}
-float lobe(float value,float width){
- float t=value/width;return exp2(-1.4427*t*t);
-}
+${studioLighting}
 float logo(vec2 p,float k){
  float x=p.x,y=p.y;
  float top=intersect(-y-.5,y-.5,k);
@@ -74,7 +88,24 @@ float surface(vec2 p,vec2 wave,float bevel){
    f=joinMetal(f,thread,max(.0001,.09*link));
   }
  }
+ // Carve directly into the moving pool. Both walls share one periodic
+ // field, so the inner lip never has a join, even as it crosses the lens.
+ if(opening>0.){
+  vec2 u=vec2(.84*v.x+.085*opening*sin(p.y*4.8+t*.72),
+              1.08*v.y+.083*opening*cos(p.x*4.7-t*.84));
+  float r=sqrt(dot(u,u)+.0016);
+  float radial=r+opening*(.036*sin(p.x*5.8+t)*cos(p.y*5.2-t)+.017*cos(p.x*9.+t*.8));
+  float outer=mix(f,radial-.728,opening);
+  float inner=mix(-.52,.373,opening)-radial;
+  f=intersect(outer,inner,.306);
+ }
  return f;
+}
+float portalSample(vec2 p){
+ float t=phase.x;
+ vec2 w=vec2(.024*sin(p.x*5.8+t*1.45)+.04*sin(p.x*3.2-t*1.15),
+             .024*sin(p.y*5.2-t*1.65)+.029*sin(p.y*3.2+t*1.2));
+ return surface(p,w,.345);
 }
 void main(){
  float t=phase.x;
@@ -85,6 +116,11 @@ void main(){
  float g=surface(p,wave,.345);
  vec2 gradient=vec2(dFdx(g),-dFdy(g))/px;
  if(dist>px){outputColor=vec4(0.);return;}
+ if(opening>0.){
+  // Centre the slope on the pixel even when a reflection is very narrow.
+  vec2 e=vec2(.003,0.);
+  gradient=vec2(portalSample(p+e)-portalSample(p-e),portalSample(p+e.yx)-portalSample(p-e.yx))/.006;
+ }
  if(phase.y==0.&&phase.w==1.){
   vec2 e=vec2(.006,0.);
   gradient=vec2(logo(p+e,.345)-logo(p-e,.345),logo(p+e.yx,.345)-logo(p-e.yx,.345))/.012;
@@ -96,16 +132,7 @@ void main(){
  vec2 roll=vec2(1.89*wave.x+1.23*wave.y,1.81*wave.y-1.66*wave.x);
  vec3 normal=normalize(vec3(gradient*(.61+.48*rim)+roll+tilt,sqrt(.002+1.94*depth)));
  vec3 ray=reflect(vec3(0.,0.,-1.),normal);
- float u=ray.x,v=ray.y,z=ray.z;
- float h=v+.135*sin(3.2*u+.93*z)+.09*u;
- float box=lobe(h+.50,.28)*(.65+.35*z);
- float strip=lobe(h+.23,.059)+.64*lobe(h+.81,.124);
- float floorLight=lobe(h-.48,.135)*(.59+.4*cos(4.*u));
- float side=lobe(u+.845+.075*v,.083)+.89*lobe(u-.84+.12*v,.087);
- float white=.042+.89*box+.86*strip+.74*floorLight+.76*side+.92*lobe(normal.z-.17,.097)
-      +.31*lobe(h-.185,.041)+.27*lobe(z+.79,.29)+.074*(1.-v);
- float red=.71*lobe(h-.79,.062)+.17*lobe(h-.85,.18)+.33*lobe(u+.97,.078);
- vec3 color=white*vec3(.963,.994,1.047)+red*vec3(1.,.044,.115);
+ vec3 color=studio(normal,ray);
  outputColor=vec4(min(vec3(1.),color)*coverage,coverage);
 }`;
 function chromeSurface(canvas){
@@ -132,9 +159,11 @@ function chromeSurface(canvas){
   return fluidSurface(copy);
  }
  gl.useProgram(program);
+ const opening=gl.getUniformLocation(program,'opening');
  const phase=gl.getUniformLocation(program,'phase'),pointer=gl.getUniformLocation(program,'pointer'),px=gl.getUniformLocation(program,'px');
  canvas.dataset.renderer='webgl2';
- return (t,m,speed,x,y,fill)=>{
+ return (t,m,speed,x,y,fill,hole=0)=>{
+  gl.uniform1f(opening,hole);
   canvas.hidden=fill<=0;
   if(fill<=0)return;
   const box=scale/dpr,r=Math.min(640,Math.ceil(box*Math.min(2.4,devicePixelRatio*1.44)));

@@ -248,13 +248,15 @@ hint.onclick=()=>{if(voyage.position>=voyage.end-.1)move(0);else voyage.advance(
 addEventListener('wheel',e=>{
  if(!e.ctrlKey&&!voyage.inDetail)move(goal+Math.max(-.68,Math.min(.68,e.deltaY*(e.deltaMode===1?28:e.deltaMode===2?500:1)/630)))
 },{passive:true});
-let touch,touchX,swipe;
+let touch,touchX,swipe,swiping=false;
+for(const name of ["touchend","touchcancel"])addEventListener(name,()=>swiping=false,{passive:true});
 addEventListener('touchstart',e=>{touch=e.touches[0].clientY;touchX=e.touches[0].clientX;swipe=null},{passive:true});
 addEventListener('touchmove',e=>{const y=e.touches[0].clientY,x=e.touches[0].clientX;
  if(swipe===null&&Math.hypot(touch-y,touchX-x)>18)swipe=Math.abs(touch-y)>2*Math.abs(touchX-x);
- if(swipe){move(goal+(touch-y)/(innerHeight*.53));touch=y}},{passive:true});
+ if(swipe){swiping=true;move(goal+(touch-y)/(innerHeight*.53));touch=y}},{passive:true});
 addEventListener('pointermove',e=>{
  if(stage===0&&!calm)solid.steer(e.clientX/innerWidth,e.clientY/innerHeight);
+ if(stage===2&&voyage.position>1&&!calm){px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1}
  if(stage!==2||voyage.position>1||e.target.closest('button,nav')||(e.pointerType==='touch'&&swipe))return;
  const now=performance.now();
  water.target(e.clientX*dpr,e.clientY*dpr,now);

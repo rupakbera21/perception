@@ -43,10 +43,12 @@ Keep scrolling after the monogram merges, or use the chapter control at the bott
 
 Select **Selected work** to advance directly towards the portfolio. Choose NoticeSaathi, Clearday or ElectED, then activate the floating screen to see the project. Escape closes the project first. The close control returns to the same point on the path.
 
-- `voyage.js` owns the reversible timeline, projected ribbons, portal, paper surfaces, project information and liquid transfer.
-- `actor.js` animates the 55-joint rig with WebGL 2. The original costume, separately modelled alloy body and visor share a bind pose. The visor follows the head. A moving field draws the costume inward and reveals new geometry from the fingertips.
+- `voyage.js` owns the reversible timeline, curved ASCII field, mercury aperture, paper surfaces, project information and liquid transfer.
+- `actor.js` animates the 55-joint rig with WebGL 2. The original costume and the transformed figure share a bind pose. Forty-eight skinned tendrils grow from the legs to the shoulders and close over the face. The camera catches up with the figure, then shows the hands in first person. The metal uses the same studio lighting as the opening monogram.
 - `rig/` holds the prepared vertex buffers, bind points, indices and textures. `film/` contains a software-rendered backup of the same camera move in 12-frame atlases. This path follows scrolling but has no independent facial animation. Reduced motion uses fixed views.
 - `art/` contains captures from the public NoticeSaathi and ElectED interfaces and a saved Clearday Impact Lab view.
-- `score.js` automates a stereo pad, tuned percussion, wind and visor accents against the existing pulse. To rebuild the extra stems run `python tools/voyage_score.py` from the root.
+- `score.js` automates a stereo pad, tuned percussion, wind, a pressure sweep and paper passes against the existing pulse. To rebuild the extra stems run `python tools/voyage_score.py` from the root.
+
+To bake a replacement pair of matching 55-joint Tripo models, install NumPy, SciPy and Pillow, then run `python tools/takeover.py rupak-character.glb mercury-transformed.glb`. Keep original models outside the public repository. If the camera, geometry or appearance changes, the software fallback also needs a new render.
 
 Use `node tools/check-voyage.cjs` to validate geometry, all animation matrices, endpoints, media references and the project-release pose without a GPU. After changes, also check real-time rendering, software fallback, reverse scrolling and project selection with a pointer and keyboard.

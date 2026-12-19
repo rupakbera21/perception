@@ -54,9 +54,10 @@ function fluidSurface(canvas){
   left[i]=distanceToOutline(x,y,L);right[i]=distanceToOutline(x,y,B);
  }
  const sx=new Float32Array(w),sy=new Float32Array(h);
+ const wx=new Float32Array(w),wy=new Float32Array(h),dxWave=new Float32Array(w),dyWave=new Float32Array(h),crest=new Float32Array(w);
 
  let previous=-1;
- return function pour(t,m,velocity,xp,yp,fill){
+ return function pour(t,m,velocity,xp,yp,fill,hole=0){
   if(fill<=0){canvas.hidden=true;previous=-1;return}
   canvas.hidden=false;
   const box=scale/dpr;
@@ -84,6 +85,21 @@ function fluidSurface(canvas){
   const gleam=.058*Math.sin(t*.93)-xp*.09,shine=.041*Math.cos(t*.77)-yp*.07;
   for(let i=0;i<w;i++)sx[i]=Math.sin((i/R-2)*5.8+t*1.45)*.024+Math.sin((i/R-2)*3.2-t*1.15)*.04;
   for(let j=0;j<h;j++)sy[j]=Math.sin((j/R-1)*5.2-t*1.65)*.024+Math.sin((j/R-1)*3.2+t*1.2)*.029;
+  if(hole>0){
+   // Evaluate the two shears once per row and column. The moving centre
+   // stays continuous as the first dimple opens into a single passage.
+   for(let i=0;i<w;i++){
+    const x=i/R-2;
+    wx[i]=.083*hole*Math.cos(x*4.7-t*.84);
+    dxWave[i]=.036*Math.sin(x*5.8+t);
+    crest[i]=.017*Math.cos(x*9+t*.8);
+   }
+   for(let j=0;j<h;j++){
+    const y=j/R-1;
+    wy[j]=.085*hole*Math.sin(y*4.8+t*.72);
+    dyWave[j]=Math.cos(y*5.2-t);
+   }
+  }
   // Start at the high outer point of B. The two fronts meet at its spine.
   const reachB=clamp(fill/.61),reachR=clamp((fill-.427)/.573);
   const strand=ease((fill-.31)/.123);
@@ -139,11 +155,17 @@ function fluidSurface(canvas){
       f=bond(f,strandD,.09*link);
      }
     }
+    if(hole>0){
+     const a=.84*X+wy[j],b=1.08*Y+wx[u];
+     const radial=Math.sqrt(a*a+b*b+.0016)+hole*(dxWave[u]*dyWave[j]+crest[u]);
+     const outer=f+hole*(radial-.728-f);
+     f=-bond(-outer,radial+.52-.893*hole,.306);
+    }
     d[i]=f;smooth[i]=f;
    }
   }
   // A larger neighbourhood for normals than silhouettes gives a rounded meniscus.
-  for(let stride of [2,4,8,13,18]){
+  for(let stride of hole>0?[]:[2,4,8,13,18]){
    for(let j=stride;j<h-stride;j++){
     for(let i=j*w+stride;i<(j+1)*w-stride;i++){
      if(d[i]>.09)continue;

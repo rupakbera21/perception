@@ -1,7 +1,11 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const root=__dirname+'/../docs/',read=f=>fs.readFileSync(root+f,'utf8');
 const data=JSON.parse(read('rig/bones.json')),ctx={};
-vm.runInNewContext(read('actor.js'),ctx);
+vm.runInNewContext(read('chrome.js')+'\n'+read('actor.js'),ctx);
+assert.deepEqual(Object.keys(data.files),['person','alloy','strands']);
+assert(ctx.choreography(data,8.9,0).camera[3]>0);
+assert(ctx.choreography(data,9.7,0).camera[3]<0);
+for(const texture of ['skin','veins'])assert(fs.statSync(root+'rig/'+texture+'.webp').size>0);
 assert.equal(data.joints.length,55);
 for(const [i,parent] of data.parent.entries())assert(parent<i);
 for(const [name,n] of Object.entries(data.files)){
@@ -9,7 +13,7 @@ for(const [name,n] of Object.entries(data.files)){
  const indices=bytes.subarray(n*30);
  assert(indices.length>0 && indices.length%6===0);
  for(let i=0;i<indices.length;i+=2)assert(indices.readUInt16LE(i)<n);
- if(name!=='visor')for(let j=0;j<n;j++){
+ for(let j=0;j<n;j++){
   let weight=0;
   for(let l=0;l<4;l++){
    assert(bytes[16*n+j*4+l]<55);weight+=bytes[20*n+j*4+l];
@@ -28,5 +32,5 @@ for(let i=0;i<=1330;i++){
 assert.equal(ctx.choreography(data,10,0,1).t,0);
 for(let i=0;i<=20;i++)assert(fs.statSync(root+'film/'+String(i).padStart(2,'0')+'.webp').size>0);
 for(const f of ['notice','clear','elected'])assert(fs.statSync(root+'art/'+f+'.webp').size>0);
-for(const f of ['seal','air','orbit','flight','mercury','gel','undertow'])assert(fs.statSync(root+'audio/'+f+'.mp3').size>0);
+for(const f of ['seal','air','orbit','flight','mercury','gel','undertow','plunge','leaf'])assert(fs.statSync(root+'audio/'+f+'.mp3').size>0);
 console.log('Three meshes, rig weights, 1,331 poses, project release, fallback atlases, screens and sound assets passed.');
