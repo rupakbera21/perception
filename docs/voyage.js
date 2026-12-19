@@ -6,7 +6,7 @@ function journey(){
   {name:'ElectED',art:'elected',kind:'Interactive guide',repo:'ElectED-ElectionAssistant',live:'https://rupakbera21.github.io/ElectED-ElectionAssistant/',brief:'A bilingual journey through the Indian electoral process, from getting on the electoral roll to understanding the count.',decision:'Each phase pairs a practical checklist with an explanation of how the system works. Visitors can follow the sequence or ask Votey a question along the way.',alt:'ElectED with registration, voting day and results navigation.'}
  ];
  const first=10,gap=1.65,end=first+(works.length-1)*gap;
- const route=[0,1,2.97,5.22,6.63,7.32,8.66,9.47,...works.map((_,i)=>first+gap*i)];
+ const route=[0,1,2.97,5.22,6.63,7.32,9.47,...works.map((_,i)=>first+gap*i)];
  const bg=$('space'),sheets=$('pages'),under=bg.getContext('2d'),page=sheets.getContext('2d');
  const intro=$('intro'),jump=$('jump'),trail=$('trail'),index=$('selector'),open=$('openSheet'),details=$('detail');
  const actor=cast($('actor')),pi=Math.PI,S=Math.sin,C=Math.cos,step=(a,b,x)=>ease((x-a)/(b-a)),mix=(a,b,t)=>a+(b-a)*t;
@@ -29,7 +29,7 @@ function journey(){
   const dest=n>0?route.find(p=>p>goal+.04):route.slice().reverse().find(p=>p<goal-.04);
   go(dest??(n>0?end:0));from=goal
  }
- jump.onclick=()=>{go(at>=9.5?0:first);shortcutMode=true};
+ jump.onclick=()=>{go(at>=9.45?0:first);shortcutMode=true};
  open.onclick=()=>{
   if(chosen!==-1||active===-1)return;
   chosen=active;direction=1;goal=at;speed=0;cue('release');
@@ -70,15 +70,21 @@ function journey(){
  }
  // Start with the original field, then project the same glyph atlas around
  // a bending cylinder. Equal steps in log depth keep distant letters dense.
+ function vanish(x,u){
+  const plunge=calm?0:step(7.52,8.54,x)*step(9.62,9.02,x);
+  const offset=.096*S(x*1.63)+.067*C(x*.7)+mx*.037;
+  return {
+   X:W*.5+u*mix(offset,.117*S(step(7.72,9.25,x)*2*pi),plunge),
+   Y:mix(H*.455+u*(.05*C(x*2.38)+my*.039),H*.225,plunge),
+   plunge
+  };
+ }
  function tunnel(c,x,t,u){
   const bend=step(3.18,5.78,x),flight=step(7.65,9.44,x);
   const spin=step(2.85,5.25,x)+step(5.26,6.86,x);
-  const depth=7*x+flight*36+Math.max(0,x-9)*12+t*1.52;
+  const depth=7*x+flight*65+Math.max(0,x-9)*15+t*1.52+travel;
   const bank=.74*spin+.44*flight+.33*S(.97*x)+.024*t;
-  const offset=.096*S(x*1.63)+.067*C(x*.7)+mx*.037;
-  const plunge=calm?0:step(7.52,8.61,x)*step(9.84,9.18,x);
-  const camX=W*.5+u*mix(offset,.117*S(step(7.72,9.25,x)*2*pi),plunge);
-  const camY=mix(H*.455+u*(.05*C(x*2.38)+my*.039),H*.219,plunge);
+  const {X:camX,Y:camY,plunge}=vanish(x,u);
   c.fillStyle='#020203';c.fillRect(0,0,W,H);
   if(bend<1){
    if(painted<0||Math.abs(t-painted)>.086)ascii(t,1);
@@ -124,12 +130,12 @@ function journey(){
   glow(c,camX,camY,u*.006,'255,155,151',bend);
  }
  // Project the skinned foot contacts through the same camera as the character.
- // The reservoir follows the ankles even during the fast part of the orbit.
+ // The streams follow the ankles even during the fast part of the orbit.
  let bind;
  fetch('rig/bones.json').then(r=>r.json()).then(data=>bind=data).catch(()=>{});
  function boots(x,t,cx,cy,size,u){
   const base=H*.845/u;
-  if(x<3.92||!bind)return [-.06,base,.06,base];
+  if(x<4.18||!bind)return [-.06,base,.06,base];
   const pose=choreography(bind,x,t,0,calm,mx),{bones,orbit,camera}=pose;
   const foot=j=>{
    const [a,b,c]=bind.joints[j],v=[a,b-.04,c+.013,1];
@@ -141,12 +147,12 @@ function journey(){
   return foot(49).concat(foot(53));
  }
  function aperture(x,t,u,cx,cy,size){
-  if(x>=6.29){molten.hidden=true;return}
+  if(x>=5.18){molten.hidden=true;return}
   const rise=step(1.04,1.72,x),radius=1.38*Math.max(W,H);
   const zoom=mix(1,radius/scale,rise*rise);
   const anchor=boots(x,t,cx,cy,size,u);
   const flow=x<1.72?null:{
-   path:[radius/u,step(1.72,2.8,x),step(3.73,5.24,x),step(5.13,6.28,x)],
+   path:[radius/u,step(1.72,2.8,x),step(3.92,4.93,x),step(4.79,5.17,x)],
    frame:[W/u,H/u,W>H?W*.154/u:0,H*(W>H?.319:.265)/u],
    contact:anchor
   };
@@ -160,15 +166,15 @@ function journey(){
  // the horizon. Exposure streaks scale with depth and actual scroll speed.
  function dive(c,x,t,u){
   if(calm)return;
-  const drop=step(7.52,8.61,x)*step(9.84,9.18,x);
+  const {plunge:drop,X:focus,Y:horizon}=vanish(x,u);
   const launch=step(7.72,9.25,x),thrust=step(8.03,8.97,x);
   const motion=clamp(Math.abs(speed)/1.75);
-  const pull=drop*(.32+.68*motion);
+  const pull=drop*(.61+.39*motion);
   if(drop<=0)return;
-  const horizon=H*(.48-.252*drop),focus=W*.5+u*.117*S(launch*2*pi);
+
   const bank=.115*S(launch*2*pi)*drop;
   c.save();c.translate(focus,horizon);c.rotate(bank);
-  const depth=launch*23+thrust*35+t*.84;
+  const depth=launch*38+thrust*64+t*.84+travel*.76;
   const fog=c.createLinearGradient(0,-H*.16,0,H*.73);
   fog.addColorStop(0,'#18010600');fog.addColorStop(.195,'#18020699');fog.addColorStop(.38,'#070102');fog.addColorStop(1,'#020203');
   c.globalAlpha=.93*drop;c.fillStyle=fog;c.fillRect(-W,-H*.16,2*W,H*1.42);
@@ -176,19 +182,19 @@ function journey(){
    const z=56-row-depth%1;
    const y=H*3.4/(z+2.2),dz=y/(z+2.2);
    if(y>H*1.09)continue;
-   const cell=y*.136, half=Math.min(51,Math.ceil(W*.78/cell));
+   const cell=y*.136, half=Math.min(42,Math.ceil(W*.78/cell));
    const v=clamp(y/H);
    for(let col=-half;col<=half;col++){
     const key=(col+(row-Math.floor(depth))*193)&65535;
     const r=random[key],dx=(col+.23)*cell+.081*y*S(z*.28+x*6.8);
-    const length=1+pull*(1+v*8)*(.4+.6*r);
+    const length=1+pull*(1+v*14)*(.4+.6*r);
     c.globalAlpha=drop*(.14+.69*r*r)*step(0,15,row);
     if(v<.22||r<.72){
      c.save();c.translate(dx,y);c.transform(1,0,dx/y,1,0,0);
      c.drawImage(atlas,(key%30)*20,(r>.905?26:6+(key%10))*24,20,24,-cell*.45,0,cell*.97,dz*1.06);c.restore();
     }
     if(length>1.03&&r>.44){
-     c.globalAlpha=drop*pull*(.09+.37*r*r);
+     c.globalAlpha=drop*pull*(.12+.41*r*r);
      c.strokeStyle=r>.949?'#ffdad0':'#fc1636';c.lineWidth=Math.max(.5,cell*(.009+.025*r));
      c.beginPath();c.moveTo(dx,y);c.lineTo(dx*(1+length/(z+2.2)),y+dz*length);c.stroke();
     }
@@ -196,7 +202,7 @@ function journey(){
   }
   c.globalCompositeOperation='lighter';
   // A throat of short, curved glyph trails expands past the lens.
-  const cross=step(8.63,9.38,x),radius=u*(.046+.052*launch)/(1.045-cross);
+  const cross=step(8.61,9.29,x),radius=u*(.046+.052*launch)/(1.028-cross);
   c.globalAlpha=1;
   const shadow=c.createRadialGradient(0,0,0,0,0,radius*2);
   shadow.addColorStop(0,'#010003');shadow.addColorStop(.42,'#070001da');shadow.addColorStop(1,'#05000200');
@@ -223,8 +229,8 @@ function journey(){
   const flare=c.createLinearGradient(-.48*W,0,.48*W,0);
   flare.addColorStop(0,'#ff001400');flare.addColorStop(.5,'#ff4634');flare.addColorStop(1,'#ff001400');
   c.globalAlpha=drop*.73;c.fillStyle=flare;c.fillRect(-.48*W,-dpr*.65,W,dpr*1.3);
-  for(let i=0;i<340;i++){
-   const a=i*2.39996+bank,phase=(random[i]+launch*3.7+t*.142)%1;
+  for(let i=0;i<218;i++){
+   const a=i*2.39996+bank,phase=(random[i]+launch*4.75+t*.45)%1;
    const r=.024/(1.006-phase);
    const X=C(a)*W*r,Y=S(a)*H*r;
    const length=(.3+random[i+413])*(.04+pull*1.47)*Math.sqrt(r);
@@ -233,13 +239,74 @@ function journey(){
    c.beginPath();c.moveTo(X,Y);c.lineTo(X*(1+length),Y*(1+length));c.stroke();
   }
   c.restore()
-  const burst=step(8.92,9.09,x)*step(9.33,9.09,x);
-  if(burst){
-   c.save();c.globalCompositeOperation='lighter';
-   glow(c,focus,horizon,u*1.22,'227,0,32',burst*.88);
-   glow(c,focus,horizon,u*.53,'255,215,201',burst);
-   c.restore();
+ }
+ // Sample one curved light ribbon in perspective from the vanishing point
+ // through the pilot's flight line and out past the near plane. The narrow
+ // edge rolls over the broad face as each illuminated section travels forward.
+ function crimson(c,x,t,u,cx,cy){
+  const alpha=step(7.36,8.08,x)*(1-step(.16,.92,release));
+  if(!alpha)return;
+  const {X,Y,plunge}=vanish(x,u);
+  const course=step(7.72,9.47,x),arch=step(8.92,9.86,x);
+  const rush=plunge*(.52+.48*clamp(Math.abs(speed)/2.6));
+  const turn=course*4.82+.86*(x-8)+.38*S(.58*t);
+  const pulse=(.64*t+2.4*course+.61*x)%1;
+  const points=[],N=118,side=C(pi*clamp((x-first)/gap/2)*2);
+  for(let j=0;j<=N;j++){
+   const v=j/N,q=v*v,k=q/.57;
+   // Two cubic segments share a tangent at the pilot. The second one
+   // finishes beyond the viewport, even at the widest bank.
+   const a=clamp(k),b=clamp((q-.57)/.43),h=a*a*(3-2*a);
+   const curve=u*(.23*S(turn)+.09*C(.5*turn))*(1-.45*arch);
+   const dx=u*(.12*S(turn+1.16)-.05*side),dy=H*.23;
+   const Xp=mix(X,cx,h)+curve*6.5*a*(1-a)**2+dx*(a*a*(a-1)+b*(1-b)**2)
+    +u*b*b*((.33*S(turn+.71)-.39*side)*(2-b)-.17*S(turn)*b);
+   const high=cy+.031*u;
+   const Yp=mix(Y,high,h)+u*.145*C(turn)*a*(1-a)**2+dy*(a*a*(a-1)+b*(1-b)**2)
+    +(H*1.28-high)*b*b*(2-b);
+   const roll=.18+.82*Math.abs(C(7*q+turn*.84+t*.46));
+   const w=(dpr*.72+u*.021*q**1.43)*(.39+.89*roll);
+   points.push({x:Xp,y:Yp,w});
   }
+  c.save();c.globalCompositeOperation='lighter';
+  // Variable width strips, from the diffuse spill to the incandescent edge.
+  function strip(factor,shift,color,gain){
+   c.globalAlpha=alpha*gain;c.fillStyle=color;c.beginPath();
+   for(const dir of [1,-1]){
+    for(let m=0;m<=N;m++){
+     const i=dir>0?m:N-m,p=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(N,i+1)];
+     const dx=b.x-a.x,dy=b.y-a.y,w=p.w*(factor*dir+shift)/Math.max(.001,Math.hypot(dx,dy));
+     c.lineTo(p.x-dy*w,p.y+dx*w);
+    }
+   }
+   c.closePath();c.fill()
+  }
+  strip(10,0,'#fc001c',.032);strip(6,0,'#fb001d',.069);
+  strip(3.1,0,'#ff0017',.15);strip(1.77,0,'#ff0017',.31);
+  strip(1,0,'#d50421',.93);strip(.36,-.23,'#ff4640',.93);
+  strip(.088,.86,'#ff6154',.84);strip(.095,-.4,'#ffe3ce',.86);
+  c.globalAlpha=alpha;
+  for(let j=0;j<3;j++){
+   const k=(pulse+.333*j)%1,f=(1-k)*N;
+   const a=points[Math.floor(f)],b=points[Math.ceil(f)];
+   const sx=mix(a.x,b.x,f%1),sy=mix(a.y,b.y,f%1);
+   glow(c,sx,sy,u*(.045+.08*(1-k)),'255,0,24',.45*S(pi*k));
+   glow(c,sx,sy,a.w*2.5,'255,143,112',.81*S(pi*k));
+  }
+  // Continue the flow while the camera is held at the threshold.
+  if(rush>.01){
+   const phase=course*3.8+t*.69;
+   c.translate(X,Y);
+   for(let j=0;j<172;j++){
+    const z=(random[j+347]+phase)%1,a=2.39996*j+.3*course;
+    const r=.071/(1.034-z),stretch=r*(1+(.26+1.87*r)*rush);
+    const dx=C(a)*W,dy=S(a)*H;
+    c.globalAlpha=alpha*rush*(.1+.54*random[j+213])*S(pi*z);
+    c.lineWidth=dpr*(.5+2.75*r);c.strokeStyle=j%9?'#ff1735':'#ffdfd8';
+    c.beginPath();c.moveTo(dx*r,dy*r);c.lineTo(dx*stretch,dy*stretch);c.stroke();
+   }
+  }
+  c.restore();
  }
  function signature(x,t){
   const read=calm?1:step(2.26,2.92,x),breakup=calm?0:step(3.45,4.26,x);
@@ -261,7 +328,7 @@ function journey(){
  }
  // Screens curl around their local vertical axes.
  // Rasterize into an unbroken strip buffer to avoid cracks between samples.
- function sheet(img,X,Y,w,roll,yaw,bend,phase,alpha){
+ function sheet(img,X,Y,w,roll,yaw,bend,phase,alpha,target){
   if(!img.naturalWidth||alpha<.002||w<2)return;
   const span=Math.min(1200,Math.max(48,Math.ceil(w*.25)*4)),h=span*.615;
   const stride=span<260?4:2,count=span/stride;
@@ -280,61 +347,66 @@ function journey(){
    const gleam=bend*.19*(.5+.5*S(7*a+phase))**6;
    ink.fillStyle='rgba(255,240,229,'+gleam+')';ink.fillRect(j*stride,top,stride,height);
   }
-  page.save();page.globalAlpha=alpha;page.translate(X,Y);page.rotate(roll);
+  target.save();target.globalAlpha=alpha;target.translate(X,Y);target.rotate(roll);
   const width=w*C(yaw);
-  page.drawImage(fold,0,555-span*.46,span,span*.92,-width/2,-.46*w,width,.92*w);
-  page.restore();
+  target.drawImage(fold,0,555-span*.46,span,span*.92,-width/2,-.46*w,width,.92*w);
+  target.restore();
  }
+ // Keep both streams of paper in the outer lanes. Decorations travel behind
+ // the pilot, even if a banking arm reaches outside the central corridor.
  function drift(x,t,u){
-  const strength=step(8.8,9.45,x)*(1-step(0,.46,release));
+  const strength=step(8.7,9.4,x)*(1-step(0,.46,release));
   if(!strength)return;
-  for(let k=0;k<19;k++){
-   const f=random[301+k],d=(f+.28*(x-8.92)+.017*t)%1;
-   const ang=k*2.4+.47*d+.13*x+.05*t;
-   const z=.056+1-d;
-   const r=(.095+.13*random[k+32])*u/z;
-   const X=W*.5+r*C(ang)*(W/u),Y=H*.45+r*S(ang)*(H/u);
-   const w=u*(.038+.038*random[65+k])/z;
+  for(let k=0;k<14;k++){
+   const side=k%2?1:-1,f=random[301+k];
+   const d=(f+.44*(x-8.7)+.044*t)%1;
+   const z=.16+1-d;
+   const w=Math.min(.27*W,u*(.045+.032*random[65+k])/z);
+   const X=W*.5+side*(W*(.169+.117/z)+w*.59);
+   const Y=H*(.42+(.54*random[6+k]-.24)/z+.042*S(4*d+k+t*.55));
    if(X< -w||X>W+w||Y< -w||Y>H+w)continue;
-   sheet(images[k%3],X,Y,w,.44*S(ang*3+t*.33)+ang,.82*S(t*.68+k*3.2),1.74,t*1.22+k,strength*step(.02,.52,d)*step(1,.85,d)*.86);
+   sheet(images[k%3],X,Y,w,.61*S(4*d+k+t*.5),side*(.55+.48*S(t*.62+k*3)),1.54,t*1.22+k,strength*step(.01,.31,d)*step(1,.85,d)*.78,under);
   }
  }
  function papers(x,t,cx,cy,u){
   const mobile=W<=H,spot=(x-first)/gap;
   const current=chosen>=0?chosen:Math.min(works.length-1,Math.max(0,Math.round(spot)));
-  const visible=x>first-.74;
+  const visible=x>first-.55;
   index.hidden=!visible||release>.05;
   if(active!==current){
    active=current;buttons.forEach((b,i)=>b.setAttribute('aria-current',String(i===current)));
    open.querySelector('span').textContent='Explore '+works[current].name;
   }
-  open.hidden=!visible||release>.01||Math.abs(spot-current)>.30;
+  open.hidden=!visible||release>.01||Math.abs(spot-current)>.24;
   if(giveFocus&&!open.hidden){open.focus({preventScroll:true});giveFocus=false}
-  open.style.opacity=step(9.25,9.77,x)*step(.3,.16,Math.abs(spot-current));
-  drift(x,t,u);
+  open.style.opacity=step(.24,.11,Math.abs(spot-current));
+  let tx=.5,ty=.5;
   for(let i=works.length-1;i>=0;i--){
    const q=spot-i;
-   if(q< -1.7||q>.65)continue;
-   const side=i%2?-1:1;
-   const depart=step(.092,.68,q),arrive=step(-.09,-.98,q);
-   const a=step(.15,.89,release);
-   const z=Math.max(.06,1+.11*(-q)+7.8*Math.min(0,q+.055)**2-1.035*depart);
-   const w=Math.min(W*(mobile?.83:.58),H*.866)*(1+step(.55,1,release)*2.7)/z;
-   const X=mix(W*.5+u*side*(.019*S(t*.59+i)+.302*depart-.49*arrive)/z,W*.5,a);
-   const Y=mix(H*(mobile?.425:.417)+u*(.008*S(t*.7+i)+side*(.11*depart-.41*arrive))/z,H*.5,a);
-   const yaw=side*(.105+1.08*arrive+.67*depart+.044*S(t*.74))*(1-a);
-   const roll=(side*(.024+.39*depart-.74*arrive)+.018*S(t*.6))*(1-a);
-   const alpha=step(-1.62,-.73,q)*step(.639,.55,q)*step(8.93,9.56,x)*(i===current?1:1-step(0,.42,release));
+   if(q< -1.01||q>.55)continue;
+   const side=i%2?1:-1;
+   const depart=step(.04,.53,q),arrive=step(-.035,-.88,q);
+   const a=step(.32,.91,release);
+   const z=1+3.24*arrive-.41*depart;
+   const w=Math.min(W*(mobile?.69:.418),H*.77)*(1+step(.55,1,release)*2.7)/z;
+   const lane=mobile?.107:.233;
+   const X=mix(W*(.5+side*(lane+.56*depart+.103*arrive))+.009*u*S(t*.59+i),W*.5,a);
+   const Y=mix(H*(mobile?.347:.456)+u*(.011*S(t*.7+i)+.12*depart-.059*arrive),H*.5,a);
+   const yaw=side*(.113+.88*arrive+.58*depart+.049*S(t*.74))*(1-a);
+   const roll=(side*(.04+.18*depart-.32*arrive)+.015*S(t*.6))*(1-a);
+   const alpha=step(-.99,-.47,q)*step(.55,.42,q)*step(9.24,9.78,x)*(i===current?1:1-step(0,.42,release));
    if(i===current){
+    tx=X/W;ty=Y/H;
     open.style.left=X/dpr+'px';open.style.top=Y/dpr+'px';open.style.width=w*C(yaw)/dpr+'px';open.style.height=(w*.68)/dpr+'px';
    }
    const curl=(1-a)*(1-(i===current?focus*.67:0))*(calm?0:.52+arrive+.64*depart);
-   sheet(images[i],X,Y,w,roll,yaw,curl,t*.96+q*3+i,alpha);
+   sheet(images[i],X,Y,w,roll,yaw,curl,t*.96+q*3+i,alpha,release>0?page:under);
   }
   if(release<=0)return;
-  transfer(page,release,cx/W,cy/H,t);
+  transfer(page,release,cx/W,cy/H,t,tx,ty);
   page.fillStyle='rgba(7,7,10,'+step(.76,.99,release)+')';page.fillRect(0,0,W,H);
  }
+ let travel=0;
  function paint(now,dt){
   const t=calm?0:now*.001;
   if(chosen>=0){
@@ -351,19 +423,21 @@ function journey(){
    }
    const before=at;
    let diff=goal-at;
-   const limit=shortcutMode?6:goal<at?3.4:at<1.17?1.36:at<3.1?1.08:at<5.22?1.45:at<7.72?1.64:at<9.5?2.56:1.84;
-   at=calm?goal:at+Math.sign(diff)*Math.min(Math.abs(diff)*(1-Math.exp(-6*dt)),dt*limit);
+   const limit=shortcutMode?6:goal<at?3.4:at<1.17?1.36:at<3.1?1.08:at<5.22?1.45:at<7.65?1.64:at<9.48?2.35+2.34*step(7.88,8.87,at):1.84;
+   at=calm?goal:at+Math.sign(diff)*Math.min(Math.abs(diff)*(1-Math.exp(-(6+5*step(7.9,8.53,at)*step(9.6,9.16,at))*dt)),dt*limit);
    if(Math.abs(at-goal)<.0006)at=goal;
    speed=(at-before)/dt;
   }
   const x=at;
+  if(!calm)travel+=dt*(step(7.68,8.79,x)*step(9.95,9.13,x)*21+step(9.35,10,x)*1.88);
+  if(x<7.35)travel=0;
   if(x>1.02&&initial){quietDrag();initial=false}
   if(x<=1.02)initial=true;
   if(!hint.hidden){
    jump.hidden=release>.01;trail.hidden=false;
-   const shortcut=x>=9.5?'Back to RB':'Selected work';if(jump.textContent!==shortcut)jump.textContent=shortcut;
+   const shortcut=x>=9.45?'Back to RB':'Selected work';if(jump.textContent!==shortcut)jump.textContent=shortcut;
    trail.firstElementChild.style.transform='scaleX('+x/end+')';
-   const msg=x<.68?(W<H?'Swipe to merge':'Scroll to merge'):x<2.46?'Reveal':x<4.65?'Orbit':x<6.3?'Transform':x<7.12?'Fuse':x<8.28?'Launch':x<9.38?'Dive':x>=end-.1?'Return to start':'Next project';
+   const msg=x<.68?(W<H?'Swipe to merge':'Scroll to merge'):x<2.46?'Reveal':x<4.65?'Orbit':x<6.3?'Transform':x<7.12?'Fuse':x<8.28?'Launch':x<9.38?'Dive':x<9.85?'View work':x>=end-.1?'Return to start':'Next project';
    if(hint.querySelector('span').textContent!==msg)hint.querySelector('span').textContent=msg;
    hint.querySelector('svg').style.transform=x>=end-.1?'rotate(180deg)':'';
    hint.hidden=false;hint.style.visibility=release>.01?'hidden':'';
@@ -385,12 +459,16 @@ function journey(){
   page.clearRect(0,0,W,H);
   const mobile=W<=H,u=Math.min(H,W);
   const portrait=step(1.72,2.52,x)*(1-step(3.49,4.84,x));
-  const launch=step(7.76,8.69,x),pursuit=step(8.76,9.14,x);
+  const launch=step(7.76,8.69,x),pursuit=step(8.56,9.04,x)*step(9.44,9.04,x);
+  const cruise=step(9.04,9.93,x),bank=C(pi*clamp((x-first)/(2*gap))*2);
+  const cross=step(8.58,9.11,x)*step(9.58,9.11,x);
+  const driftX=mobile?.161:.218;
   const dip=step(7.63,8.62,x)*step(9.75,9.18,x);
   const rise=step(5.14,6.52,x)*step(7.85,7.07,x),coil=step(7.16,7.71,x)*step(8.36,7.71,x);
-  const cx=W*(.5+(mobile?0:.157)*portrait)+u*(.104*S(pi*launch)+.071*S(2*pi*rise)-.095*dip);
-  const cy=H*(.475-(mobile?.159:.005)*portrait-.093*dip)+u*(.012*S(t*1.67)-.034*rise+.065*coil-.038*S(pi*launch));
-  const zoom=1-.414*launch+.89*pursuit;
+  const cx=W*(.5+(mobile?0:.157)*portrait+cruise*driftX*bank)
+   +u*(.104*S(pi*launch)+.071*S(2*pi*rise)-.095*dip+.104*cross+.017*cruise*S(t*1.19));
+  const cy=H*(.475-(mobile?.159:.005)*portrait-.093*dip-.082*cross+(mobile?.217:.09)*cruise)+u*(.012*S(t*1.67)-.034*rise+.065*coil-.038*S(pi*launch));
+  const zoom=1-.308*launch+.23*pursuit-.075*cruise;
   const size=mix(Math.min(H*.89,W*1.14),Math.min(H*1.10,W*(mobile?1.09:.8)),portrait)*zoom;
   tunnel(under,x,t,u);
   if(portrait>0){
@@ -403,13 +481,13 @@ function journey(){
   }
   dive(under,x,t,u);
   aperture(x,t,u,cx,cy,size);
-  if(x<9.12)actor(x,t,release,cx,cy,size,x<1.72?0:step(9.105,8.96,x));
-  else{
-   const povWidth=Math.min(W*1.07,H*2.23);
-   actor(x,t,release,W*.5,H*(mobile?.62:.538)-Math.max(0,povWidth-H*1.54)*.17,povWidth,step(9.14,9.46,x));
-  }
+  drift(x,t,u);
+  crimson(under,x,t,u,cx,cy);
+  // Keep the pilot opaque through the entire crossing, above both streams
+  // of paper. Only selecting a project moves its sheet into the foreground.
+  actor(x,t,release,cx,cy,size,x<1.72?0:1);
   signature(x,t);
-  if(x>=8.8)papers(x,t,W*.5-Math.min(W*1.07,H*2.23)*.207,H*(mobile?.72:.74),u);
+  if(x>=8.8)papers(x,t,cx,cy,u);
   else open.hidden=index.hidden=true;
   return true
  }
@@ -420,7 +498,7 @@ function journey(){
 function removeSuit(){
  const metal=makeMetal(),layer=document.createElement('canvas'),c=layer.getContext('2d');
  let w=0,h,d,rgba,pixels;
- return (target,v,x0,y0,t)=>{
+ return (target,v,x0,y0,t,tx,ty)=>{
   const r=Math.min(1,Math.sqrt(325000/(W*H)));
   if(w!==Math.round(W*r)||h!==Math.round(H*r)){
    w=layer.width=Math.round(W*r);h=layer.height=Math.round(H*r);
@@ -445,13 +523,13 @@ function removeSuit(){
    for(let k=0;k<36;k++){
     let s=k/35,u=tail+(tip-tail)*s,swirl=sin(u*3.14);
     const a=u*5+t*2.8+2.91*j;
-    const start=j===1?w-rx:rx;
-    const x=start+u*(w*.5-start)+swirl*unit*.031*cos(a);
-    const y=ry+u*(h*.5-ry)+swirl*unit*(.092*sin(a)-.06);
+    const start=rx+(j-1)*unit*.041;
+    const x=start+u*(w*tx-start)+swirl*unit*.031*cos(a);
+    const y=ry+u*(h*ty-ry)+swirl*unit*(.092*sin(a)-.06);
     sphere(x,y,unit*ease(v/.15)*(1-tail)*(.012+.009*sin(17*u-t*3+j)+.027*s**5+.012*(1-s)**4)*(j?.56:1.13));
    }
   }
-  const ex=rx+tip*(w*.5-rx),ey=ry+tip*(h*.5-ry);
+  const ex=rx+tip*(w*tx-rx),ey=ry+tip*(h*ty-ry);
   sphere(ex,ey,span*.61*pool);
   for(let i=0;i<18;i++){
    const a=i*2.4+t*.28,dist=unit*ease(v/.32)*(.081+.077*cos(i*51))+.37*pool*span;

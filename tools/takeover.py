@@ -72,7 +72,11 @@ def tendril(path,radius,seed):
     normal=np.array(frames)[:,None,:]*np.cos(ring)[None,:,None]+b[:,None,:]*np.sin(ring)[None,:,None]
     thick=(radius*np.sin(np.pi*grid)**.58*(.88+.18*np.sin(grid*14+seed)+.11*np.cos(grid*27)))
     surface=center[:,None,:]+normal*thick[:,None,None]
-    _,near=cKDTree(p).query(center,k=6)
+    sample=center.copy()
+    if seed<24:
+        sample[:,0]=s*(.084-.05*center[:,1])
+        sample[:,2]=-.014
+    _,near=cKDTree(p).query(sample,k=6)
     weights=np.zeros((len(grid),55))
     for l,group in enumerate(near):
         np.add.at(weights[l],j[group].ravel(),w[group].ravel())
@@ -87,13 +91,19 @@ def tendril(path,radius,seed):
     tubes.append([surface.reshape(-1,3),normal.reshape(-1,3)]+[z.repeat(9,0) for z in (attr,bone,weight/weight.sum(1)[:,None],center)]+[indices])
 
 for s in [-1,1]:
+    # Coils originate beside each ankle. Use the leg centreline to assign
+    # joints, so even the inward loops never bind to the opposite shin.
     for k in range(7):
-        h=np.linspace(.025,.69,16)
-        angle=h*(11+1.24*k)+.90*k
-        width=.029+.023*np.sin(h*9)**2+.025*(h>.4)
-        x=s*(.08-.047*h+width*np.cos(angle))
-        z=-.018+width*np.sin(angle)
-        tendril(np.column_stack([x,h,z]),.004+k*.001,k+10+s)
+        v=np.linspace(0,1,38)
+        h=.021+.595*v
+        angle=2*np.pi*k/7+(11.6+.64*k)*v+.52*np.sin(8*v+k)
+        r=.046+.019*np.sin(10*v)**2+.018*np.sin(v*6+k)**4
+        r*=.69+.31*np.minimum(1,v*12)
+        r*=1-.57*np.clip((v-.74)/.26,0,1)
+        axis=.084-.05*h
+        x=s*(axis+r*np.cos(angle))
+        z=-.014+r*np.sin(angle)+.03*np.exp(-v*20)
+        tendril(np.column_stack([x,h,z]),[.014,.008,.009,.017,.011,.005,.007][k],k+(10 if s>0 else 17))
     for k in range(8):
         a=np.linspace(0,1,17)
         angle=k*1.08+a*8
@@ -101,7 +111,7 @@ for s in [-1,1]:
         h=.6+.2*np.minimum(a*3.3,1)-.033*a+width*np.cos(angle)
         x=s*(.013+.434*a)
         z=width*np.sin(angle)-.006
-        tendril(np.column_stack([x,h,z]),.004+k*.001,24+k+s)
+        tendril(np.column_stack([x,h,z]),.004+k*.001,26+k+s)
     for k in range(5):
         a=np.linspace(0,1,12)
         x=s*(.087*(1-a)+.037*a+.021*np.sin(8*a+k))

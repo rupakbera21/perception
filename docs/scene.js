@@ -244,16 +244,22 @@ $('back').onclick=()=>{
  words.hidden=true;enter.hidden=enter.inert=false;
 };
 function move(v){voyage.go(v)}
+// A short gesture during the dive covers more ground. Keep the project
+// stops and the slower portrait orbit at the original sensitivity.
+function steer(distance){
+ const boost=calm?0:ease((goal-7.58)/.75)*ease((9.64-goal)/.49);
+ move(goal+distance*(1+boost*.96));
+}
 hint.onclick=()=>{if(voyage.position>=voyage.end-.1)move(0);else voyage.advance(1)};
 addEventListener('wheel',e=>{
- if(!e.ctrlKey&&!voyage.inDetail)move(goal+Math.max(-.68,Math.min(.68,e.deltaY*(e.deltaMode===1?28:e.deltaMode===2?500:1)/630)))
+ if(!e.ctrlKey&&!voyage.inDetail)steer(Math.max(-.68,Math.min(.68,e.deltaY*(e.deltaMode===1?28:e.deltaMode===2?500:1)/630)))
 },{passive:true});
 let touch,touchX,swipe,swiping=false;
 for(const name of ["touchend","touchcancel"])addEventListener(name,()=>swiping=false,{passive:true});
 addEventListener('touchstart',e=>{touch=e.touches[0].clientY;touchX=e.touches[0].clientX;swipe=null},{passive:true});
 addEventListener('touchmove',e=>{const y=e.touches[0].clientY,x=e.touches[0].clientX;
  if(swipe===null&&Math.hypot(touch-y,touchX-x)>18)swipe=Math.abs(touch-y)>2*Math.abs(touchX-x);
- if(swipe){swiping=true;move(goal+(touch-y)/(innerHeight*.53));touch=y}},{passive:true});
+ if(swipe){swiping=true;steer((touch-y)/(innerHeight*.53));touch=y}},{passive:true});
 addEventListener('pointermove',e=>{
  if(stage===0&&!calm)solid.steer(e.clientX/innerWidth,e.clientY/innerHeight);
  if(stage===2&&voyage.position>1&&!calm){px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1}

@@ -264,14 +264,22 @@ function softwareGate(c,map){
    c.canvas.width=w=Math.round(W*f);c.canvas.height=h=Math.round(H*f);
    field=new Float32Array(w*h);image=c.createImageData(w,h);pixels=new Uint32Array(image.data.buffer);
   }
-  const res=Math.min(w,h),mix=ease(iris/.19),foot=ease(drain/.64);
+  const res=Math.min(w,h),mix=ease(iris/.19);
   const {sin,cos,sqrt,max,min}=Math;
   const limit=(iris*1.51-.25)*max(span,height);
-  const tide=ease(collect/.37)*(1-ease((collect-.53)/.42));
-  const gather=ease((collect-.62)/.38);
-  const floor=.822*height*(1-collect)+min(.88*height,.5*(ly+ry)-.024)*collect-.135*height*tide;
-  const thick=.55*height*(1-collect)+.073*collect;
-  const width=span*.68*(1-collect)+.36*collect;
+  const tide=ease(collect/.42)*(1-ease((collect-.42)/.53));
+  const floor=.822*height-.132*height*tide+.48*height*collect*collect;
+  const retreat=.31*(1-ease((collect-.28)/.5)),wind=t*2.2+collect*5;
+  function feed(y,x0,y0,side){
+   const z=y-y0+.084*drain,k=clamp(z*2.6);
+   return [x0+side*(.135*k+(.012+.034*k)*sin(17*z+wind*side)),(min(0,z)*.85)**2,
+    (.017+.006*cos(27*z-wind*1.6+side)+.038*k)*(1-drain)-.009*drain,z-.82*(1-drain),side*.052*sin(z*27+wind),min(0,z+.014)**2];
+  }
+  function branch(x,f){
+   const dx=x-f[0],rad=f[2]+.009*drain;
+   const tip=sqrt(dx*dx+f[1])-rad,twin=sqrt((dx-f[4])**2+f[5])-.42*rad;
+   return max(min(tip,twin)+.009*drain,f[3]);
+  }
   const first=iris<.89?0:max(0,(min(floor-.16,ly-.32,ry-.32)*res)|0);
   const ripple=new Float32Array(w),wave=new Float32Array(w);
   for(let i=0;i<w;i++){
@@ -282,18 +290,14 @@ function softwareGate(c,map){
   pixels.fill(0);
   for(let j=first;j<h;j++){
    const y=j/res,py=(y-.475*height)/scale,wy=.024*sin(py*5.2-t*1.65)+.029*sin(py*3.2+t*1.2);
-   const dy=(y-ly+.162*drain)*(1.32-.52*drain),dy2=(y-ry+.162*drain)*(1.32-.52*drain);
+   const left=feed(y,lx,ly,1),right=feed(y,rx,ry,-1);
    for(let i=0,k=j*w;i<w;i++,k++){
     const x=(i-w*.5)/res;
     const slit=limit-sqrt(((x-ex)*.88)**2+((y-ey)*1.29+ripple[i])**2);
-    const shore=floor+ripple[i]*(1-.42*collect);
-    const roof=bond(slit,shore-y,.185);
-    let d=-bond(bond(-roof,shore+thick-y,.07),width-Math.abs(x),.138);
-    if(gather>0||foot>0){
-     const dist=bond(sqrt((x-lx)**2+dy*dy),sqrt((x-rx)**2+dy2*dy2),.064);
-     const lobes=dist-.107-.008*sin(2.1*(x*8.3-t*1.1))-.006*sin(y*54+t);
-     d+=gather*(bond(d+.048,lobes,.068)-d);
-     d+=foot*(dist-.137+.181*drain-d);
+    let d=bond(slit,floor+ripple[i]-y,.185);
+    if(collect>.28){
+     const a=branch(x,left),b=branch(x,right);
+     d=bond(d,min(a,b)+retreat,.046);
     }
     if(mix<1){
      const X=x/scale-wy-.026*sin(t*1.9),Y=py-wave[i];

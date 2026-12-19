@@ -57,7 +57,7 @@ function journeyAudio(x,speed,r){
   voice(mix,987.77,a+.097,1.17,.016,986,.035,'sine',-.21);
  }
  if(x>priorDistance){
-  for(const [mark,id] of [[1.06,'melt'],[5.15,'melt'],[7.17,'seal'],[8.91,'portal'],[9.76,'paper'],[11.41,'paper'],[13.06,'paper']]){
+  for(const [mark,id] of [[1.06,'melt'],[4.68,'melt'],[7.17,'seal'],[9.06,'portal'],[9.76,'paper'],[11.41,'paper'],[13.06,'paper']]){
    if(priorDistance<mark&&x>=mark){cue(id);break}
   }
  }
@@ -74,7 +74,7 @@ function journeyAudio(x,speed,r){
  };
  bus('orbit',out*(.76-.22*surge)*duck,460+out*4600*(1-.8*r),.2*Math.sin(x*2.86));
  bus('flight',(surge*.88+.28*fade(9.5,10.3))*duck*(1-.77*pass),800+notch(x)*6100,-.15*Math.sin(x*2.86));
- bus('air',out*(.044+.49*moving+.14*surge+.32*pass)*duck,440+3800*moving+5400*pass,.64*Math.sin((x-2.86)*2.72)*(1-pass)+pass*.63*Math.sin(fade(7.72,9.25)*Math.PI*2));
+ bus('air',out*(.044+.49*moving+.14*surge+.32*pass)*duck,440+3800*moving+7100*pass,.64*Math.sin((x-2.86)*2.72)*(1-pass)+pass*.63*Math.sin(fade(7.72,9.25)*Math.PI*2));
  function notch(p){return .5+.5*Math.cos(p*3)}
- if(voices.air)voices.air.source.playbackRate.setTargetAtTime(.65+.55*moving+surge*.24+pass*.33,a,.08);
+ if(voices.air)voices.air.source.playbackRate.setTargetAtTime(.65+.55*moving+surge*.24+pass*.67,a,.08);
 }

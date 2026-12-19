@@ -110,8 +110,19 @@ float portalSample(vec2 p){
              .024*sin(p.y*5.2-t*1.65)+.029*sin(p.y*3.2+t*1.2));
  return surface(p,w,.345);
 }
-// Screen-space cross section of the same material. The lens starts inside
-// the outer contour. A slit rolls down to the floor and follows the boots.
+// Two feeds rise out of frame and taper into the skinned coils. Each
+// centreline is anchored to a different ankle in the current camera.
+float feed(vec2 q,vec2 ankle,float side,float wind,float draw){
+ float along=q.y-ankle.y+.084*draw;
+ float sweep=clamp(along*2.6,0.,1.);
+ float sway=side*(.135*sweep+(.012+.034*sweep)*sin(17.*along+wind*side));
+ float r=.017+.006*cos(27.*along-wind*1.6+side)+.038*sweep;
+ float transverse=q.x-ankle.x-sway;
+ float tip=length(vec2(transverse,min(0.,along)*.85));
+ float tail=along-.82*(1.-draw);
+ float twin=length(vec2(transverse-side*.052*sin(along*27.+wind),min(0.,along+.014)));
+ return max(min(tip-r*(1.-draw),twin-r*.42*(1.-draw))+.009*draw,tail);
+}
 float reservoir(vec2 q){
  float time=phase.x, iris=path.y, collect=path.z, drain=path.w;
  float span=frameSize.x, height=frameSize.y;
@@ -119,21 +130,15 @@ float reservoir(vec2 q){
  float ripple=.044*sin(a)+.022*cos(14.*q.x+time*.75)+.009*sin(25.*q.x+time*1.3);
  vec2 eye=vec2(q.x-frameSize.z,q.y-frameSize.w);
  float slit=(iris*1.51-.25)*max(span,height)-length(vec2(eye.x*.88,eye.y*1.29+ripple));
- float tide=smoothstep(.0,.37,collect)*(1.-smoothstep(.53,.95,collect));
- float shore=mix(.822*height, min(.88*height,.5*(contact.y+contact.w)-.024),collect)-.135*height*tide+ripple*(1.-.42*collect);
- float roof=joinMetal(slit,shore-q.y,.185);
- float edge=intersect(roof,q.y-(shore+mix(.55*height,.073,collect)),.07);
- float width=mix(span*.68,.36,collect);
- edge=intersect(edge,abs(q.x)-width,.138);
- // As the take-up reaches each ankle, the broad pool narrows to two
- // menisci. The last drops travel up the shin with the skin front.
- vec2 k=vec2(1.,1.32-.52*drain);
- vec2 lead=vec2(0.,-.162*drain);
- float foot=joinMetal(length((q-contact.xy-lead)*k),length((q-contact.zw-lead)*k),.064);
- float bead=foot-(.137*(1.-drain)-.044*drain);
- float gather=smoothstep(.62,1.,collect);
- float lobes=foot-.107-.008*sin(a*2.1)-.006*sin(q.y*54.+time);
- return mix(mix(edge,joinMetal(edge+.048,lobes,.068),gather),bead,smoothstep(.0,.64,drain));
+ float tide=smoothstep(.0,.42,collect)*(1.-smoothstep(.42,.95,collect));
+ float shore=.822*height-.132*height*tide+ripple+.48*height*collect*collect;
+ float curtain=joinMetal(slit,shore-q.y,.185);
+ if(collect<.28)return curtain;
+ float wind=time*2.2+collect*5.;
+ float a1=feed(q,contact.xy,1.,wind,drain);
+ float a2=feed(q,contact.zw,-1.,wind,drain);
+ float streams=min(a1,a2)+.31*(1.-smoothstep(.28,.78,collect));
+ return joinMetal(curtain,streams,.046);
 }
 void main(){
  float t=phase.x;

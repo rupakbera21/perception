@@ -4,6 +4,7 @@ function choreography(data,x,time,release=0,still=false,look=0){
  function step(a,b,x0=x){let q=Math.max(0,Math.min(1,(x0-a)/(b-a)));return q*q*(3-2*q)}
  const orbit=step(2.85,5.25),full=step(3.46,5.07),turn=step(5.36,6.94),takeoff=step(7.67,8.56),fly=step(7.78,8.63);
  const t=step(5.12,7.66)*(1-step(.04,.73,release));
+ const winding=step(4.42,6.48)*(1-release),cruise=step(8.55,9.7);
  const clock=still?0:time,breath=S(clock*1.92),reach=S(turn*PI),lift=step(3.84,5.38);
  // The first contraction starts at the ankle. The ribs open as the wave hits
  // the shoulders, then the body coils for a dive and extends on launch.
@@ -18,7 +19,7 @@ function choreography(data,x,time,release=0,still=false,look=0){
  let s=j<28?1:-1,a=rot();
  if(j===2)a=rot(.17*brace-.08*spread+.21*coil,.23*roll-.25*coil,.08*roll);
  if([9,28].includes(j))a=rot(-.08*spread,s*(.13*brace-.09*spread),s*.112*spread);
- if([10,29].includes(j))a=rot(.12*roll,s*(.12-.31*reach+.31*fly+.26*spread),-s*(1.24-.91*lift+.52*brace-.42*spread+.27*turn+.34*coil+.55*fly+.032*breath)+.13*reach);
+ if([10,29].includes(j))a=rot(.12*roll,s*(.12-.31*reach+.31*fly+.26*spread),-s*(1.24-.91*lift+.52*brace-.42*spread+.27*turn+.34*coil+.55*fly-.46*cruise+.032*breath)+.13*reach);
  if([11,30].includes(j))a=rot(.07*s,-s*(.24-.17*lift+.62*brace+.36*coil+.19*fly),s*(.11+.26*spread+.37*brace));
  if([12,31].includes(j))a=rot(-.14+.53*spread,s*(.11-.24*roll),s*(.23*reach-.11-.23*spread));
  if(j==6)a=rot(.052+.29*bow-.14*orbit-.71*fly+.12*brace-.21*spread+.026*S(clock*1.45),.11-.4*bow-.18*orbit+.18*turn+.05*S(clock*.95)+look*.12,-.025+.035*breath-.12*brace);
@@ -30,19 +31,14 @@ function choreography(data,x,time,release=0,still=false,look=0){
  a[12]=x-a[0]*x-a[4]*y-a[8]*z;a[13]=y-a[1]*x-a[5]*y-a[9]*z;a[14]=z-a[2]*x-a[6]*y-a[10]*z;
  l.push(j?mul(l[data.parent[j]],a):a)
  });
- let yaw=still?0:-.82*bow-2*PI*(orbit+turn)-PI*takeoff+.078*S((x-8)*5)*fly+.21*coil;
+ let yaw=still?0:-.82*bow-2*PI*(orbit+turn)-PI*takeoff+.078*S((Math.min(x,9.7)-8)*5)*fly-.22*cruise+.21*coil;
  let pitch=still?0:(-.06-.19*S(orbit*2*PI)+.24*S(turn*2*PI))*(1-fly);
- let o=mul(rot(pitch,yaw,.077*S(orbit*2*PI)+.11*S(turn*2*PI)-.078*fly+.082*lean),rot((still?0:1.32)*fly,0,.12*fly-.1*roll+.27*lean));
+ let o=mul(rot(pitch,yaw,.077*S(orbit*2*PI)+.11*S(turn*2*PI)-.078*fly+.082*lean),rot((still?0:1.32)*fly-.31*cruise*(still?0:1),0,.12*fly-.1*roll+.27*lean-.27*cruise));
  let a=l[6],head=[0,.906,.002,1],focus=[0,1,2].map(i=>head.reduce((v,n,j)=>v+n*a[i+4*j],0));
  let framing=(1-full)*(1-step(2.99,4.1)*.23);
  let scale=1.56+framing*(3.6+1.05*bow)+.037*turn-.07*fly+.065*reach;
  let camera=[focus[0]*(1-full),.49+(.854-.49)*(1-full)-.01*lift,.001+focus[2]*(1-full),scale];
- // After catching the pilot, the lens settles between the outstretched arms.
- if(x>=9.12){
-  const reach=step(9.12,9.7);
-  camera=[reach,still?0:look,release,-1];
- }
- return {bones:l.flat(),orbit:[0,1,2,4,5,6,8,9,10].map(i=>o[i]),camera,t,clock};
+ return {bones:l.flat(),orbit:[0,1,2,4,5,6,8,9,10].map(i=>o[i]),camera,t,clock,winding};
 }
 // One arrival field drives both skins, the free strands and the closing rim.
 const arrivalField=`
@@ -66,14 +62,14 @@ layout(location=4)in vec4 weights;
 layout(location=5)in vec3 goal;
 uniform mat4 bones[55];uniform mat3 orbit;
 uniform vec4 camera;
-uniform float t,mask,clock;
+uniform float t,mask,clock,winding;
 out vec3 N,P,W;out vec2 UV;
 ${arrivalField}
 void main(){
  vec3 pos=point/30000.;
  mat4 m=(bones[int(joints.x)]*weights.x+bones[int(joints.y)]*weights.y+bones[int(joints.z)]*weights.z+bones[int(joints.w)]*weights.w)/max(.01,dot(weights,vec4(1.)));
  float d=t-arrival(pos);
- vec3 p=pos;
+ vec3 p=pos,normal=nor;
  if(mask<.5){
   float hair=smoothstep(.938,1.,p.y);
   p.xz+=hair*vec2(.006*sin(clock*3.+p.x*75.+p.z*23.),-.009*(1.+.7*cos(clock*2.5+p.x*40.)));
@@ -83,32 +79,42 @@ void main(){
  if(mask>.5&&mask<1.5){
   p+=nor*(.008*exp(-880.*d*d)+.0012*sin(clock*2.1+p.x*63.+p.y*92.));
  }
- if(mask>1.5){
+ if(mask>2.5){
+  // Draw the visor with the same rigid head transform as the underlying face.
+  // Close it into the mask only once the alloy has crossed both eyes.
+  float fuse=smoothstep(.885,.966,t);
+  p.xz*=1.-.36*fuse;
+ }else if(mask>1.5){
   float envelope=smoothstep(-.148,-.024,d)*(1.-smoothstep(.055,.21,d))*smoothstep(0.,.14,t)*(1.-smoothstep(.8,1.,t));
   vec3 core=goal/30000.;
+  if(tex.y<.305){
+   // Rotate the cross section around its own shin. The crest travels up
+   // before the solid skin, while the tail tightens into the new silhouette.
+   float phase=tex.y*191.;
+   float tip=winding*1.44-.086+.083*cos(phase);
+   float lead=tip-tex.x;
+   float trail=1.-smoothstep(.012,.19,d);
+   float width=smoothstep(0.,.115,lead)*trail;
+   width*=1.+.31*sin(tex.x*25.-clock*4.+phase)+.41*exp(-160.*(lead-.112)*(lead-.112));
+   float side=tex.y<.215?1.:-1.;
+   vec2 axis=vec2(side*(.084-.05*core.y),-.014);
+   float twist=side*(2.14*winding+.21*sin(clock*2.2+phase+tex.x*11.));
+   mat2 spin=mat2(cos(twist),sin(twist),-sin(twist),cos(twist));
+   p=core+(pos-core)*width;
+   normal.xz=spin*nor.xz;
+   p.xz=axis+spin*(p.xz-axis)*(.55+.38*trail+.092*sin(clock*3.+phase+tex.x*23.))*(.61+.39*smoothstep(.0,.078,lead));
+   p.y+=.007*width*sin(phase+clock*2.1+tex.x*19.);
+  }else{
   p=mix(core,pos,envelope);
   p.xz+=envelope*vec2(.008*sin(19.*tex.x+clock*5.+tex.y*21.),.006*cos(24.*tex.x-clock*4.));
+  }
  }
- P=pos;UV=tex;W=orbit*((m*vec4(p,1.)).xyz-camera.xyz);N=orbit*mat3(m)*nor;
+ P=pos;UV=tex;W=orbit*((m*vec4(p,1.)).xyz-camera.xyz);N=orbit*mat3(m)*normal;
  gl_Position=vec4(W.xy*camera.w,-W.z,1.-W.z*.38);
- if(camera.w<0.){
-  float side=sign(pos.x),q=camera.x,reach=camera.z;
-  float bank=clock*1.73+side;
-  vec3 u=normalize(vec3(side*(.53+reach*.65+.045*sin(bank)),.73+.08*cos(bank)+.16*reach,-.97));
-  vec3 v=normalize(vec3(-side*.12+.14*sin(bank*.7),1.,.78));
-  vec3 lateral=normalize(cross(side*u,v));
-  v=cross(lateral,side*u);
-  mat3 eye=mat3(side*u,v,lateral);
-  vec3 local=pos-vec3(side*.354,.779,-.014);
-  vec3 wrist=vec3(-side*(.208-.052*q-.04*reach)+.009*camera.y,-.235+.109*q+.044*reach+.007*sin(bank),-.39);
-  W=wrist+eye*local;
-  N=eye*nor;
-  gl_Position=vec4(2.13*W.xy,-1.22*W.z-.22,-W.z);
- }
 }`;
 const fragmentActor=`#version 300 es
 precision highp float;
-in vec3 N,P,W;in vec2 UV;uniform vec4 camera;uniform sampler2D img;uniform float t,mask,clock;
+in vec3 N,P,W;in vec2 UV;uniform vec4 camera;uniform sampler2D img;uniform float t,mask,clock,winding;
 out vec4 frag;
 float sat(float x){return clamp(x,0.,1.);}
 float ridge(float x,float w){return exp(-x*x/(w*w));}
@@ -121,29 +127,44 @@ ${arrivalField}
 void main(){
  vec3 n=normalize(N),V=normalize(vec3(0.,0.,2.63)-W);if(dot(n,V)<0.)n=-n;
  float x=abs(P.x),h=P.y;
- if(camera.w<0.){
-  if(x<.173||h<.65)discard;
-  V=normalize(-W);
-
- }
  float edge=t-arrival(P)+.007*sin(P.x*241.+h*182.+clock*3.);
- if(camera.w<0.)edge=.23-camera.z*.57+(.378-x)*.93+.014*sin(134.*P.z+P.x*89.+clock*2.);
  vec3 ink=texture(img,UV).rgb;
- if(mask>1.5){
-  if(camera.w<0.||edge<-.147||edge>.208||t<.009||t>.995)discard;
-  frag=vec4(steel(n,V),1.);return;
+ if(mask>2.5){
+  if(t>.968)discard;
+  float u=abs(UV.x*2.-1.),v=UV.y;
+  float border=min(min(v,1.-v),3.4*(1.-u));
+  vec3 metal=steel(n,V);
+  vec3 refl=reflect(-V,n);
+  float stripe=ridge(refl.y-.32*refl.x-.55,.092);
+  float soft=ridge(refl.y-.4*refl.x+.51,.32);
+  vec3 glass=vec3(.018,.018,.032)+metal*vec3(.105,.12,.15)
+   +vec3(.31,.34,.4)*stripe+vec3(.076,.079,.1)*soft;
+  float groove=.40+.21*u+.039*sin(7.*u);
+  float line=ridge(v-groove,.018)*(1.-smoothstep(.71,.91,u));
+  float light=ridge(v-groove,.105);
+  float pulse=ridge(u-.52-.45*sin(clock*2.3),.12);
+  glass+=vec3(1.,.012,.047)*(.42*light+line)+vec3(1.,.4,.34)*line*(.45+.54*pulse);
+  float trim=1.-smoothstep(.063,.077,border);
+  vec3 finish=mix(glass,metal*.83+vec3(.135,.14,.155),trim);
+  finish+=vec3(.81,.028,.04)*ridge(border-.117,.011)*smoothstep(.45,.76,u);
+  frag=vec4(mix(finish,metal,smoothstep(.816,.915,t)),1.);
+  return;
  }
- if(mask>.5 && edge<-.008 && (t<.984||camera.w<0.))discard;
- if(mask<.5 && (edge>.139||(t>.985&&camera.w>=0.)))discard;
+ if(mask>1.5){
+  if(UV.y<.305){
+   if(winding<=0.||winding*1.44-.086+.083*cos(UV.y*191.)<UV.x||edge>.19||t>.96)discard;
+  }else if(edge<-.147||edge>.208||t<.009||t>.995)discard;
+  vec3 specular=steel(n,V);
+  float gleam=ridge(dot(n,normalize(vec3(.24,-.68,.5)))-.32,.085);
+  frag=vec4(specular+vec3(.83,.012,.034)*gleam,1.);return;
+ }
+ if(mask>.5 && edge<-.008 && t<.984)discard;
+ if(mask<.5 && (edge>.139||t>.985))discard;
  float key=sat(dot(n,normalize(vec3(-.35,.38,.9))));
  float rim=pow(1.-sat(dot(n,V)),3.);
- // Blink within the two eye sockets, sampling the cheek for the closing lids.
- if(mask<.5&&h>.905&&h<.93&&P.z>.033){
-  vec2 uv=vec2((abs(P.x-.001)-.0175)/.012,(h-.9161)/.0059);
-  float blink=1.-smoothstep(.018,.122,abs(mod(clock+.96,3.85)-1.97));
-  float lid=(1.-smoothstep(.65,1.35,length(uv)))*blink;
-  ink=mix(ink,mix(vec3(.765,.52,.38),vec3(.15,.083,.066),ridge(uv.y+.16-.25*uv.x*uv.x,.15)),lid);
- }
+ // An opaque backing remains under the lens as it joins the faceplate.
+ if(mask<.5&&h>.906&&h<.925&&x<.032&&P.z>.03)
+  ink=vec3(.027,.022,.032);
  vec3 c=ink*(.73+.31*key)+vec3(.011,.011,.018);
  c+=rim*mix(vec3(.53,.54,.59),vec3(.79,.035,.065),smoothstep(-.07,.075,W.x))*(1.-.7*smoothstep(.835,.9,h));
  // A moving strip light reveals the profile and follows the metal up the body.
@@ -182,7 +203,7 @@ function cast(canvas){
    gl.attachShader(pg,shader);
   }
   gl.linkProgram(pg);if(!gl.getProgramParameter(pg,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pg));
-  const [data,human,eye,...parts]=await Promise.all([fetch('rig/bones.json').then(r=>r.json()),load('rig/skin.webp'),load('rig/veins.webp'),...['person','alloy','strands'].map(f=>fetch('rig/'+f+'.bin').then(r=>{if(!r.ok)throw Error(f);return r.arrayBuffer()}))]);
+  const [data,human,eye,...parts]=await Promise.all([fetch('rig/bones.json').then(r=>r.json()),load('rig/skin.webp'),load('rig/veins.webp'),...['person','alloy','strands','visor'].map(f=>fetch('rig/'+f+'.bin').then(r=>{if(!r.ok)throw Error(f);return r.arrayBuffer()}))]);
   gl.useProgram(pg);gl.enable(gl.DEPTH_TEST);
   const textures=[human,eye].map(im=>{
    const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
@@ -199,16 +220,17 @@ function cast(canvas){
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,faces,gl.STATIC_DRAW);
    return {vao,count:faces.length,tex:textures[k===1?1:0]};
   });
-  const u={};for(const k of ['camera','bones[0]','orbit','t','clock','mask'])u[k]=gl.getUniformLocation(pg,k);
+  const u={};for(const k of ['camera','bones[0]','orbit','t','clock','mask','winding'])u[k]=gl.getUniformLocation(pg,k);
   return (x,time,release)=>{
    const size=Math.min(1440,Math.round(Math.min(W*1.25,H*1.2)));
    if(canvas.width!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size)}
    const p=choreography(data,x,time,release,calm,mx);
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.uniformMatrix4fv(u['bones[0]'],false,p.bones);gl.uniformMatrix3fv(u.orbit,false,p.orbit);
-   gl.uniform4fv(u.camera,p.camera); gl.uniform1f(u.t,p.t);gl.uniform1f(u.clock,p.clock);
+   gl.uniform4fv(u.camera,p.camera); gl.uniform1f(u.t,p.t);gl.uniform1f(u.clock,p.clock);gl.uniform1f(u.winding,p.winding);
    models.forEach(({vao,count,tex},k)=>{
-    if(k===0&&p.t>.985||k>0&&p.t<.003||k===2&&p.t>.995)return;
+    if(k===3&&p.t>.968||k===0&&p.t>.985||k===1&&p.t<.003)return;
+    if(k===2&&(p.t>.995||p.t<.003&&p.winding===0))return;
     gl.bindTexture(gl.TEXTURE_2D,tex);gl.bindVertexArray(vao);gl.uniform1f(u.mask,k);gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0);
    });
   };
@@ -239,7 +261,10 @@ function cast(canvas){
    let i=Math.round(Math.min(240,Math.max(0,(x-1.8)*240/7.9)))+Math.round(10*release);
    if(calm)i=x<4?30:x<6?105:x<8?183:x<9.12?215:240+Math.round(10*release);
    const page=i/12|0;get(page);get(page+1);get(page-1);
-   for(const k of cache.keys())if(Math.abs(k-page)>1&&k!==20)cache.delete(k);
+   // During the quick crossing, warm the next pair of framesheets early.
+   const flight=x>=7.35&&x<9.8;
+   if(flight){get(page+2);get(page-2)}
+   for(const k of cache.keys())if(Math.abs(k-page)>(flight?2:1)&&k!==20)cache.delete(k);
    if(!cache.get(page).naturalWidth){
     if(prior>=0)return;
     const ready=[...cache.keys()].filter(k=>Math.abs(page-k)<=1&&cache.get(k).naturalWidth).sort((a,b)=>Math.abs(a-page)-Math.abs(b-page));
@@ -265,7 +290,7 @@ function cast(canvas){
   el.style.width=el.style.height=size/dpr+'px';
   el.style.transform='translate3d('+((cx-size*.5)/dpr)+'px,'+((cy-size*.5)/dpr)+'px,0)';
   el.style.opacity=alpha;
-  const fade=x>=9.12?112:85+17*ease((x-3.7)/.88);
+  const fade=85+27*ease((x-3.7)/.88);
   el.style.maskImage='linear-gradient(black '+(fade-9)+'%, transparent '+fade+'%)';
   (render||fallback)?.(x,t,release);
  };
