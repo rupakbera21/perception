@@ -92,7 +92,7 @@ function mercuryFlight(canvas){
 function flyBy(canvas){
  if(!window.Worker||!window.OffscreenCanvas)return mercuryFlight(canvas);
  let worker;
- try{worker=new Worker('stream.js')}catch{return mercuryFlight(canvas)}
+ try{worker=new Worker('stream.js'+actorRevision)}catch{return mercuryFlight(canvas)}
  const ctx=canvas.getContext('2d');
  let fallback=null,busy=false,pending=null,running=false;
  function send(frame){busy=true;worker.postMessage(frame)}

@@ -191,6 +191,9 @@ void main(){
  frag=vec4(c,1.);
 }`;
 // Display either the rig or an export of this same camera path on software-only clients.
+// Use the same revision for rig metadata, buffers and software frames.
+const actorRevision=typeof document==='undefined'?'':new URL(document.currentScript.src).search;
+const poseAtlas=k=>'film/'+String(k).padStart(2,'0')+'.webp'+actorRevision;
 function cast(canvas){
  let gl=canvas.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true}),render=null;
  let fallback,holder;
@@ -203,7 +206,7 @@ function cast(canvas){
    gl.attachShader(pg,shader);
   }
   gl.linkProgram(pg);if(!gl.getProgramParameter(pg,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pg));
-  const [data,human,eye,...parts]=await Promise.all([fetch('rig/bones.json').then(r=>r.json()),load('rig/skin.webp'),load('rig/veins.webp'),...['person','alloy','strands','visor'].map(f=>fetch('rig/'+f+'.bin').then(r=>{if(!r.ok)throw Error(f);return r.arrayBuffer()}))]);
+  const [data,human,eye,...parts]=await Promise.all([fetch('rig/bones.json'+actorRevision).then(r=>r.json()),load('rig/skin.webp'),load('rig/veins.webp'),...['person','alloy','strands','visor'].map(f=>fetch('rig/'+f+'.bin'+actorRevision).then(r=>{if(!r.ok)throw Error(f);return r.arrayBuffer()}))]);
   gl.useProgram(pg);gl.enable(gl.DEPTH_TEST);
   const textures=[human,eye].map(im=>{
    const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
@@ -242,7 +245,7 @@ function cast(canvas){
   function get(k){
    if(k<0||k>20)return;
    if(!cache.has(k)){
-    let im=new Image();im.src='film/'+String(k).padStart(2,'0')+'.webp';cache.set(k,im);
+    let im=new Image();im.src=poseAtlas(k);cache.set(k,im);
    }
    return cache.get(k);
   }
@@ -253,7 +256,7 @@ function cast(canvas){
   // Prime the HTTP cache in order, without retaining decoded RGBA for the whole film.
   (async()=>{
    for(let k=2;k<20;k++){
-    try{const r=await fetch('film/'+String(k).padStart(2,'0')+'.webp',{priority:'low'});await r.blob()}catch{}
+    try{const r=await fetch(poseAtlas(k),{priority:'low'});await r.blob()}catch{}
    }
   })();
   let prior=-1;

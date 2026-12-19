@@ -132,7 +132,7 @@ function journey(){
  // Project the skinned foot contacts through the same camera as the character.
  // The streams follow the ankles even during the fast part of the orbit.
  let bind;
- fetch('rig/bones.json').then(r=>r.json()).then(data=>bind=data).catch(()=>{});
+ fetch('rig/bones.json'+actorRevision).then(r=>r.json()).then(data=>bind=data).catch(()=>{});
  function boots(x,t,cx,cy,size,u){
   const base=H*.845/u;
   if(x<4.18||!bind)return [-.06,base,.06,base];
