@@ -191,12 +191,12 @@ document.documentElement.addEventListener('pointerleave',quietDrag);
 function draw(now){
  requestAnimationFrame(draw);
  if(now-last<(calm?80:12))return;
- let dt=Math.min(.1,(now-last)/1000);last=now;
+ const interval=(now-last)/1000,dt=Math.min(.1,interval);last=now;
  const lag=1-Math.exp(-dt*6.8);mx+=(px-mx)*lag;my+=(py-my)*lag;
  let elapsed=Math.max(0,(now-start)/1000), t=calm?1:now/1000;
  if(stage===0){loading(now,elapsed,dt);return}
  if(stage===1){introduction(now,elapsed);return}
- if(voyage.paint(now,dt)){progress=1;velocity=0;return;}
+ if(voyage.paint(now,Math.min(.22,interval))){progress=1;velocity=0;return;}
  const hero=calm?1:ease(elapsed/.76);
  field.style.opacity=hero;
  const wet=water.tick(now,dt);

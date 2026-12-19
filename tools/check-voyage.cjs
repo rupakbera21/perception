@@ -48,11 +48,30 @@ for(let i=0;i<=1330;i++){
  assert(p.t>=0 && p.t<=1);
  if(i<=510)assert.equal(p.t,0);
  if(i>=770)assert.equal(p.t,1);
- if(i>=800)assert(p.camera[3]>1 && p.camera[3]<2);
+ if(i>=800){
+  const x=i/100,view=ctx.approach(x);
+  assert(view.eye?p.camera[3]===-1:p.camera[3]>1 && p.camera[3]<2);
+  const frame=ctx.frameIndex(x,0,false);
+  assert(frame>=0&&frame<=384);
+  if(frame>=216)assert.equal(ctx.approach(8.91+(frame-216)*4.39/168).eye,view.eye);
+ }
  assert(p.winding>=0 && p.winding<=1);
 }
 assert.equal(ctx.choreography(data,10,0,1).t,0);
-for(let i=0;i<=20;i++)assert(fs.statSync(root+'film/'+String(i).padStart(2,'0')+'.webp').size>0);
+for(const stop of [10,11.65,13.3]){
+ const hover=ctx.approach(stop-.35);
+ assert.equal(hover.hover,1);
+ assert.equal(hover.eye,false);
+ assert.equal(ctx.approach(stop).hands,1);
+ assert.equal(ctx.approach(stop-.73).hover,0);
+ assert.equal(ctx.choreography(data,stop,0).camera[3],-1);
+ assert.equal(ctx.frameIndex(stop,1,false),407);
+ for(const j of [3,10,12,29,31,47,48,51,52]){
+  const motion=t=>ctx.choreography(data,stop-.71,t).bones.slice(j*16,j*16+16);
+  assert.notDeepEqual(motion(0),motion(.6));
+ }
+}
+for(let i=0;i<=33;i++)assert(fs.statSync(root+'film/'+String(i).padStart(2,'0')+'.webp').size>0);
 for(const f of ['notice','clear','elected'])assert(fs.statSync(root+'art/'+f+'.webp').size>0);
 for(const f of ['seal','air','orbit','flight','mercury','gel','undertow','plunge','leaf'])assert(fs.statSync(root+'audio/'+f+'.mp3').size>0);
-console.log('4K texture, fonts, 14 coils, continuous chase camera, four meshes, head-mounted visor, rig weights, 1,331 poses, project release, fallback atlases, screens and sound assets passed.');
+console.log('4K texture, fonts, 14 coils, continuous chase camera, four meshes, head-mounted visor, rig weights, 1,331 poses, three hover and FPV approaches, joint motion, project release, 34 fallback atlases, screens and sound assets passed.');

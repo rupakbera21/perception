@@ -1,13 +1,32 @@
+// Project stops share the same reversible brake, shoulder pass and eye view.
+// The outboard shoulder exits the frame before the hands enter from below.
+const projectStart=10,projectGap=1.65;
+function approach(x){
+ const track=(x-projectStart)/projectGap;
+ const i=Math.max(0,Math.min(2,Math.round(track))),d=x-projectStart-i*projectGap;
+ const side=i%2?1:-1;
+ function ramp(a,b){const v=Math.min(1,Math.max(0,(Math.abs(d)-a)/(b-a)));return v*v*(3-2*v)}
+ const brake=ramp(.355,.65),dolly=ramp(.37,.143);
+ const flight=Math.sin(track*Math.PI);
+ const turn=Math.cos(track*Math.PI);
+ return {i,d,side,track,hover:1-brake,dolly,eye:Math.abs(d)<=.148,hands:1-ramp(.018,.148),
+  bank:flight,turn};
+}
 // x is measured in chapters. Keep every pose reversible, including a project release.
 function choreography(data,x,time,release=0,still=false,look=0){
  const {sin:S,cos:C,PI}=Math;
+ const shot=approach(x),hover=shot.hover,travel=still?0:Math.max(0,x-8.25);
+ const steer=shot.bank,side=shot.side;
  function step(a,b,x0=x){let q=Math.max(0,Math.min(1,(x0-a)/(b-a)));return q*q*(3-2*q)}
  const orbit=step(2.85,5.25),full=step(3.46,5.07),turn=step(5.36,6.94),takeoff=step(7.67,8.56),fly=step(7.78,8.63);
- const t=step(5.12,7.66)*(1-step(.04,.73,release));
+ const t=step(5.12,7.66)*(1-step(.035,.58,release));
  const winding=step(4.42,6.48)*(1-release),cruise=step(8.55,9.7);
  const clock=still?0:time,breath=S(clock*1.92),reach=S(turn*PI),lift=step(3.84,5.38);
  // The first contraction starts at the ankle. The ribs open as the wave hits
  // the shoulders, then the body coils for a dive and extends on launch.
+ const course=step(8.2,9.11),air=course*(1-hover);
+ const beat=travel*6.1+clock*1.74;
+ const yawBank=air*steer,flutter=S(beat);
  const bow=1-step(1.96,2.87),brace=step(5.08,5.88)*step(6.6,5.88);
  const spread=step(5.93,6.79)*step(7.63,6.83),coil=step(7.14,7.71)*step(8.38,7.71);
  const roll=step(5.16,6.07)*step(7.15,6.07),lean=step(8.35,8.76)*step(9.15,8.76);
@@ -28,16 +47,29 @@ function choreography(data,x,time,release=0,still=false,look=0){
  if(j==47||j==51)a=rot((j==47?-.19:.043)*lift+(j==47?-.54:-.11)*brace+(j==47?-.18:-.59)*coil+.09*fly,0,(j==47?1:-1)*(.032*lift+.012*breath+.09*spread));
  if(j==48||j==52)a=rot((j==48?.28:.1)*lift+(j==48?.81:.32)*brace+(j==48?.32:.85)*coil+(j==48?.14:.08)*fly);
  if(j==49||j==53)a=rot(.32*lift+.47*fly+.18*brace);
+ // Hips lead the bank, followed by the shoulder and the wrist. At a stop
+ // one knee folds, elbows drop and the head turns toward the approaching page.
+ const leg=j<51?1:-1;
+ if(j===1)a=rot(-.11*hover,.13*yawBank,.065*air*flutter);
+ if(j===3)a=mul(a,rot(-.065*air*C(beat)+.15*hover,-.21*yawBank-.22*side*hover,.13*yawBank));
+ if(j===6)a=mul(a,rot(.64*hover+.059*air*S(beat-.41),-.31*side*hover-.18*yawBank,-.15*yawBank));
+ if(j===10||j===29)a=mul(a,rot(.18*air*C(beat+s),s*(-.49*hover+.25*air*S(beat+s*.86)),.21*yawBank-s*(.65*hover+.11*air*S(beat+s))));
+ if(j===11||j===30)a=mul(a,rot(.14*air*S(beat),-s*(.25*hover+.12*air*(1+C(beat+s))),s*(.08*hover+.09*air*C(beat+s))));
+ if(j===12||j===31)a=mul(a,rot(.31*air*C(beat-1.2),.32*yawBank,s*(.26*air*S(beat-.69)+.12*hover)));
+ if(j===47||j===51)a=mul(a,rot(-leg*.22*air*S(beat-.37)-.36*hover*(.63+.49*leg*side),.09*yawBank,leg*.065*course+.21*yawBank));
+ if(j===48||j===52)a=mul(a,rot(.17*air*(1+leg*S(beat-.72))+.43*hover*(.52+.5*leg*side)));
+ if(j===49||j===53)a=mul(a,rot(.12*leg*air*S(beat-.93)-.3*hover,.12*yawBank));
  a[12]=x-a[0]*x-a[4]*y-a[8]*z;a[13]=y-a[1]*x-a[5]*y-a[9]*z;a[14]=z-a[2]*x-a[6]*y-a[10]*z;
  l.push(j?mul(l[data.parent[j]],a):a)
  });
- let yaw=still?0:-.82*bow-2*PI*(orbit+turn)-PI*takeoff+.078*S((Math.min(x,9.7)-8)*5)*fly-.22*cruise+.21*coil;
+ let yaw=still?0:-.82*bow-2*PI*(orbit+turn)-PI*takeoff+.078*S((Math.min(x,9.7)-8)*5)*fly+.21*coil+.18*yawBank-.54*side*hover;
  let pitch=still?0:(-.06-.19*S(orbit*2*PI)+.24*S(turn*2*PI))*(1-fly);
- let o=mul(rot(pitch,yaw,.077*S(orbit*2*PI)+.11*S(turn*2*PI)-.078*fly+.082*lean),rot((still?0:1.32)*fly-.31*cruise*(still?0:1),0,.12*fly-.1*roll+.27*lean-.27*cruise));
+ let o=mul(rot(pitch,yaw,.077*S(orbit*2*PI)+.11*S(turn*2*PI)-.078*fly+.082*lean),rot((still?0:1.32)*fly-(.16*course+1.13*hover)*(still?0:1),0,.12*fly-.1*roll+.27*lean-.12*course+.37*yawBank+.08*air*flutter+.08*hover));
  let a=l[6],head=[0,.906,.002,1],focus=[0,1,2].map(i=>head.reduce((v,n,j)=>v+n*a[i+4*j],0));
  let framing=(1-full)*(1-step(2.99,4.1)*.23);
  let scale=1.56+framing*(3.6+1.05*bow)+.037*turn-.07*fly+.065*reach;
  let camera=[focus[0]*(1-full),.49+(.854-.49)*(1-full)-.01*lift,.001+focus[2]*(1-full),scale];
+ if(shot.eye)camera=[shot.hands,still?0:look,release,-1];
  return {bones:l.flat(),orbit:[0,1,2,4,5,6,8,9,10].map(i=>o[i]),camera,t,clock,winding};
 }
 // One arrival field drives both skins, the free strands and the closing rim.
@@ -111,6 +143,22 @@ void main(){
  }
  P=pos;UV=tex;W=orbit*((m*vec4(p,1.)).xyz-camera.xyz);N=orbit*mat3(m)*normal;
  gl_Position=vec4(W.xy*camera.w,-W.z,1.-W.z*.38);
+ // Both views use the same skinned meshes. For the eye view, orient each
+ // forearm from wrist space and project along the forward gaze.
+ if(camera.w<0.){
+  float side=sign(pos.x),q=camera.x,reach=smoothstep(.0,.29,camera.z)*(1.-smoothstep(.35,.79,camera.z));
+  float bank=clock*1.47+side;
+  vec3 u=normalize(vec3(side*(.58+reach*.47+.035*sin(bank)),.66+.06*cos(bank)+.14*reach,-1.06));
+  vec3 v=normalize(vec3(-side*.12+.11*sin(bank*.7),1.,.75));
+  vec3 lateral=normalize(cross(side*u,v));
+  v=cross(lateral,side*u);
+  mat3 eye=mat3(side*u,v,lateral);
+  vec3 local=p-vec3(side*.354,.779,-.014);
+  vec3 wrist=vec3(-side*(.181-.021*reach)+.006*camera.y,-.29+.161*q+.027*reach+.004*sin(bank),-.432);
+  W=wrist+eye*local;
+  N=eye*normal;
+  gl_Position=vec4(1.94*W.xy,-1.22*W.z-.22,-W.z);
+ }
 }`;
 const fragmentActor=`#version 300 es
 precision highp float;
@@ -128,6 +176,11 @@ void main(){
  vec3 n=normalize(N),V=normalize(vec3(0.,0.,2.63)-W);if(dot(n,V)<0.)n=-n;
  float x=abs(P.x),h=P.y;
  float edge=t-arrival(P)+.007*sin(P.x*241.+h*182.+clock*3.);
+ if(camera.w<0.){
+  if(x<.173||h<.65||mask>1.5)discard;
+  V=normalize(-W);
+  edge=.23-camera.z*.93+(.391-x)*1.1+.012*sin(134.*P.z+P.x*89.+clock*2.);
+ }
  vec3 ink=texture(img,UV).rgb;
  if(mask>2.5){
   if(t>.968)discard;
@@ -158,8 +211,8 @@ void main(){
   float gleam=ridge(dot(n,normalize(vec3(.24,-.68,.5)))-.32,.085);
   frag=vec4(specular+vec3(.83,.012,.034)*gleam,1.);return;
  }
- if(mask>.5 && edge<-.008 && t<.984)discard;
- if(mask<.5 && (edge>.139||t>.985))discard;
+ if(mask>.5 && edge<-.008 && (t<.984||camera.w<0.))discard;
+ if(mask<.5 && (edge>.139||(t>.985&&camera.w>=0.)))discard;
  float key=sat(dot(n,normalize(vec3(-.35,.38,.9))));
  float rim=pow(1.-sat(dot(n,V)),3.);
  // An opaque backing remains under the lens as it joins the faceplate.
@@ -194,6 +247,18 @@ void main(){
 // Use the same revision for rig metadata, buffers and software frames.
 const actorRevision=typeof document==='undefined'?'':new URL(document.currentScript.src).search;
 const poseAtlas=k=>'film/'+String(k).padStart(2,'0')+'.webp'+actorRevision;
+const filmStart=1.8+216*7.9/240,filmEnd=projectStart+2*projectGap;
+const lastPose=384,lastFilm=33;
+function frameIndex(x,release,still){
+ if(still&&x<filmStart)return x<4?30:x<6?105:x<8?183:215;
+ if(x<filmStart)return Math.max(0,Math.round((x-1.8)*240/7.9));
+ if(release>0)return lastPose+Math.round(23*release);
+ const raw=216+(x-filmStart)*(lastPose-216)/(filmEnd-filmStart);
+ const i=Math.round(raw),view=approach(x);
+ const sampled=approach(filmStart+(i-216)*(filmEnd-filmStart)/(lastPose-216));
+ if(view.eye!==sampled.eye)return i+Math.sign(raw-i);
+ return i;
+}
 function cast(canvas){
  let gl=canvas.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true}),render=null;
  let fallback,holder;
@@ -232,7 +297,8 @@ function cast(canvas){
    gl.uniformMatrix4fv(u['bones[0]'],false,p.bones);gl.uniformMatrix3fv(u.orbit,false,p.orbit);
    gl.uniform4fv(u.camera,p.camera); gl.uniform1f(u.t,p.t);gl.uniform1f(u.clock,p.clock);gl.uniform1f(u.winding,p.winding);
    models.forEach(({vao,count,tex},k)=>{
-    if(k===3&&p.t>.968||k===0&&p.t>.985||k===1&&p.t<.003)return;
+    if(p.camera[3]<0&&k>1)return;
+    if((k===3&&p.t>.968)||(k===0&&p.t>.985)||(k===1&&p.t<.003))return;
     if(k===2&&(p.t>.995||p.t<.003&&p.winding===0))return;
     gl.bindTexture(gl.TEXTURE_2D,tex);gl.bindVertexArray(vao);gl.uniform1f(u.mask,k);gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0);
    });
@@ -243,31 +309,30 @@ function cast(canvas){
   holder=document.createElement('canvas');canvas.after(holder);holder.className='hero';holder.setAttribute('aria-hidden','true');holder.hidden=true;
   const c=holder.getContext('2d'),cache=new Map();
   function get(k){
-   if(k<0||k>20)return;
+   if(k<0||k>lastFilm)return;
    if(!cache.has(k)){
     let im=new Image();im.src=poseAtlas(k);cache.set(k,im);
    }
    return cache.get(k);
   }
   // Leave the large atlases encoded until the camera approaches them.
-  const warm=[0,1,20];
+  const warm=[0,1,lastFilm];
   function next(){if(warm.length)get(warm.shift()).decode().catch(()=>{}).then(next)}
   next();
   // Prime the HTTP cache in order, without retaining decoded RGBA for the whole film.
   (async()=>{
-   for(let k=2;k<20;k++){
+   for(let k=2;k<lastFilm;k++){
     try{const r=await fetch(poseAtlas(k),{priority:'low'});await r.blob()}catch{}
    }
   })();
   let prior=-1;
   fallback=(x,time,release)=>{
-   let i=Math.round(Math.min(240,Math.max(0,(x-1.8)*240/7.9)))+Math.round(10*release);
-   if(calm)i=x<4?30:x<6?105:x<8?183:x<9.12?215:240+Math.round(10*release);
+   let i=frameIndex(x,release,calm);
    const page=i/12|0;get(page);get(page+1);get(page-1);
    // During the quick crossing, warm the next pair of framesheets early.
-   const flight=x>=7.35&&x<9.8;
+   const flight=x>=7.35;
    if(flight){get(page+2);get(page-2)}
-   for(const k of cache.keys())if(Math.abs(k-page)>(flight?2:1)&&k!==20)cache.delete(k);
+   for(const k of cache.keys())if(Math.abs(k-page)>(flight?2:1)&&k!==lastFilm)cache.delete(k);
    if(!cache.get(page).naturalWidth){
     if(prior>=0)return;
     const ready=[...cache.keys()].filter(k=>Math.abs(page-k)<=1&&cache.get(k).naturalWidth).sort((a,b)=>Math.abs(a-page)-Math.abs(b-page));

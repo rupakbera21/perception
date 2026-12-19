@@ -21,7 +21,7 @@ function cue(type){
  if(type==='seal'&&cueBank.seal)player(cueBank.seal,mix,.84,false);
  if((type==='melt'||type==='release')&&clips.mercury.buffer){
   const fluid=player(clips.mercury.buffer,mix,.48,false,1.63);
-  fluid.playbackRate.value=type==='release'?1.85:1.24;
+  fluid.playbackRate.value=type==='release'?.78:1.24;
  }
  const hz={seal:73.42,melt:146.83,release:220,portal:55,return:293.66,paper:440}[type];
  voice(mix,hz*2.1,a,.82,.067,hz,.035);
@@ -38,7 +38,7 @@ function journeyAudio(x,speed,r){
  const a=audio.currentTime;
  const fade=(l,h)=>ease((x-l)/(h-l));
  // Trigger each pass only once on crossing, including reverse travel.
- for(const [mark,name,side] of [[7.89,'plunge',.62],[10.34,'leaf',1],[11.99,'leaf',-1]]){
+ for(const [mark,name,side] of [[7.89,'plunge',.62],[10.46,'leaf',-1],[12.11,'leaf',1]]){
   if((priorDistance<mark)===(x<mark)||!cueBank[name]||calm||Math.abs(x-priorDistance)>.72)continue;
   const forward=x>priorDistance?1:-1;
   const node=audio.createStereoPanner?.()||audio.createGain();
@@ -52,7 +52,7 @@ function journeyAudio(x,speed,r){
   shot.onended=()=>node.disconnect();
  }
  if(priorDistance<2.51&&x>=2.51&&x<2.95&&!calm){
-  // A glass harmonic answers the two lines of the signature.
+  // A glass harmonic answers the decoding of the signature.
   voice(mix,659.25,a,.72,.023,657,.018,'sine',-.47);
   voice(mix,987.77,a+.097,1.17,.016,986,.035,'sine',-.21);
  }
@@ -64,6 +64,7 @@ function journeyAudio(x,speed,r){
  priorDistance=x;
  const pass=fade(7.71,8.84)*(1-fade(8.93,9.6));
  const out=fade(.85,2.42),surge=fade(4.55,6.52)*(1-fade(9,10.3));
+ const hover=approach(x).hover;
  const moving=clamp(Math.abs(speed)/1.78),duck=1-.7*r;
  if(x>1.02)exposureSound(.056+.24*out*(1-.65*surge)*(1-r));
  const bus=(name,gain,frequency,position)=>{
@@ -73,8 +74,8 @@ function journeyAudio(x,speed,r){
   if(v.pan.pan)v.pan.pan.setTargetAtTime(position,a,.08)
  };
  bus('orbit',out*(.76-.22*surge)*duck,460+out*4600*(1-.8*r),.2*Math.sin(x*2.86));
- bus('flight',(surge*.88+.28*fade(9.5,10.3))*duck*(1-.77*pass),800+notch(x)*6100,-.15*Math.sin(x*2.86));
- bus('air',out*(.044+.49*moving+.14*surge+.32*pass)*duck,440+3800*moving+7100*pass,.64*Math.sin((x-2.86)*2.72)*(1-pass)+pass*.63*Math.sin(fade(7.72,9.25)*Math.PI*2));
+ bus('flight',(surge*.88+.28*fade(9.5,10.3))*duck*(1-.77*pass)*(1-.72*hover),800+notch(x)*6100,-.15*Math.sin(x*2.86));
+ bus('air',out*(.044+.49*moving+.14*surge+.32*pass)*duck*(1-.65*hover),440+3800*moving+7100*pass,.64*Math.sin((x-2.86)*2.72)*(1-pass)+pass*.63*Math.sin(fade(7.72,9.25)*Math.PI*2));
  function notch(p){return .5+.5*Math.cos(p*3)}
  if(voices.air)voices.air.source.playbackRate.setTargetAtTime(.65+.55*moving+surge*.24+pass*.67,a,.08);
 }

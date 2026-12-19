@@ -43,7 +43,7 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
 @keyframes appear{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="voyage.css">
+<link rel="stylesheet" href="voyage.css?v=13">
 </head>
 <body>
 <main>
@@ -53,34 +53,8 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
 <canvas id="space" hidden aria-hidden="true"></canvas>
 <canvas id="actor" class="hero" hidden aria-hidden="true"></canvas>
 <canvas id="pages" hidden aria-hidden="true"></canvas>
-<section id="intro" hidden>
- <h1 aria-label="Rupak Bera">
-  <svg viewBox="0 0 528 176" aria-hidden="true" fill-rule="evenodd">
-   <defs>
-    <linearGradient id="foil" x1="0" x2=".22" y1="0" y2="1">
-     <stop stop-color="#fff"/><stop offset=".45" stop-color="#e6e6e8"/>
-     <stop offset=".78" stop-color="#b2b3bc"/><stop offset="1" stop-color="#fafafa"/>
-    </linearGradient>
-    <path id="sign-r" d="M0 80V0H79L95 15V42L82 54H66L98 80H61L26 47V80ZM26 19V36H69V19Z"/>
-    <path id="sign-u" d="M0 0H26V54L33 61H62L69 54V0H95V62L77 80H18L0 62Z"/>
-    <path id="sign-p" d="M0 80V0H78L94 15V44L78 59H26V80ZM26 19V40H68V19Z"/>
-    <path id="sign-a" d="M0 80L35 0H69L104 80H75L69 65H33L27 80ZM40 47H62L51 19Z"/>
-    <path id="sign-k" d="M0 0H26V32L60 0H96L52 39L98 80H60L26 48V80H0Z"/>
-    <path id="sign-b" d="M0 80V0H78L92 13V29L81 39L95 50V66L80 80ZM26 17V32H66V17ZM26 48V63H69V48Z"/>
-    <path id="sign-e" d="M0 80V0H90L72 19H26V31H79V49H26V61H73L92 80Z"/>
-   </defs>
-   <g fill="url(#foil)">
-    <use href="#sign-r"/><use href="#sign-u" x="107"/><use href="#sign-p" x="215"/>
-    <use href="#sign-a" x="316"/><use href="#sign-k" x="430"/>
-    <use href="#sign-b" x="107" y="96"/><use href="#sign-e" x="215" y="96"/>
-    <use href="#sign-r" x="322" y="96"/><use href="#sign-a" x="424" y="96"/>
-   </g>
-   <path class="cut" fill="#ff213e" d="M0 115H43V135H14L43 157H0ZM58 115H96L77 136L96 157H58Z"/>
-  </svg>
- </h1>
- <small>Creative designer</small>
-</section>
-<button id="jump" hidden>Selected work</button>
+<h1 id="intro" aria-label="Rupak Bera, creative designer" hidden><span aria-hidden="true"></span></h1>
+<button id="jump" hidden aria-label="Selected work"><span>Selected work</span></button>
 <div id="trail" hidden aria-hidden="true"><i></i></div>
 <div id="selector" hidden role="group" aria-label="Choose project"><small>Selected work</small></div>
 <button id="openSheet" hidden><span></span></button>
@@ -104,6 +78,6 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
 </nav>
 <button id="hint" hidden><svg viewBox="0 0 24 24"><path d="M12 2v19m-7-7 7 7 7-7"/></svg><span>Scroll to merge</span></button>
 </main>
-<script src="fluid.js?v=12"></script><script src="flight.js?v=12"></script><script src="water.js?v=12"></script><script src="watcher.js?v=12"></script><script src="sound.js?v=12"></script><script src="chrome.js?v=12"></script><script src="icosahedron.js?v=12"></script><script src="actor.js?v=12"></script><script src="score.js?v=12"></script><script src="voyage.js?v=12"></script><script src="scene.js?v=12"></script>
+<script src="fluid.js?v=13"></script><script src="flight.js?v=13"></script><script src="water.js?v=13"></script><script src="watcher.js?v=13"></script><script src="sound.js?v=13"></script><script src="chrome.js?v=13"></script><script src="icosahedron.js?v=13"></script><script src="actor.js?v=13"></script><script src="score.js?v=13"></script><script src="voyage.js?v=13"></script><script src="scene.js?v=13"></script>
 </body>
 </html>
