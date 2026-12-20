@@ -2,8 +2,8 @@
 // while the abrasion needed to see through it stays under the user's strokes.
 function waterSurface(){
  const film=document.createElement('canvas'),ctx=film.getContext('2d');
- const S=4, size=1024, lut=new Uint32Array(size*64);
- let data,rgba,n,rows,pitch,radius,reach,volume=0;
+ const S=3, size=1024, lut=new Uint32Array(size*64);
+ let texture,thick=false,data,rgba,n,rows,pitch,radius,reach,volume=0;
  let clear,dose,wide,open,vx,vy,ux,uy,gel,nx,ny,ng,relief,dx,dy,light;
  let tx=0,ty=0,last=-Infinity,expires=0,clock=0;
  // Different strip widths model the spectral edges of the studio reflection.
@@ -31,7 +31,7 @@ function waterSurface(){
   radius=Math.max(7,Math.min(74*dpr,Math.max(36*dpr,w*.046))/pitch);
   reach=radius*2.32;
   [clear,dose,wide,open,vx,vy,ux,uy,gel,nx,ny,ng,relief,dx,dy,light]=Array.from({length:16},()=>new Float32Array(n*rows));
-  film.width=n*S;film.height=rows*S;
+  texture=new Uint8ClampedArray(n*rows*4);film.width=n*S;film.height=rows*S;
   data=ctx.createImageData(n*S,rows*S);rgba=new Uint32Array(data.data.buffer);
   expires=volume=0;last=-Infinity;
  }
@@ -55,7 +55,7 @@ function waterSurface(){
       wide[i]=Math.min(6,wide[i]+mass*.332);
       // Neither a single full pass nor an immediate return can open the veil.
       const rub=Math.max(dose[i],wide[i]);
-      if(rub>2.2)open[i]=Math.max(open[i],ease((rub-2.2)/1.32));
+      if(thick&&rub>.42)open[i]=Math.max(open[i],ease((rub-.42)/.84));
       if(calm)continue;
       // Two counter-rotating eddies at the finger pull the edges back around
       // the wake. The centre sticks, the outer skirt rolls in the opposite direction.
@@ -69,15 +69,16 @@ function waterSurface(){
     }
    }
   }
-  last=now;expires=now+9800;
+  last=now;expires=now+(thick?7000:3700);
  }
  function sample(field,k,f,g){
   return (field[k]*(1-f)+field[k+1]*f)*(1-g)+(field[k+n]*(1-f)+field[k+n+1]*f)*g;
  }
- function tick(now,dt){
+ function tick(now,dt,viscous=false){
+  thick=viscous;dt*=thick?.69:1.42;
   if(!expires)return false;
   if(now>expires){
-   for(const a of [clear,dose,wide,open,vx,vy,ux,uy,gel,relief,dx,dy,light,rgba])a.fill(0);
+   for(const a of [clear,dose,wide,open,vx,vy,ux,uy,gel,relief,dx,dy,light,rgba,texture])a.fill(0);
    expires=volume=0;return true;
   }
   clock+=dt;
@@ -85,6 +86,12 @@ function waterSurface(){
   const fade=Math.exp(-dt*.349),close=Math.exp(-dt*.51),follow=1-Math.exp(-dt*6.8);
   let peak=0,area=0;
   for(let j=1;j<rows-1;j++)for(let u=1,i=j*n+1;u<n-1;u++,i++){
+   // Resting cells have no motion to backtrace. Clear the spare buffer
+   // too, so switching buffers never brings an old displacement back.
+   if(dose[i]+wide[i]+gel[i]+clear[i]+open[i]+Math.abs(vx[i])+Math.abs(vy[i])+Math.abs(ux[i])+Math.abs(uy[i])<.0001){
+    nx[i]=ny[i]=ng[i]=0;
+    continue
+   }
    dose[i]*=fade;wide[i]*=fade;open[i]*=close;
    clear[i]+=(open[i]-clear[i])*follow;
    const r=clear[i];area+=r*r;if(r>peak)peak=r;
@@ -112,7 +119,7 @@ function waterSurface(){
    const depth=Math.max(0,roll)+r*6.4;
    relief[i]=depth/(depth+1.04);
   }
-  rgba.fill(0);
+  rgba.fill(0);texture.fill(0);
   const stride=film.width;
   for(let j=1;j<rows-1;j++)for(let u=1,i=j*n+1;u<n-1;u++,i++){
    const a=relief[i],b=relief[i+1],c=relief[i+n],d=relief[i+n+1];
@@ -122,6 +129,8 @@ function waterSurface(){
    dx[i]=(ux[i]*.71+gx*z*.22)*pitch*radius*bend;
    dy[i]=(uy[i]*.71+gy*z*.22)*pitch*radius*bend;
    light[i]=bend*.24;
+   texture[i*4]=128+110*(gx*z+.36*ux[i]);texture[i*4+1]=128+110*(gy*z+.36*uy[i]);
+   texture[i*4+2]=a*255;texture[i*4+3]=255;
    const row=(clamp(.5+(.22*gx-.43*gy)*z)*63|0)*size;
    let k=(u+j*stride)*S;
    for(let yy=0;yy<S;yy++,k+=stride){
@@ -138,5 +147,14 @@ function waterSurface(){
   context.drawImage(film,-2*pitch,-2*pitch,n*pitch,rows*pitch);
  }
  function at(X,Y){return (Math.floor(Y/pitch)+2)*n+Math.floor(X/pitch)+2}
- return {resize,target,tick,at,shimmer,get dx(){return dx},get dy(){return dy},get light(){return light},get clear(){return clear},get volume(){return volume}};
+ function upload(gl){
+  if(upload.buffer!==texture||upload.gl!==gl){
+   upload.buffer=texture;upload.gl=gl;upload.bytes=new Uint8Array(texture.buffer);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,n,rows,0,gl.RGBA,gl.UNSIGNED_BYTE,upload.bytes);
+  }else if(expires||upload.active){
+   gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,n,rows,gl.RGBA,gl.UNSIGNED_BYTE,upload.bytes);
+  }
+  upload.active=!!expires;
+ }
+ return {upload,resize,target,tick,at,shimmer,get dx(){return dx},get dy(){return dy},get light(){return light},get clear(){return clear},get volume(){return volume}};
 }

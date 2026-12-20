@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#000000">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#000;color:#f6f5f3;font:16px/1.15 "SFMono-Regular",Consolas,"Liberation Mono",monospace;overflow:hidden;touch-action:none}
+body{margin:0;background:#000;color:#f6f5f3;font:16px/1.15 Space,sans-serif;overflow:hidden;touch-action:none}
 main,canvas{position:fixed;inset:0;width:100%;height:100%}
 #flight,#fluid{pointer-events:none}
 #fluid{filter:drop-shadow(0 16px 22px rgb(0 0 0 / 80%));inset:47.5% auto auto 50%;transform:translate(-50%,-50%)}
@@ -43,15 +43,17 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
 @keyframes appear{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="voyage.css?v=15">
+<link rel="stylesheet" href="voyage.css?v=17">
 </head>
 <body>
 <main>
+<canvas id="sky" aria-hidden="true"></canvas><canvas id="stars" aria-hidden="true"></canvas>
+<canvas id="axis" hidden aria-hidden="true"></canvas><canvas id="wake" aria-hidden="true"></canvas>
 <canvas id="field" aria-hidden="true"></canvas>
 <canvas id="fluid" hidden role="img" aria-label="Mercury forming the RB monogram"></canvas>
 <canvas id="flight" hidden aria-hidden="true"></canvas>
 <canvas id="space" hidden aria-hidden="true"></canvas>
-<canvas id="actor" class="hero" hidden aria-hidden="true"></canvas>
+<div id="traveller" aria-hidden="true"><canvas id="actor" class="hero" hidden></canvas></div>
 <h1 id="intro" aria-label="Rupak Bera, creative designer" hidden><span aria-hidden="true"></span></h1>
 <button id="jump" hidden aria-label="Selected work"><span>Selected work</span></button>
 <div id="trail" hidden aria-hidden="true"><i></i></div>
@@ -59,19 +61,28 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
  <div id="wall"></div>
  <h2>Rupak Bera</h2>
  <div id="sight" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
- <div id="indexNote">Project index <span>Drag to rotate</span></div>
+ <div id="indexNote">Selected work <span>Scroll to descend</span></div>
 </section>
-<div id="verse" hidden></div>
-<div id="contact" hidden><p>What are you working on?</p><a href="https://github.com/rupakbera21" target="_blank" rel="noopener">Let’s talk <span>↗</span></a></div>
+<div id="portal" hidden><button id="mode">Enter simple view</button><button id="exit">Exit ↗</button></div>
+<section id="contact" hidden>
+ <button id="faceSurface" aria-hidden="true" tabindex="-1" type="button"></button>
+ <button id="toggleFace" aria-pressed="false">Ask Rupak</button>
+ <a href="https://github.com/rupakbera21" target="_blank" rel="noopener">Let’s talk ↗</a>
+ <form id="ask" hidden>
+  <output id="reply" aria-live="polite">Ask about my projects, design or background.</output>
+  <div><input aria-label="Question for Rupak" id="question" placeholder="Ask a question" autocomplete="off" maxlength="180" required><button aria-label="Send question">↗</button></div>
+ </form>
+</section>
 <dialog id="menu" aria-label="Work index"><button id="dismiss">Close ×</button><h2>The archive</h2><div id="selector"></div>
  <button id="ending">Contact ↗</button>
  <details id="credits"><summary>Music credits</summary>
  <p>Song: Kim - digital death<br>Music provided by NoCopyrightSounds<br>Free Download/Stream: <a href="https://ncs.io/digitaldeath">https://ncs.io/digitaldeath</a></p>
  <p>Song: Cartoon, JOZELS &amp; KAZHI - Like A Melody<br>Music provided by NoCopyrightSounds<br>Free Download/Stream: <a href="https://ncs.io/likeamelody">https://ncs.io/likeamelody</a></p>
  <p>Song: LANCELOT, ACIGODE, SXYGX - Loop<br>Music provided by NoCopyrightSounds<br>Free Download/Stream: <a href="https://ncs.io/loop">https://ncs.io/loop</a><br>Watch: <a href="https://ncs.lnk.to/loopAT/youtube">YouTube</a></p>
+ <p>Space ambience · Spaceship hum (deep) · <a href="https://tunetank.com/">TuneTank</a></p>
  </details></dialog>
 <dialog id="detail" aria-labelledby="projectTitle">
- <header><button id="closeSheet" aria-label="Back to archive">← Back</button><span>Rupak Bera</span><button id="hush">Sound off</button></header>
+ <header><button id="closeSheet" aria-label="Back to archive">← Back</button><span class="byline">Rupak Bera</span><button id="hush">Sound off</button></header>
  <article>
   <section><small id="medium"></small><p id="brief"></p>
   <a id="demo" target="_blank" rel="noopener">Visit site ↗</a><a id="source" target="_blank" rel="noopener">GitHub ↗</a></section>
@@ -81,20 +92,26 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
   <small id="caseKind"></small><button id="nextSheet">Next project</button></figcaption></figure>
  </article>
 </dialog>
-<blockquote id="quote" hidden aria-label="The first glance tells you what’s there. The second tells you what’s watching."><em style="font-style:normal" id="typed"></em><i></i><span id="remaining"></span></blockquote>
-<div id="words" hidden aria-hidden="true"><b id="titleText" style="font-weight:inherit"></b><i></i><span id="titleTail"></span></div>
-<nav id="enter" aria-label="Enter Perception by Rupak Bera">
+<blockquote id="quote" hidden aria-label="Perception changes with distance."><em style="font-style:normal" id="typed"></em></blockquote>
+<nav id="enter" class="waiting" aria-label="Enter Perception by Rupak Bera">
+<div id="opening" aria-hidden="true">Perception</div>
 <div id="progress" aria-hidden="true"><i id="line"></i></div>
 <div id="count" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="value">0</span><small>%</small></div>
-<button id="audio" hidden><svg viewBox="0 0 24 24"><path d="M2 10v4M6 6v12M10 2v20M14 8v8M18 5v14M22 10v4"/></svg>Enter with sound</button>
-<button id="silent" hidden><svg viewBox="0 0 24 24"><path d="M2 9h4l5-5v16l-5-5H2ZM16 9l6 6m0-6-6 6"/></svg>Enter muted</button>
+<button id="audio"><svg viewBox="0 0 24 24"><path d="M2 10v4M6 6v12M10 2v20M14 8v8M18 5v14M22 10v4"/></svg>Enter with sound</button>
+<button id="silent"><svg viewBox="0 0 24 24"><path d="M2 9h4l5-5v16l-5-5H2ZM16 9l6 6m0-6-6 6"/></svg>Enter without sound</button>
 </nav>
 <nav id="controls" aria-label="Scene controls" hidden>
 <button id="back"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></svg>Replay</button>
 <button id="sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 10v4M6 6v12M10 2v20M14 8v8M18 5v14M22 10v4"/></svg><span>Sound off</span></button>
 </nav>
 <button id="hint" hidden><svg viewBox="0 0 24 24"><path d="M12 2v19m-7-7 7 7 7-7"/></svg><span>Scroll to merge</span></button>
+<button type="button" id="expand" hidden aria-label="Enter fullscreen" title="Enter fullscreen">
+ <svg viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/>
+  <path d="M9 3V9H3M21 9H15V3M15 21V15H21M3 15H9V21"/>
+ </svg>
+</button>
 </main>
-<script src="fluid.js?v=15"></script><script src="flight.js?v=15"></script><script src="water.js?v=15"></script><script src="watcher.js?v=15"></script><script src="sound.js?v=15"></script><script src="chrome.js?v=15"></script><script src="icosahedron.js?v=15"></script><script src="actor.js?v=15"></script><script src="score.js?v=15"></script><script src="archive.js?v=15"></script><script src="voyage.js?v=15"></script><script src="scene.js?v=15"></script>
+<script src="fluid.js?v=17"></script><script src="flight.js?v=17"></script><script src="water.js?v=17"></script><script src="watcher.js?v=17"></script><script src="sound.js?v=17"></script><script src="chrome.js?v=17"></script><script src="icosahedron.js?v=17"></script><script src="actor.js?v=17"></script><script src="score.js?v=17"></script><script src="archive.js?v=17"></script><script src="lettering.js?v=17"></script><script src="cosmos.js?v=17"></script><script src="voyage.js?v=17"></script><script src="scene.js?v=17"></script>
 </body>
 </html>

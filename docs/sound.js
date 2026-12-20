@@ -1,27 +1,15 @@
-// The Reaper and surface have separate envelopes from the music.
 let audio,mix,enabled=false,timer,clickBuffer;
 // Quietly preload the encoded layers. Only decode after opting into sound.
 const clips={};
-for(const name of ['undertow','mercury','gel']){
+for(const name of ['space','mercury','gel']){
  const bytes=fetch('audio/'+name+'.mp3?v=15').then(r=>{
   if(!r.ok)throw Error('Missing audio: '+name);
   return r.arrayBuffer();
  }).catch(()=>null);
  clips[name]={bytes};
 }
-let reaper,wetGain,wetPan,wetFilter,wetPlayer,metalPlayer,metalStart=null;
+let hum,wetGain,wetPan,wetFilter,wetPlayer,metalPlayer,metalStart=null;
 let prevX,prevY,prevTime=-Infinity,travel=0,pressure=0,lastWet=0;
-let reaperLevel=0;
-// Undertow belongs to the figure. It follows the hand, builds as the
-// surface opens and recedes independently of the submerged heartbeat.
-function reaperSound(motion,depth){
- if(!reaper)return;
- const level=motion>0?Math.min(1.14,Math.pow(motion,.39)*(.84+.45*depth)):0;
- if(level===reaperLevel)return;
- const at=audio.currentTime;
- reaper.gain.setTargetAtTime(level,at,level>reaperLevel?.105:.37);
- reaperLevel=level;
-}
 function player(buffer,bus,gain,loop,offset=0){
  const channel=audio.createGain(),source=audio.createBufferSource();
  channel.gain.value=gain;source.buffer=buffer;source.loop=loop;
@@ -44,7 +32,7 @@ function resetPour(){
  if(metalPlayer){metalPlayer.stop();metalPlayer=null}
 }
 function startLayers(){
- reaper=audio.createGain();reaper.gain.value=0;reaper.connect(mix);
+ hum=audio.createGain();hum.gain.value=.28;hum.connect(mix);
  wetGain=audio.createGain();wetGain.gain.value=0;
  wetFilter=audio.createBiquadFilter();wetFilter.type='lowpass';wetFilter.frequency.value=800;
  wetPan=audio.createStereoPanner?audio.createStereoPanner():audio.createGain();
@@ -53,7 +41,19 @@ function startLayers(){
   clip.bytes.then(async bytes=>{
    if(!bytes)return;
    clip.buffer=await audio.decodeAudioData(bytes);
-   if(name==='undertow')player(clip.buffer,reaper,1,true);
+   if(name==='space'){
+    // Splice the first second into the tail to keep the engine seamless.
+    const b=clip.buffer,n=b.sampleRate;
+    for(let k=0;k<b.numberOfChannels;k++){
+     const a=b.getChannelData(k);
+     for(let j=0;j<n;j++){
+      const phase=j/n*Math.PI*.5;
+      a[a.length-n+j]=a[a.length-n+j]*Math.cos(phase)+a[j]*Math.sin(phase)
+     }
+    }
+    const source=player(b,hum,1,true,n/b.sampleRate);
+    source.loopStart=1;source.loopEnd=b.duration;
+   }
    if(name==='gel')wetPlayer=player(clip.buffer,wetFilter,1,true);
    if(name==='mercury')joinPour();
   }).catch(()=>console.warn('Audio layer unavailable: '+name));
@@ -72,7 +72,7 @@ function dragSound(x,y,now){
  prevTime=now;prevX=x;prevY=y;
 }
 function quietDrag(){
- travel=pressure=lastWet=0;prevTime=-Infinity;reaperSound(0,0);
+ travel=pressure=lastWet=0;prevTime=-Infinity;
  if(wetGain)wetGain.gain.setTargetAtTime(0,audio.currentTime,.038);
 }
 function jellySound(dt){
@@ -80,10 +80,10 @@ function jellySound(dt){
  const speed=1-Math.exp(-travel/(dt*490));
  travel=0;
  pressure+=(speed-pressure)*(1-Math.exp(-dt/(speed>pressure?.035:.083)));
- reaperSound(pressure<.004?0:pressure,water.volume);
+
  if(!wetPlayer||(pressure<.004&&!lastWet))return;
  const at=audio.currentTime;
- const amount=pressure<.004?0:Math.pow(pressure,.58)*(.53+.11*water.volume);
+ const amount=pressure<.004?0:Math.pow(pressure,.58)*(.33+.17*water.volume);
  // Smooth the touch but leave a short wet release after the pointer stops.
  wetGain.gain.setTargetAtTime(amount,at,amount>lastWet?.016:.048);
  wetPlayer.playbackRate.setTargetAtTime(.59+.42*pressure-.09*water.volume,at,.063);
@@ -142,7 +142,7 @@ function sound(on){
    else scoreBus.gain.setValueAtTime(0,audio.currentTime);
   }
   else{
-   quietDrag();for(const v of Object.values(voices))v.g.gain.setTargetAtTime(0,audio.currentTime,.04);scoreBus.gain.setTargetAtTime(0,audio.currentTime,.025);lastGain=-1;
+   conversation.stop();quietDrag();for(const v of Object.values(voices))v.g.gain.setTargetAtTime(0,audio.currentTime,.04);scoreBus.gain.setTargetAtTime(0,audio.currentTime,.025);lastGain=-1;
    if(metalPlayer){metalPlayer.stop(audio.currentTime+.24);metalPlayer=null}
   }
  }

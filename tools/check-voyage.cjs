@@ -55,7 +55,16 @@ for(let i=0;i<=1700;i++){
 }
 assert.equal(ctx.approach(9.28).hover,0);
 assert.equal(ctx.approach(10.15).hover,1);
-assert.equal(ctx.frameIndex(12.7,0,false),383);
+assert.equal(ctx.frameIndex(10,0,false),264);
+for(const x of [11.88,13.31,14.72,16.5,17]){
+ const pose=t=>ctx.choreography(data,x,t);
+ for(const j of [3,6,10,29,47,51]){
+  const joint=t=>pose(t).bones.slice(j*16,j*16+16);
+  assert.notDeepEqual(joint(1),joint(2));
+ }
+ assert(ctx.frameIndex(x,0,false)>ctx.frameIndex(x-.1,0,false));
+ assert.deepEqual(ctx.choreography(data,x,1,0,true),ctx.choreography(data,x,2,0,true));
+}
 for(const j of [3,10,12,29,31,47,48,51,52]){
  const motion=t=>ctx.choreography(data,8.88,t).bones.slice(j*16,j*16+16);
  assert.notDeepEqual(motion(0),motion(.6));
@@ -66,7 +75,7 @@ for(const work of works){
  assert(work.name && work.question && work.kind && work.brief);
  assert(fs.statSync(root+'art/'+work.art+'.webp').size>0);
 }
-for(const f of ['seal','air','mercury','gel','undertow','plunge','scatter'])assert(fs.statSync(root+'audio/'+f+'.mp3').size>0);
+for(const f of ['seal','air','mercury','gel','space','plunge','scatter'])assert(fs.statSync(root+'audio/'+f+'.mp3').size>0);
 console.log('Passed 4K texture, fonts, 14 coils, four meshes, visor rig, 1,701 poses, flight joints, 32 atlases and '+works.length+' projects.');
 
 // Simulate the Web Audio clock across the loop. Check ordering and falloff
@@ -117,8 +126,19 @@ assert.equal(ctx.choreography(data,17,0).t,1);
 const anchors=[...js.matchAll(/\$\('([a-zA-Z]+)'\)/g),...archive.matchAll(/\$\('([a-zA-Z]+)'\)/g)];
 for(const [,id] of anchors)assert(pages.includes('id="'+id+'"'),id);
 const {route,end,accents}=vm.runInNewContext(read('chrome.js')+'\n'+read('actor.js')+'\n'+read('score.js')+'\n'+
- js.split('function journey(){')[1].split('const bg=')[0]+'({route,end,accents})',{});
+ js.split('function journey(){')[1].split('const bg=')[0]+'({route,end,accents})',{works});
 assert.equal(route.at(-1),end);
 assert(route.every((value,i)=>!i||route[i-1]<value));
 assert(accents.every(([x],i)=>x>0&&x<end&&(!i||accents[i-1][0]<x)));
 console.log('Reversible route, sound cue order, character frames and markup passed.');
+
+const column=fs.readFileSync(root+'rig/spine.bin'),count=column.readUInt32LE(0);
+const faces=column.subarray(4+count*12);
+assert(count>0&&count<65536&&faces.length>0&&faces.length%6===0);
+for(let i=0;i<faces.length;i+=2)assert(faces.readUInt16LE(i)<count);
+for(const name of ['glass','core','speaking','horizon','column','palms']){
+ assert.equal(fs.readFileSync(root+'rig/'+name+'.webp').toString('ascii',8,12),'WEBP');
+}
+assert(pages.includes('tunetank.com')&&fs.statSync(root+'audio/space.mp3').size>0);
+for(let i=0;i<works.length;i++)assert(route.includes(10.61+2.55*i/Math.max(1,works.length-1)));
+console.log('Spine indices, software renders, ambience credit and individual archive stops passed.');

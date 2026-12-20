@@ -23,13 +23,16 @@ function icosahedron(){
  let lastSize=0,aimX=.2,aimY=.05,x=.2,y=.05;
  function steer(u,v){aimX=u-.5;aimY=v-.5}
  function reset(){aimX=x=.2;aimY=y=.05}
- function paint(context,w,h,density,time,dt,still){
+ function paint(context,w,h,density,time,dt,still,q=0){
   const lag=1-Math.exp(-dt*2.95);
   x+=(aimX-x)*lag;y+=(aimY-y)*lag;
-  const rot=still?.6:time*.24;
+  const rot=still?.6:time*.24+q*q*6.8;
   const ax=rot*1.6+1.1*(still?.05:y),ay=rot+1.4*(still?.2:x);
   const cx=Math.cos(ax),sx=Math.sin(ax),cy=Math.cos(ay),sy=Math.sin(ay);
-  const span=Math.min(h*.68,w*.82);
+  const arc=ease(q/.33),sweep=ease((q-.33)/.67);
+  const base=Math.min(h*.68,w*.82),span=base*(1+12*sweep*sweep);
+  const X0=w*(.5+.28*arc-.28*sweep)-(w*.6+base*6.2)*sweep**3;
+  const Y0=h*(.455-.24*arc+.26*sweep)+(h*.5+base*4.7)*sweep**3;
   const focal=span/(2*Math.tan(Math.PI/9));
   const size=Math.max(3,Math.round(Math.min(5.5*density,Math.max(3*density,span/129))));
   if(lastSize!==size){
@@ -41,9 +44,9 @@ function icosahedron(){
    const X=unit*(cy*a+sy*c),Z=unit*(cy*c-sy*a);
    const Y=unit*b*cx-Z*sx,z=Z*cx+unit*b*sx;
    const q=focal/(camera-z);
-   return {X,Y,z,u:w*.5+X*q,v:h*.455-Y*q};
+   return {X,Y,z,u:X0+X*q,v:Y0-Y*q};
   });
-  context.fillStyle='#000';context.fillRect(0,0,w,h);
+  context.clearRect(0,0,w,h);
   const pattern=context.createPattern(dotTile,'repeat');
   context.fillStyle=pattern;
   for(const [i,j,k] of faces){
@@ -58,7 +61,7 @@ function icosahedron(){
    const glint=Math.pow(Math.max(0,.261*nx+.261*ny+.929*nz),28);
    context.globalAlpha=Math.min(1,.105+.68*key+.44*rim+.32*glint);
    context.beginPath();context.moveTo(a.u,a.v);context.lineTo(b.u,b.v);
-   context.lineTo(c.u,c.v);context.closePath();context.fill();
+   context.lineTo(c.u,c.v);context.closePath();context.fill();context.strokeStyle="#a9c5fa";context.lineWidth=density*.64;context.stroke();
   }
   context.globalAlpha=1;
  }

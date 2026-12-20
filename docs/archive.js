@@ -7,6 +7,25 @@
 // The flight and the interactive index use the very same DOM elements.
 function archiveView(go,enter){
  const room=$('archive'),wall=$('wall'),menu=$('menu'),dialog=$('detail'),sight=$('sight');
+ const mode=$('mode'),portal=$('portal'),note=$('indexNote');
+ let simple=false,lastSlot=-1;
+ function setMode(value){
+  const start=panes.map(v=>v.glass.getBoundingClientRect());
+  if(value)go(voyage.position);
+  simple=value;room.classList.toggle('simple',simple);
+  mode.textContent=simple?'← Back to spine':'Enter simple view';
+  note.querySelector('span').textContent=simple?'Choose a project':'Scroll to descend';
+  highlight(-1);
+  if(!calm&&!room.hidden){
+   requestAnimationFrame(()=>requestAnimationFrame(()=>panes.forEach(({glass},i)=>{
+    const from=start[i],to=glass.getBoundingClientRect();
+    const dx=from.x+from.width/2-to.x-to.width/2,dy=from.y+from.height/2-to.y-to.height/2;
+    glass.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],{duration:650,easing:'cubic-bezier(.19,.79,.21,1)'})
+   })))
+  }
+ }
+ mode.onclick=()=>{cue('fold');setMode(!simple)};
+ $('exit').onclick=()=>{setMode(false);go(14.38,true)};
  const n=works.length,wrap=i=>((i%n)+n)%n,pad=i=>String(i).padStart(2,'0');
  let target=0,position=0,drag=null,block=0,canOpen=false,hover=-1;
  const src=w=>'art/'+w.art+'.webp';
@@ -21,17 +40,19 @@ function archiveView(go,enter){
   if(i>=0)cue('focus',.65*(panes[i].glass.getBoundingClientRect().x/innerWidth*2-1));
  }
  function select(i,instant=false){
+  if(!instant&&!simple)go(10.61+2.55*wrap(i)/Math.max(1,n-1));
   if(i!==target)cue('focus',Math.sign(i-target)*.54);
   highlight(-1);target=i;if(instant||calm)position=i
  }
  function open(i){
   if(!canOpen||performance.now()<block)return;
+  if(!simple&&Math.abs(i-position)>.4){select(i);return}
   target+=i-wrap(target);
   highlight(-1);enter();canOpen=false;
  }
  const panes=works.map((w,i)=>{
   const item=create('button',$('selector'),w.name);
-  item.onclick=()=>{menu.close();select(i,true);go(archiveStop,true);highlight(i)};
+  item.onclick=()=>{menu.close();select(i,true);go(10.61+2.55*i/Math.max(1,n-1),true);highlight(i)};
   const glass=create('button',wall);
   glass.className='work '+w.art;
   glass.setAttribute('aria-label',w.name);
@@ -54,7 +75,7 @@ function archiveView(go,enter){
  $('ending').onclick=()=>{menu.close();go(endStop,true)};
  $('nextSheet').hidden=n<2;
  room.onpointerdown=e=>{
-  if(!canOpen||e.button!==0)return;
+  if(simple||!canOpen||e.button!==0)return;
   drag={x:e.clientX,y:e.clientY,start:position,id:e.pointerId};
  };
  room.onpointermove=e=>{
@@ -84,6 +105,7 @@ function archiveView(go,enter){
   }
  },{passive:true});
  function browse(e){
+  if(simple&&e.key==='Escape'){e.preventDefault();setMode(false);return true}
   if(!canOpen||!['ArrowRight','ArrowLeft'].includes(e.key))return false;
   e.preventDefault();
   if(n>1)select(target+(e.key==='ArrowRight'?1:-1));
@@ -156,61 +178,56 @@ function archiveView(go,enter){
  }
  $('nextSheet').onclick=()=>{select(target+1,true);show()};
  function restoreFocus(){
+  if(!simple)go(10.61+2.55*wrap(target)/Math.max(1,n-1),true);
   panes[wrap(target)].glass.focus({preventScroll:true})
  }
  function reset(){
-  room.hidden=true;target=position=0;drag=null;canOpen=false;highlight(-1);
+  room.hidden=portal.hidden=true;setMode(false);target=position=0;drag=null;canOpen=false;highlight(-1);
  }
- function layout(x,t,dt,pull,exit,zoom){
-  room.hidden=pull<=0||exit>=1;
-  if(room.hidden){canOpen=false;return}
-  const mobile=W<=H,pi=Math.PI,step=(a,b,v)=>ease((v-a)/(b-a)),mix=(a,b,v)=>a+(b-a)*v;
-  const spread=step(10.68,11.65,x),close=ease(zoom);
-  if(zoom===1)position=target;
-  else if(!drag?.moved&&zoom===0)position+=(target-position)*(calm?1:1-Math.exp(-dt*7));
-  if(Math.abs(target-position)<.0005)position=target;
-  canOpen=spread>.96&&exit<.12&&zoom===0;
-  if(room.inert===canOpen)room.inert=!canOpen;
-  const take=step(11.47,11.81,x)*step(.63,.03,exit)*step(.76,.06,close);
-  if(!canOpen&&exit>.2&&!menu.open)highlight(-1);
-  room.style.setProperty('--index',take);
-  sight.style.transform='translate(-50%,-50%) scale('+(.3+.7*take)+') rotate('+(90*(1-take)+position*120)+'deg)';
-  const spin=step(9.15,10.91,x)*pi*3.92;
-  const M=Math.min(9,n);
-  panes.forEach(({glass,item},i)=>{
-   let delta=i-position;delta-=Math.round(delta/n)*n;
-   const central=wrap(target)===i;
-   if(item.getAttribute('aria-current')!==String(central))item.setAttribute('aria-current',central);
-   glass.hidden=Math.abs(delta)>M/2;
-   if(glass.hidden)return;
-   const a=2*pi*delta/M+spin+.73;
-   const back=(1-Math.cos(a))*.5;
-   const fx=.5+pull*((mobile?.04:.125)+(mobile?.31:.241)*Math.sin(a)),fy=.4+pull*(.12*Math.cos(a)+.055*Math.sin(a));
-   // Angles stay continuous at the wrap. Each tile springs from the same
-   // moving point before coming to rest on an elliptical orbit.
-   const phase=2*pi*delta/M-2.57;
-   const k=step(11.36,11.81,x)*step(.78,0,exit)*(1-close);
-   const r=k*(1+.23*Math.sin(k*pi));
-   const par=(calm?0:.013)*(1+Math.sin(phase+1)*.32);
-   const x1=.5+r*((mobile?.294:.313)*Math.cos(phase)+mx*par);
-   const y1=.45+r*((mobile?.213:.204)*Math.sin(phase)+my*par+.007*Math.sin(t*.83+i));
-   const gather=step(10.61,11.03,x);
-   const tx=mix(fx,x1,gather),ty=mix(fy,y1,gather);
-   const wide=Math.min(W*(mobile?.52:.335),H*.51)*(1-.57*back);
-   const small=Math.min(W*(mobile?.36:.204),H*.261)*Math.min(1,Math.sqrt(4/M));
-   const width=(wide*(1-gather)+small*k)*pull;
-   const angle=(-58*Math.sin(a)+8*mx)*(1-spread);
 
-   glass.classList.toggle('low',ty>.57);
-   glass.style.setProperty("--thumb",width*.626/dpr+"px");
-   glass.style.width=width/dpr+'px';
-   glass.style.transform='translate3d('+tx*W/dpr+'px,'+ty*H/dpr+'px,0) translate(-50%,-50%) perspective(860px) rotateY('+angle+'deg) rotateZ('+(-9*Math.sin(a)*(1-spread))+'deg)';
-   glass.style.setProperty('--depth',back*(1-spread));
-   glass.style.opacity=step(0,.12,pull)*step(0,.06,width/small)*(1-step(.73,1,exit))*step(1,.69,close)*(n>M?step(M/2,M/2-.52,Math.abs(delta)):1);
-   glass.style.zIndex=hover===i?30:Math.round(18-15*back);
-   glass.tabIndex=canOpen?0:-1;
+ function layout(x,t,dt,pull,exit,zoom){
+  const visible=x>9.9&&x<13.97;
+  room.hidden=!visible;
+  portal.hidden=x<10.3||x>13.49||zoom>0;
+  if(!visible){if(simple)setMode(false);canOpen=false;lastSlot=-1;return}
+  const arrival=ease((x-9.9)/.63)*ease((13.97-x)/.64);
+  canOpen=(simple||arrival>.77)&&!zoom;
+  const slot=(x-10.61)*Math.max(1,n-1)/2.55;
+  if(!drag?.moved&&!simple)position=slot;
+  const index=Math.max(0,Math.min(n-1,Math.round(position)));
+  if(!zoom&&!simple&&!drag?.moved&&index!==lastSlot){
+   if(lastSlot!==-1)cue('focus');
+   lastSlot=target=index;
+  }
+  const mobile=innerWidth<innerHeight;
+  room.style.setProperty('--index',simple?1:0);
+  room.style.opacity=1-ease((zoom-.72)/.28);
+  room.style.transform='scale('+(1+.17*ease(zoom))+')';
+  const label=simple?'Selected work ':pad(index+1)+' / '+pad(n)+' ';
+  if(note.firstChild.textContent!==label)note.firstChild.textContent=label;
+  panes.forEach(({glass,item},i)=>{
+   const offset=i-position,theta=offset*1.91;
+   const arc=2*Math.PI*i/n-2.61;
+   const depth=Math.cos(theta),near=Math.abs(offset);
+   const locked=i===hover;
+   const appear=arrival*(1-ease((near-1.24)/.85));
+   const d=1/(1+.41*(1-depth));
+   const drift=calm?0:.009*Math.sin(t*1.03+i);
+   let X=.5+Math.sin(theta)*(mobile?.614:.514)*d+mx*.009;
+   let Y=.474+offset*(mobile?.222:.247)+drift;
+   let size=d*(.32+.68*arrival),yaw=-Math.sin(theta)*43;
+   if(simple){
+    X=.5+Math.cos(arc)*(mobile?.32:.34)+mx*.024;
+    Y=.49+Math.sin(arc)*(mobile?.225:.262)+drift+my*.023;
+    size=locked?1.18:1;yaw=mx*6;
+   }
+   glass.style.opacity=simple?1:appear;
+   glass.style.zIndex=simple?(locked?15:2):Math.round(8+5*depth);
+   glass.style.transform='translate3d('+X*innerWidth+'px,'+Y*innerHeight+'px,0) translate(-50%,-50%) perspective(1050px) rotateY('+yaw+'deg) rotateX('+(-my*4)+'deg) scale('+size+')';
+   glass.inert=!canOpen||(!simple&&near>1.32);
+   glass.style.setProperty('--light',simple||locked?.78:.47-.22*(1-depth));
+   item.setAttribute('aria-current',String(index===i))
   });
-  return {look:Math.sin(spin)}
  }
- return {reset,show,layout,browse,restoreFocus};
+ return {browse,reset,layout,show,restoreFocus,get simple(){return simple}}
 }

@@ -1,14 +1,16 @@
 # PERCEPTION
 
-An interactive portfolio by Rupak Bera. The opening scene combines a liquid-metal RB monogram, moving ASCII and a soundtrack that responds to touch.
+[Explore Rupak Bera’s portfolio](https://rupakbera21.github.io/perception/)
 
-[Open the portfolio](https://rupakbera21.github.io/perception/)
+Choose whether to use sound before the countdown. As the icosahedron passes the camera, the opening line gives way to the mercury RB. Scroll down to bring the letters together and pull back up to separate them.
 
-## Explore the scene
+## Navigation
 
-The black loader displays a rotating, dot-shaded icosahedron. Choose **Enter with sound** or **Enter muted** when the counter reaches 100%. The quote and title type out before the mercury arrives. With sound enabled, moving the pointer brings in the darker soundtrack. Rub a small area above the monogram to reveal the hidden layer. Stop moving and the surface closes again.
-
-Scroll or swipe vertically to merge the letters and reverse the gesture to restore them. You can also use the up and down arrow keys. Press **M** to toggle sound or **Esc** to replay the introduction.
+- Scroll, swipe vertically, use the arrow keys or press the chapter button to travel. The upper-left button toggles fullscreen or hides the controls if fullscreen is unavailable. **M** toggles audio.
+- Follow the crimson thread through the black hole. In first person, descend the spine or drag horizontally to rotate between projects. Click a project to open its case study.
+- **Enter simple view** is available inside the portal. **Back to spine** restores the spiral. **Exit** rejoins the flight in space.
+- **///** opens project shortcuts, contact and music credits. **Home** and **End** jump to the monogram and the contact scene.
+- In the final scene click the monogram or **Ask Rupak**. Rub the glass to expose the underlying circuitry. The portrait answers from a local set of portfolio facts and reads replies with browser speech synthesis when available and enabled. **Let’s talk** opens GitHub.
 
 ## Run locally
 
@@ -26,30 +28,19 @@ The `docs/` directory contains the complete static site and can be served direct
 
 | Files in docs/ | Purpose |
 | --- | --- |
-| index.html, scene.js | Layout, loading sequence, ASCII rendering and input |
+| index.html, scene.js, voyage.css | Controls, input, Space Grotesk typography and the opening sequence |
 | icosahedron.js | Canvas adaptation of the [Framer AsciiHero](https://framer.com/m/AsciiHero-pvQb7d.js@KNfGpIgfyzZLwQmuoUMn) icosahedron with dot shading |
-| chrome.js, fluid.js | WebGL 2 mercury shader and Canvas fallback |
-| flight.js, stream.js | Mercury flyby and its rendering worker |
-| water.js, watcher.js | Surface deformation and the hidden figure |
-| sound.js, audio/ | Web Audio mixing, interactive cues, music and synthesized effects |
-
-## The Second Glance
-
-Scroll beyond the monogram or use the chapter control at the bottom. A close view of the black visor opens into a portrait and a full orbit. The mercury catches the boots, climbs the character and contracts before launch. The crimson path through the ASCII field leads to screens orbiting a column of particles.
-
-In the archive, hover or focus a thumbnail to read its question. Drag horizontally, swipe or use the left and right arrows to rotate the index. Click, tap or press Enter to open a project. Scroll through the case study, enlarge the screenshot, try the example or follow the project links. **Back** and Escape return to the archive. The **///** menu jumps directly to a selection or the contact scene.
-
-Vertical scrolling continues the story. The watcher responds to the opening gesture, stored only for this visit, and dissolves back into the liquid RB. **Let’s talk** opens Rupak’s GitHub profile. Home returns to the monogram and End goes to contact.
+| chrome.js, fluid.js, flight.js, stream.js | Mercury shaders, flyby and worker |
+| water.js, watcher.js, cosmos.js | Fluid displacement, stars, black hole, glass portrait and spine |
+| voyage.js, actor.js | Camera and character choreography, joint animation and visor |
+| archive.js, lettering.js | Project data, the two viewing modes and local Q&A |
+| score.js, sound.js | Gapless music scheduling, low-pass modulation, echoes, pressure pulses and pointer sound |
 
 ## Add a project
 
-Add a WebP cover in `docs/art/` and one entry to `works` in `docs/archive.js`. Include `name`, `question`, `art` (the filename without extension), `alt`, `kind`, `brief` and `contribution`. Optionally supply a `repo` under rupakbera21, a full `live` URL and a `media` array. Each additional screen uses `{file, alt}` with a relative path. Add `video: true` for a clip. The index and orbit use the same list. Extra projects require no new camera stops or models.
+Add a WebP cover in `docs/art/` and one entry to `works` in `docs/archive.js`. Include `name`, `question`, `art` (the filename without extension), `alt`, `kind`, `brief` and `decision`. Optionally supply a `repo` under rupakbera21, a full `live` URL and a `media` array. Each additional screen uses `{file, alt}` with a relative path. Add `video: true` for a clip. Both views share the same list and generate their stops from it.
 
-- `voyage.js` controls the reversible timeline, flight path, tunnel and return to the opening surface.
-- `actor.js` drives the 55-joint WebGL 2 rig. The visor follows the head. Two groups of seven coils wrap the legs before the full-body transformation.
-- `rig/` contains the prepared models and textures. `film/` provides 384 fallback poses in twelve-frame atlases. This path uses baked poses in place of live joint tracking.
-- `fonts/` includes the OFL licenses for DM Mono and Space Grotesk.
-- `score.js` schedules the three songs, gesture sounds, directional air and transitions on the audio clock. `sound.js` controls opt-in, typing, the mercury pour and the hidden layer.
+The `rig/` directory holds the packed 55-joint character, visor, alloy body, tendrils, spine mesh and textures. Browsers without WebGL 2 use pre-rendered views and a sequence of 384 poses from `film/`. To prepare a replacement spine with Blender, run `blender -b -t 4 -P tools/spine.py -- human-spine.glb` from the repository root. Supply the source GLB separately.
 
 ## Music credits
 
@@ -59,7 +50,7 @@ Music provided by NoCopyrightSounds. The same credits are available under **/// 
 - Cartoon, JOZELS & KAZHI — [Like A Melody](https://ncs.io/likeamelody)
 - LANCELOT, ACIGODE, SXYGX — [Loop](https://ncs.io/loop) · [Watch](https://ncs.lnk.to/loopAT/youtube)
 
-The music belongs to the respective rights holders. The Python scripts generate the sound effects only.
+The music belongs to the respective rights holders. The space ambience uses Spaceship Hum (Deep) from [TuneTank](https://tunetank.com/).
 
 ## Development checks
 
