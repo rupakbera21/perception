@@ -245,16 +245,22 @@ $('back').onclick=()=>{
  words.hidden=true;enter.hidden=enter.inert=false;
 };
 function move(v){voyage.go(v)}
-// A short gesture during the dive covers more ground. Keep the project
-// stops and the slower portrait orbit at the original sensitivity.
+// Keep flicks responsive without letting a single trackpad fling queue the
+// entire journey. A fresh gesture leaves the archive in either direction.
+let lastGesture=-Infinity,latched=false;
 function steer(distance){
- if($("menu").open||voyage.inDetail)return;
- const boost=calm?0:ease((goal-7.58)/.75)*ease((9.64-goal)/.49);
- move(goal+distance*(1+boost*.87)*(goal>9.82&&goal<10.69?.55:1));
+ if(!distance||$("menu").open||voyage.inDetail)return;
+ const now=performance.now(),at=voyage.position;
+ if(now-lastGesture>210||distance<0)latched=false;
+ lastGesture=now;
+ if(latched)return;
+ const next=Math.min(at+1.25,Math.max(at-1.7,(distance*(goal-at)<0?at:goal)+distance));
+ if(goal<archiveStop&&next>=archiveStop){latched=true;move(archiveStop);return}
+ move(next);
 }
-hint.onclick=()=>{if(voyage.position>=voyage.end-.1)move(0);else voyage.advance(1)};
+hint.onclick=()=>{if(voyage.position>=voyage.end-.1)voyage.go(0,true);else voyage.advance(1)};
 addEventListener('wheel',e=>{
- if(!e.ctrlKey&&!voyage.inDetail)steer(Math.max(-.68,Math.min(.68,e.deltaY*(e.deltaMode===1?28:e.deltaMode===2?500:1)/630)))
+ if(!e.ctrlKey&&!voyage.inDetail)steer(Math.max(-.68,Math.min(.68,e.deltaY*(e.deltaMode===1?28:e.deltaMode===2?500:1)/810)))
 },{passive:true});
 let touch,touchX,swipe,swiping=false;
 for(const name of ["touchend","touchcancel"])addEventListener(name,()=>swiping=false,{passive:true});
@@ -282,8 +288,8 @@ addEventListener('keydown',e=>{
  if(voyage.browse(e))return;
  if(['ArrowDown','ArrowRight','PageDown'].includes(e.key))voyage.advance(1);
  if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key))voyage.advance(-1);
- if(e.key==='Home')move(0);
- if(e.key==='End')move(voyage.end);
+ if(e.key==='Home')voyage.go(0,true);
+ if(e.key==='End')voyage.go(voyage.end,true);
  if(e.key==='Escape')$('back').click();
 });
 field.style.opacity=0;

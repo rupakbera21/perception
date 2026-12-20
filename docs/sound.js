@@ -3,7 +3,7 @@ let audio,mix,enabled=false,timer,clickBuffer;
 // Quietly preload the encoded layers. Only decode after opting into sound.
 const clips={};
 for(const name of ['undertow','mercury','gel']){
- const bytes=fetch('audio/'+name+'.mp3').then(r=>{
+ const bytes=fetch('audio/'+name+'.mp3?v=15').then(r=>{
   if(!r.ok)throw Error('Missing audio: '+name);
   return r.arrayBuffer();
  }).catch(()=>null);

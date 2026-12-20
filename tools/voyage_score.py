@@ -29,39 +29,5 @@ def journey():
         for f in [105,270,900,1900]:
             add(wind,0,air(t,f,f*1.95)*(.69+.26*sin(2*pi*t*(f%4+1)/8+j))*(125/f)**.55,j*.74)
     save('air',wind,.115,.37)
-    seal=np.zeros((sr*3,2))
-    t=clock(1.25)
-    add(seal,0,air(t,70,1200)*np.exp(-((t-.31)/.139)**2)*.52)
-    add(seal,.27,osc(44+130*np.exp(-19*t))*np.exp(-6*t))
-    for j,f in enumerate([146.83,293.66,440,881]):
-        bowl(seal,.30+j*.014,f,.55/(1+j*.5),(-1)**j*.38,1.7,True)
-    room(seal,1.9,.42)
-    save('seal',seal,.078,.45)
-if __name__=='__main__':journey()
-
-def crossings():
-    # Accelerating stereo pressure wave, sub drop, then a decaying glass layer.
-    t=clock(3.1)
-    launch=np.zeros((len(t),2))
-    z=t-.93
-    rush=np.exp(-np.abs(z)*np.where(z<0,3.5,2.1))
-    for side in [-1,1]:
-        sweep=air(t,80,420)*.65+air(t,480,3200)*.19+air(t,3800,8100)*.045
-        add(launch,0,sweep*rush*(1+side*np.tanh(z*6)*.67),.91*side)
-        for h in [1,2,3,7]:
-            add(launch,0,osc((67+63*np.exp(-(z+.13)**2/.18)-25*np.tanh(z*21))*h+side*.68)*rush**.72*.38/h,side*.67)
-        bowl(launch,.93,.5*(587.32+side*3),.24,side*.8,1.9,True)
-    add(launch,0,osc(41+66*np.exp(-z**2/.035))*np.exp(-(z-.11)**2/.113)*.9)
-    room(launch,1.6,.22)
-    save('plunge',launch,.119,.52)
-    # A page bowing, its edges fluttering briefly after passing the microphone.
-    t=clock(1.13)
-    leaf=np.zeros((len(t),2))
-    for side in [-1,1]:
-        env=np.exp(-((t-.42-side*.031)/.172)**2)
-        add(leaf,0,env*(air(t,150,820)+.22*air(t,950,3900)),side*.62)
-        for k in range(9):
-            z=t-.32-.041*k
-            add(leaf,0,air(t,1500,6700)*np.exp(-(z/.014)**2)*(.21+.24*sin(k*1.6)),side*.77)
-    save('leaf',leaf,.095,.39)
-if __name__=='__main__':crossings()
+    crossings()
+if __name__=="__main__":journey()

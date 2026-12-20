@@ -41,7 +41,7 @@ for(const [name,n] of Object.entries(data.files)){
   assert(Math.abs(weight-255)<=2);
  }
 }
-for(let i=0;i<=1330;i++){
+for(let i=0;i<=1700;i++){
  const p=ctx.choreography(data,i/100,i/60);
  assert.equal(p.bones.length,880);
  assert([...p.bones,...p.camera,...p.orbit,p.t].every(Number.isFinite));
@@ -66,8 +66,8 @@ for(const work of works){
  assert(work.name && work.question && work.kind && work.brief);
  assert(fs.statSync(root+'art/'+work.art+'.webp').size>0);
 }
-for(const f of ['seal','air','mercury','gel','undertow','plunge'])assert(fs.statSync(root+'audio/'+f+'.mp3').size>0);
-console.log('Passed 4K texture, fonts, 14 coils, four meshes, visor rig, 1,331 poses, flight joints, 32 atlases and '+works.length+' projects.');
+for(const f of ['seal','air','mercury','gel','undertow','plunge','scatter'])assert(fs.statSync(root+'audio/'+f+'.mp3').size>0);
+console.log('Passed 4K texture, fonts, 14 coils, four meshes, visor rig, 1,701 poses, flight joints, 32 atlases and '+works.length+' projects.');
 
 // Simulate the Web Audio clock across the loop. Check ordering and falloff
 // without downloading the assets or having to listen through eight minutes.
@@ -107,3 +107,18 @@ async function testAudio(){
  console.log('Playlist order, overlap timing including Loop to Kim, credits and muted queue passed.');
 }
 testAudio().catch(e=>{console.error(e);process.exitCode=1});
+
+// Regression coverage for the three scene boundaries and the end of the film.
+const js=read('voyage.js'),archive=read('archive.js');
+assert(!js.includes('beam('));
+assert(!js.includes('scale(-u'));
+assert.equal(ctx.frameIndex(17,0,false),383);
+assert.equal(ctx.choreography(data,17,0).t,1);
+const anchors=[...js.matchAll(/\$\('([a-zA-Z]+)'\)/g),...archive.matchAll(/\$\('([a-zA-Z]+)'\)/g)];
+for(const [,id] of anchors)assert(pages.includes('id="'+id+'"'),id);
+const {route,end,accents}=vm.runInNewContext(read('chrome.js')+'\n'+read('actor.js')+'\n'+read('score.js')+'\n'+
+ js.split('function journey(){')[1].split('const bg=')[0]+'({route,end,accents})',{});
+assert.equal(route.at(-1),end);
+assert(route.every((value,i)=>!i||route[i-1]<value));
+assert(accents.every(([x],i)=>x>0&&x<end&&(!i||accents[i-1][0]<x)));
+console.log('Reversible route, sound cue order, character frames and markup passed.');

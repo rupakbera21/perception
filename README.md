@@ -35,17 +35,17 @@ The `docs/` directory contains the complete static site and can be served direct
 
 ## The Second Glance
 
-Scroll beyond the monogram or use the chapter control at the bottom. A strand of metal catches the heel. The character transforms, draws a thread from the visor and flies into the ASCII field. Follow the thread into the archive. Vertical scrolling continues the story, even if you skip every project.
+Scroll beyond the monogram or use the chapter control at the bottom. A close view of the black visor opens into a portrait and a full orbit. The mercury catches the boots, climbs the character and contracts before launch. The crimson path through the ASCII field leads to screens orbiting a column of particles.
 
-In the archive, use the side windows, horizontal drag, swipe or left and right arrows to turn the wall. **Explore** moves into first person. Enlarge the screenshot, try the example, or follow the project links. **Back to archive** and Escape return to the same selection. The **///** menu jumps directly to any window or the contact scene.
+In the archive, hover or focus a thumbnail to read its question. Drag horizontally, swipe or use the left and right arrows to rotate the index. Click, tap or press Enter to open a project. Scroll through the case study, enlarge the screenshot, try the example or follow the project links. **Back** and Escape return to the archive. The **///** menu jumps directly to a selection or the contact scene.
 
-Home returns to RB and End goes to the far side of the glass. The final scene mirrors the opening gesture from memory on this page only. **Let’s talk** opens Rupak’s GitHub profile. Replay at the ending retraces the path without restarting the music.
+Vertical scrolling continues the story. The watcher responds to the opening gesture, stored only for this visit, and dissolves back into the liquid RB. **Let’s talk** opens Rupak’s GitHub profile. Home returns to the monogram and End goes to contact.
 
 ## Add a project
 
-Add a WebP cover in `docs/art/` and one entry to `works` in `docs/archive.js`. Include `name`, `question`, `art` (the filename without extension), `alt`, `kind`, `brief` and `contribution`. Optionally supply a `repo` under rupakbera21, a full `live` URL and a `media` array. Each additional screen uses `{file, alt}` with a relative path. Add `video: true` for a clip. The index and wall use the same list. Extra projects require no new camera stops or models.
+Add a WebP cover in `docs/art/` and one entry to `works` in `docs/archive.js`. Include `name`, `question`, `art` (the filename without extension), `alt`, `kind`, `brief` and `contribution`. Optionally supply a `repo` under rupakbera21, a full `live` URL and a `media` array. Each additional screen uses `{file, alt}` with a relative path. Add `video: true` for a clip. The index and orbit use the same list. Extra projects require no new camera stops or models.
 
-- `voyage.js` controls the reversible timeline, thread, tunnel and return to the opening surface.
+- `voyage.js` controls the reversible timeline, flight path, tunnel and return to the opening surface.
 - `actor.js` drives the 55-joint WebGL 2 rig. The visor follows the head. Two groups of seven coils wrap the legs before the full-body transformation.
 - `rig/` contains the prepared models and textures. `film/` provides 384 fallback poses in twelve-frame atlases. This path uses baked poses in place of live joint tracking.
 - `fonts/` includes the OFL licenses for DM Mono and Space Grotesk.
@@ -63,6 +63,6 @@ The music belongs to the respective rights holders. The Python scripts generate 
 
 ## Development checks
 
-Run `node tools/check-voyage.cjs` to check the rig, poses, media and playlist. Test both sound choices, reverse travel, the archive shortcut, Explore and Back with a keyboard, touch and pointer. Check reduced motion and the software fallback too.
+Run `node tools/check-voyage.cjs` to check the rig, poses, media and playlist. Test both sound choices, reverse travel, the archive shortcut, project entry and Back with a keyboard, touch and pointer. Check reduced motion and the software fallback too.
 
-For replacement matching 55-joint character models, install NumPy, SciPy and Pillow. Run `python tools/takeover.py rupak-character.glb mercury-transformed.glb` followed by `python tools/visor.py scifi-goggles.glb`. The visor fit is specific to these models. Keep original GLBs outside the site and render new fallback atlases when the camera or geometry changes.
+For replacement matching 55-joint character models, install NumPy, SciPy and Pillow. Run `python tools/takeover.py rupak-character.glb mercury-transformed.glb` followed by `python tools/visor.py`. The visor fit is specific to these models. Keep original GLBs outside the site and render new fallback atlases when the camera or geometry changes.

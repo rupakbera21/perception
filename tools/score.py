@@ -99,31 +99,69 @@ def jelly():
         add(out,a-.05,air(t,125,520)*np.sin(pi*t/t[-1])**2*.052)
     room(out,.29,.14,True)
     save('gel',out,.125,.44)
+def impact(out,at,level,pan):
+    # Short damped membrane and two independent pressure transients.
+    t=clock(.42)
+    env=(1-np.exp(-340*t))*np.exp(-15*t)
+    add(out,at,level*env*(osc(48+96*np.exp(-38*t))+.51*air(t,63,205)),pan)
+    add(out,at+.022,level*.28*air(t,320,1510)*env**2,pan)
+
+def drift(out,at,duration,level,pan,bright=.08):
+    t=clock(duration)
+    env=sin(pi*t/duration)**1.7
+    for side in (-1,1):
+        color=air(t,66,230)*.63+air(t,300,820)*.30+air(t,1220,7100)*bright*env
+        add(out,at,color*level*env*(.69+side*.31*sin(5*t)),pan+side*.28)
+
 def mercury():
-    out=np.zeros((round(6.92*sr),2))
-    t=clock(2.17)
-    # Along the stream's camera path, far left through the lens into B.
-    pan=np.interp(t,[0,.78,1.22,1.77,2.17],[-.92,-.5,.15,.77,.68])
-    rush=np.sin(pi*t/t[-1])**2.1
-    add(out,0,rush*(air(t,67,365)*.24+air(t,600,3800)*.039+osc(145-87*t/2.17)*.31),pan)
-    for n in [1,1.43,2.63,4.71]:
-        add(out,0,rush*osc(n*(260-165*t/2.17+11*sin(t*6)))*.088/n,pan)
-    # Contact, transfer between letters and the final glint.
-    for at,f,gain,pan in [(1.77,220,.66,.69),(3.31,293.66,.27,0),(3.54,329.63,.35,-.25),(5.59,146.83,.55,-.49)]:
-        bowl(out,at,f,gain,pan,1.32,True)
-        gulp(out,at,174,.78,pan,.31,1.7)
-    for k in range(113):
-        u=(k+rand(0,.85))/113;at=1.75+3.8*u
-        pan=np.interp(u,[0,.31,.427,.78,1],[.71,.36,-.12,-.67,-.35])
-        strength=(.25+.75*sin(pi*u)**.6)*(.71+.29*sin(32*u))
-        f=rand(148,485)
-        gulp(out,at,f,rand(.12,.46)*strength,pan,rand(.04,.116),rand(.15,.61))
-        if k%3==0:bowl(out,at,f*2.12,.145*strength,pan,.33,True)
-        t=clock(.079)
-        add(out,at,osc(rand(655,1830)*(1+.23*(1-np.exp(-50*t))))*np.exp(-74*t)*np.minimum(1,t*560)*.13*strength,pan)
-    t=clock(3.86);u=t/3.86
-    add(out,1.77,(air(t,200,730)*.094+air(t,1200,4000)*.023)*sin(pi*u)**.5*(.8+.2*sin(27*t)),.7-1.4*u)
-    room(out,1.45,.31)
-    save('mercury',out,.076,.35)
+    out=np.zeros((round(6.65*sr),2))
+    # The fly-by lands on B at 1.77. The stream slows as it moves left.
+    t=clock(2.06)
+    drift(out,0,2.06,.77,np.interp(t,[0,.72,1.34,2],[-.8,-.58,.52,.73]))
+    for at,p in [(1.77,.65),(3.39,-.08),(5.54,-.46)]:
+        impact(out,at,.61,p)
+        drift(out,at-.26,.68,.38,p,.18)
+    for i in range(340):
+        u=(i+rand(0,1))/340
+        t=clock(rand(.032,.19))
+        p=np.interp(u,[0,.34,.50,.88,1],[.69,.43,-.23,-.65,-.33])
+        env=sin(pi*t/len(t)*sr)**1.3*np.exp(-16*t)
+        f=rand(110,570)
+        splash=.53*air(t,f,2*f)+.22*air(t,1150,4000)
+        if i%5==0:splash+=osc(f*(1.21-.56*np.exp(-60*t)))*.66
+        add(out,1.72+u*3.83,env*splash*rand(.16,.57)*(.67+.33*sin(u*28)),p+rand(-.18,.18))
+    room(out,.64,.18)
+    save('mercury',out,.082,.38)
+
+def crossings():
+    t=clock(2.64)
+    out=np.zeros((len(t),2))
+    z=t-.78
+    for side in (-1,1):
+        rush=np.exp(-np.abs(z)*np.where(z<0,4.8,2.38))
+        wind=air(t,37,181)+.37*air(t,190,620)+.1*air(t,710,6900)*rush
+        add(out,0,wind*rush*(1+.58*side*np.tanh(z*8)),.81*side)
+    for i in range(6):
+        drift(out,.32+.17*i,.43,.57,(-1)**i*.73,.29)
+    impact(out,.74,1.8,0)
+    room(out,.85,.23)
+    save('plunge',out,.115,.52)
+    out=np.zeros((round(1.5*sr),2))
+    drift(out,0,.48,.53,0,.23)
+    for i in range(29):
+        t=clock(rand(.015,.073))
+        add(out,.08+.38*rand()**.65,air(t,550,5000)*np.exp(-92*t)*rand(.10,.49),rand(-.8,.8))
+    impact(out,.38,1.18,0)
+    room(out,.86,.25)
+    save('seal',out,.095,.40)
+    out=np.zeros((round(1.85*sr),2))
+    for j in range(65):
+        t=clock(rand(.025,.14))
+        d=j/65
+        a=air(t,440,1700)+air(t,2500,8400)*.44
+        add(out,.17+1.1*d**2,a*sin(pi*t/len(t)*sr)**2*rand(.15,.52)*(1-d),.89*sin(d*14))
+    room(out,.56,.24)
+    save('scatter',out,.069,.29)
+
 if __name__=='__main__':
     jelly();mercury();night()

@@ -1,5 +1,5 @@
-// One physical stop for the entire archive. Zoom is controlled by Explore.
-const archiveStop=10.15, endStop=12.7;
+// One physical stop for the entire archive. Each thumbnail opens its own case study.
+const archiveStop=11.88, endStop=17;
 function approach(x){
  const ramp=(a,b)=>{const v=Math.min(1,Math.max(0,(x-a)/(b-a)));return v*v*(3-2*v)}
  return {hover:ramp(9.32,9.98),bank:Math.sin((x-10)*1.91)*(1-ramp(9.32,9.98)),
@@ -40,7 +40,7 @@ function choreography(data,x,time,release=0,still=false,look=0){
  if(j==48||j==52)a=rot((j==48?.28:.1)*lift+(j==48?.81:.32)*brace+(j==48?.32:.85)*coil+(j==48?.14:.08)*fly);
  if(j==49||j==53)a=rot(.32*lift+.47*fly+.18*brace);
  // Hips lead the bank, followed by the shoulder and the wrist. At a stop
- // one knee folds and the outstretched arm follows the selection.
+ // one knee folds and the torso turns into the curve.
  const leg=j<51?1:-1;
  if(j===1)a=rot(-.11*hover,.13*yawBank,.065*air*flutter);
  if(j===3)a=mul(a,rot(-.065*air*C(beat)+.15*hover,-.21*yawBank-.22*side*hover,.13*yawBank));
@@ -51,21 +51,17 @@ function choreography(data,x,time,release=0,still=false,look=0){
  if(j===47||j===51)a=mul(a,rot(-leg*.22*air*S(beat-.37)-.36*hover*(.63+.49*leg*side),.09*yawBank,leg*.065*course+.21*yawBank));
  if(j===48||j===52)a=mul(a,rot(.17*air*(1+leg*S(beat-.72))+.43*hover*(.52+.5*leg*side)));
  if(j===49||j===53)a=mul(a,rot(.12*leg*air*S(beat-.93)-.3*hover,.12*yawBank));
- // Draw a filament out of the temple, then pull the wrist away.
- const pinch=step(6.86,7.29)*step(7.78,7.33);
- const extend=step(7.31,7.75)*step(8.24,7.84);
- const listen=hover*(1-step(10.77,11.7));
- if(j===10)a=mul(a,rot(0,-.43*pinch,.96*pinch+.37*extend));
- if(j===11)a=mul(a,rot(0,-.81*pinch,2.04*pinch+.33*extend));
- if(j===12)a=mul(a,rot(-.47*pinch,.12*pinch,-.16*pinch));
- if(j===29)a=mul(a,rot(-.15*listen,.48*listen,(-1.33+.16*look)*listen));
- if(j===30)a=mul(a,rot(.21*listen,.03*listen,-.19*listen));
- if(j===6)a=mul(a,rot(.13*listen,-.38*look*listen,0));
- if(j===4)a=mul(a,rot(0,-.19*listen*look,.04*listen*look));
+ // Open the shoulders as the suit closes. Settle into the bank with
+ // both wrists trailing, then let the gaze follow the rotating work.
+ const fan=step(6.86,7.38)*step(8.07,7.38);
+ if(j===10||j===29)a=mul(a,rot(-.09*hover,.2*fan,(j===10?1:-1)*(.41*fan+.18*hover)));
+ if(j===11||j===30)a=mul(a,rot(-.14*fan,(j===11?-1:1)*(.34*fan+.13*hover),.13*hover));
+ if(j===6)a=mul(a,rot(.13*hover,-.32*look*hover,0));
+ if(j===4)a=mul(a,rot(0,-.16*hover*look,.04*hover*look));
  a[12]=x-a[0]*x-a[4]*y-a[8]*z;a[13]=y-a[1]*x-a[5]*y-a[9]*z;a[14]=z-a[2]*x-a[6]*y-a[10]*z;
  l.push(j?mul(l[data.parent[j]],a):a)
  });
- let yaw=still?0:-.82*bow-2*PI*(orbit+turn)-PI*takeoff+.078*S((Math.min(x,9.7)-8)*5)*fly+.21*coil+.18*yawBank-.39*side*hover+3.44*step(10.73,11.97);
+ let yaw=still?0:-.82*bow-2*PI*(orbit+turn)-PI*takeoff+.078*S((Math.min(x,9.7)-8)*5)*fly+.21*coil+.18*yawBank-.39*side*hover+1.12*step(10.02,11.3);
  let pitch=still?0:(-.06-.19*S(orbit*2*PI)+.24*S(turn*2*PI))*(1-fly);
  let o=mul(rot(pitch,yaw,.077*S(orbit*2*PI)+.11*S(turn*2*PI)-.078*fly+.082*lean),rot((still?0:1.32)*fly-(.16*course+1.13*hover)*(still?0:1),0,.12*fly-.1*roll+.27*lean-.12*course+.37*yawBank+.08*air*flutter+.08*hover));
  let a=l[6],head=[0,.906,.002,1],focus=[0,1,2].map(i=>head.reduce((v,n,j)=>v+n*a[i+4*j],0));
@@ -228,7 +224,7 @@ void main(){
 // Use the same revision for rig metadata, buffers and software frames.
 const actorRevision=typeof document==='undefined'?'':new URL(document.currentScript.src).search;
 const poseAtlas=k=>'film/'+String(k).padStart(2,'0')+'.webp'+actorRevision;
-const filmStart=1.8+216*7.9/240,filmEnd=endStop;
+const filmStart=1.8+216*7.9/240,filmEnd=12.7;
 const lastPose=383,lastFilm=31;
 function frameIndex(x,release,still){
  if(still&&x<filmStart)return x<4?30:x<6?105:x<8?183:215;
