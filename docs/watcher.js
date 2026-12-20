@@ -38,7 +38,7 @@ float relief(vec2 p){
  float cheek=oval(p-vec2(.38,-.103),vec2(.233,.21));
  return .48*sqrt(max(.0,1.-dot(p*vec2(1.4,1.),p*vec2(1.4,1.))))+.13*nose-.053*eye+.044*brow+.053*lip+.062*cheek+.022*lid-.025*nostril;
 }
-vec3 visage(vec2 p,vec3 sky,float rub,float t){
+vec3 visage(vec2 p,vec3 sky,float t){
  float jaw=portrait.w;
  p.x-=turn.z*.11*(1.-p.y*p.y);
  p.y+=jaw*.087*smoothstep(.3,.65,-p.y);
@@ -58,23 +58,8 @@ vec3 visage(vec2 p,vec3 sky,float rub,float t){
  float mouth=length((a-vec2(.0,-.398+.022*pow(a.x/.198,2.)))/vec2(.19,.012+jaw*.047));
  glass*=1.-.78*gaussian(mouth);
  glass+=.23*oval(vec2(e.x,e.y+.038*cos(17.*e.x)),vec2(.14,.01));
- // Etched electrodes and a mechanical jaw under the glass, visible only in the wake.
- float socket=length(e*vec2(1.,1.09));
- float holes=1.-smoothstep(.19,.24,socket);
- float traces=step(.91,fract(33.*(a.y+.18*abs(a.x-.27))))+step(.965,fract(21.*a.x));
- float pads=1.-smoothstep(.39,.47,length(fract(a*vec2(48.,40.))-.5));
- float contacts=step(.82,hash(floor(a*22.)))*step(.16,length(fract(a*22.)-.5));
- float vent=step(.34,-p.y)*step(a.x,.28)*step(-.548,p.y);
- float teeth=step(.16,fract(a.x*24.))*step(.022+.054*jaw,abs(a.y+.406));
- float circuit=.052+.62*pads+.21*traces+.35*contacts;
- float skull=mix(circuit,.018+.83*teeth,vent);
- skull*=1.-.98*holes;
- skull+=.84*gaussian((socket-.104)*106.)+1.4*gaussian(socket*27.);
- skull*=1.-.94*oval(a-vec2(.062,-.186),vec2(.065,.082));
- skull*=(1.-smoothstep(.73,.88,l))*.72+.28;
- vec3 core=vec3(.81,.9,1.)*skull+vec3(.38,.54,.71)*gaussian(socket*18.);
- vec3 c=mix(glass,core,smoothstep(.12,.41,rub));
- return mix(sky,c,1.-smoothstep(.953,1.006,l));
+ // The cutaway is composited over both the glass and the star field.
+ return mix(sky,glass,1.-smoothstep(.953,1.006,l));
 }
 void main(){
  vec2 aspect=viewport.xy/min(viewport.x,viewport.y);
@@ -123,7 +108,7 @@ void main(){
   sky*=1.-.99*smoothstep(.0,.96,eye.w);
  }
  sky+=vec3(.016,.013,.026)*turn.y;
- if(portrait.z>.001)sky=visage((p-portrait.xy)/portrait.z,sky,wave.b,t);
+ if(portrait.z>.001)sky=visage((p-portrait.xy)/portrait.z,sky,t);
  sky+=(.008+wave.b*.028)*(hash(grain)-.5);
  sky+=wave.b*(.048+gaussian((wave.b-.442)*16.)*.39)*(.51+.49*cos(vec3(.0,2.,4.)+wave.g*20.+wave.r*4.));
  outColor=vec4(sky,1.);

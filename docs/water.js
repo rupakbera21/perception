@@ -3,6 +3,8 @@
 function waterSurface(){
  const film=document.createElement('canvas'),ctx=film.getContext('2d');
  const S=3, size=1024, lut=new Uint32Array(size*64);
+ const stencil=document.createElement('canvas'),mask=stencil.getContext('2d');
+ let coverage;
  let texture,thick=false,data,rgba,n,rows,pitch,radius,reach,volume=0;
  let clear,dose,wide,open,vx,vy,ux,uy,gel,nx,ny,ng,relief,dx,dy,light;
  let tx=0,ty=0,last=-Infinity,expires=0,clock=0;
@@ -31,6 +33,7 @@ function waterSurface(){
   radius=Math.max(7,Math.min(74*dpr,Math.max(36*dpr,w*.046))/pitch);
   reach=radius*2.32;
   [clear,dose,wide,open,vx,vy,ux,uy,gel,nx,ny,ng,relief,dx,dy,light]=Array.from({length:16},()=>new Float32Array(n*rows));
+  stencil.width=n;stencil.height=rows;coverage=mask.createImageData(n,rows);
   texture=new Uint8ClampedArray(n*rows*4);film.width=n*S;film.height=rows*S;
   data=ctx.createImageData(n*S,rows*S);rgba=new Uint32Array(data.data.buffer);
   expires=volume=0;last=-Infinity;
@@ -42,11 +45,16 @@ function waterSurface(){
    const count=Math.ceil(l/(radius*.16)),weight=l/count/radius;
    const fx=(tx-a)/l,fy=(ty-b)/l;
    for(let s=0;s<count;s++){
-    const cx=a+(tx-a)*(s+.5)/count,cy=b+(ty-b)*(s+.5)/count;
+    let cx=a+(tx-a)*(s+.5)/count,cy=b+(ty-b)*(s+.5)/count;
+    // A small transverse meander breaks up straight sweeps. Anchor the
+    // deformation in sheet coordinates so reversing a stroke retraces it.
+    const bend=.18*Math.sin((cx*1.8+cy*1.3)/radius+clock*.93)
+              +.11*Math.sin((cy*2.6-cx*2.2)/radius-clock*.69);
+    cx+=radius*fy*bend;cy+=radius*fx*bend;
     for(let j=Math.max(1,Math.floor(cy-reach));j<Math.min(rows-1,cy+reach);j++){
      const y=(j-cy)/radius;
      for(let u=Math.max(1,Math.floor(cx-reach));u<Math.min(n-1,cx+reach);u++){
-      const x=(u-cx)/radius,q=x*x+y*y;
+      const x=(u-cx)/radius,q=x*x+y*y+.21*x*y*(x-y)/(1+x*x+y*y);
       if(q>=5.38)continue;
       const i=j*n+u;
       const mass=weight*(1-q/5.38)**2;
@@ -116,7 +124,7 @@ function waterSurface(){
    const crease=Math.sin(3*b+2.1*a+clock*1.18+1.8*Math.sin(a*2.5-clock*.72));
    const strain=.87*x-.66*y+.58*(x+y)*crease;
    const roll=m*(.73+.43*crease+.23*Math.sin(6*a-3*b+clock))+Math.abs(strain)*.74;
-   const depth=Math.max(0,roll)+r*6.4;
+   const depth=Math.max(0,roll)+r*6.4*(1+.17*crease);
    relief[i]=depth/(depth+1.04);
   }
   rgba.fill(0);texture.fill(0);
@@ -141,6 +149,26 @@ function waterSurface(){
   }
   return true;
  }
+ // Only deliberate rubbing clears the glass. Move its boundary with the
+ // sheet so the circuit layer and the glass share a single moving edge.
+ function seal(){
+  for(const a of [dose,wide,open,clear])a.fill(0);
+  volume=0;last=-Infinity;
+ }
+ function cutout(context){
+  const pixels=coverage.data;
+  for(let i=0;i<clear.length;i++){
+   const r=clear[i];
+   if(r<.028){pixels[4*i+3]=0;continue}
+   const a=relief[i],flow=ux[i]*.052-uy[i]*.041;
+   pixels[4*i+3]=255*ease((r-.028)/.14)*ease((a-.49+flow)/.21);
+  }
+  mask.putImageData(coverage,0,0);
+  context.save();
+  context.globalCompositeOperation='destination-in';
+  context.drawImage(stencil,-2.5*pitch,-2.5*pitch,n*pitch,rows*pitch);
+  context.restore()
+ }
  function shimmer(context){
   if(calm)return;
   ctx.putImageData(data,0,0);
@@ -156,7 +184,7 @@ function waterSurface(){
   }
   upload.active=!!expires;
  }
- return {upload,resize,target,tick,at,shimmer,get dx(){return dx},get dy(){return dy},get light(){return light},get clear(){return clear},get volume(){return volume}};
+ return {upload,resize,target,tick,at,shimmer,seal,cutout,get dx(){return dx},get dy(){return dy},get light(){return light},get clear(){return clear},get volume(){return volume}};
 }
 
 // Refract the composed scene, including live type and the separate GPU surfaces.
@@ -168,15 +196,18 @@ function lensSurface(){
  tile.width=tile.height=s;
  const c=tile.getContext('2d'),field=c.createImageData(s,s);
  for(let j=0,k=0;j<s;j++)for(let i=0;i<s;i++,k+=4){
-  const x=(i+.5)*2/s-1,y=(j+.5)*2/s-1,r=Math.hypot(x,y);
-  // The inner fold reverses the image briefly, then an unbroken shoulder
-  // returns it to the undisturbed plane without a hard circular boundary.
-  const q=r+.023*Math.sin(5*y+3*x)*Math.sin(6*x-2*y);
-  const f=(1-ease((r-.32)/.66))*(1.59*Math.exp(-q*q*6.2)+
+  const x=(i+.5)*2/s-1,y=(j+.5)*2/s-1;
+  // Offset the axes independently. The two unequal shoulders pinch
+  // on a diagonal and curl back into the wake instead of tracing a ring.
+  const u=x+.144*Math.sin(5.3*y+1.4*x)+.057*Math.sin(8*y-3*x);
+  const v=y+.126*Math.sin(4.1*x-2.3*y)-.064*Math.sin(6*x+5*y);
+  const q=Math.hypot(u*(1+.18*v),v*(1-.23*u));
+  const edge=1-ease((Math.max(Math.abs(x),Math.abs(y))-.61)/.385);
+  const f=edge*(1-ease((q-.32)/.66))*(1.59*Math.exp(-q*q*6.2)+
     .38*Math.sin(23*q-.84)*Math.exp(-((q-.36)**2)*13)+.12);
-  const curl=(1-ease(r/.86))*.24;
-  field.data[k]=128-253*(x*f-y*curl);
-  field.data[k+1]=128-253*(y*f+x*curl);
+  const curl=edge*(1-ease(q/.86))*.24;
+  field.data[k]=128-253*(u*f-v*curl);
+  field.data[k+1]=128-253*(v*f+u*curl);
   field.data[k+3]=255;
  }
  c.putImageData(field,0,0);map.setAttribute('href',tile.toDataURL());
@@ -202,10 +233,12 @@ function lensSurface(){
   if(!active){surface.style.filter='url(#fluidLens)';active=true}
   const radius=Math.min(218,Math.max(75,innerWidth*.131),innerHeight*.29);
   const base=radius*(.68+.32*stretch);
-  const w=base+Math.min(radius*.56,Math.abs(dx)*.43),h=base+Math.min(radius*.52,Math.abs(dy)*.43);
+  const drift=.085*stretch*Math.sin(now*.0034+dx*.005-dy*.004);
+  const w=base*(1+drift)+Math.min(radius*.74,Math.abs(dx)*.53);
+  const h=base*(1-drift)+Math.min(radius*.69,Math.abs(dy)*.53);
   map.setAttribute('x',x-w);map.setAttribute('y',y-h);
   map.setAttribute('width',w*2);map.setAttribute('height',h*2);
-  const scale=radius*1.52*stretch;
+  const scale=radius*1.46*stretch*(deep?1-.73*water.volume:1);
   warp.setAttribute('scale',scale);
   // 8-bit neutral gray is 128/255. Remove the resulting half-step drift.
   const offset=-scale/510;

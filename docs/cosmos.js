@@ -64,15 +64,127 @@ function backbone(canvas){
   gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0)
  }
 }
+// A single cutaway for both renderers. Draw it behind the actor, but over
+// every star and the glass portrait, using the local erosion of the gel.
+function circuitPortrait(){
+ const sheet=document.createElement('canvas'),g=sheet.getContext('2d');
+ const board=document.createElement('canvas'),b=board.getContext('2d');
+ const chip=document.createElement('canvas'),p=chip.getContext('2d');
+ const stamp=new Image();
+ chip.width=chip.height=128;
+ let unit=0;
+ function wire(ctx,points,ink,width=1){
+  ctx.strokeStyle=ink;ctx.lineWidth=width;ctx.beginPath();
+  for(const [x,y] of points)ctx.lineTo(x,y);
+  ctx.stroke()
+ }
+ function layout(r){
+  unit=r;
+  sheet.width=board.width=W;sheet.height=board.height=H;
+  b.fillStyle='#07080a';b.fillRect(0,0,W,H);
+  const gap=Math.max(11*dpr,r/13);
+  b.font='bold '+Math.round(gap*.64)+'px monospace';b.textAlign='center';
+  let seed=0;
+  const pick=()=>random[seed++%65536];
+  const symbols='0123456789ABCDEF/+×.:';
+  for(let y=0;y<H+gap;y+=gap)for(let x=0;x<W+gap;x+=gap){
+   const bright=pick();
+   b.fillStyle=bright>.95?'#bcb9b7':bright>.66?'#6d6c70':bright>.25?'#393940':'#232328';
+   b.fillText(symbols[Math.floor(pick()*symbols.length)],x,y);
+  }
+  b.save();b.translate(W*.5+(W<H?0:W*.095),H*(W<H?.415:.43));b.scale(r/64,r/64);
+  for(const sign of [-1,1]){
+   b.save();b.scale(sign,1);
+   for(let j=0;j<12;j++){
+    const y=j*16-86+Math.round(pick()*6),x=47+Math.round(37*pick());
+    const ink=j%3===0?'#cecccb':'#777880';
+    for(let k=0;k<3;k++){
+     const v=y+k*3,h=x+k*1.5,last=h+14+Math.floor(pick()*24);
+     wire(b,[[25,v],[h,v],[h+11,v-11],[last,v-11]],'#050607',2.7);
+     wire(b,[[25,v],[h,v],[h+11,v-11],[last,v-11]],ink,.78);
+     b.fillStyle=ink;b.fillRect(last-1,v-12.5,3,3);
+    }
+   }
+   for(let j=0;j<6;j++){
+    const x=38+j*5;
+    wire(b,[[x,12],[x,30+j*3],[x-16,46+j*3],[x-16,146]],'#0b0b0d',4);
+    wire(b,[[x,12],[x,30+j*3],[x-16,46+j*3],[x-16,146]],'#afb1b1',.9);
+   }
+   b.restore()
+  }
+  b.restore()
+ }
+ function drawHead(jaw,look){
+  p.clearRect(0,0,128,128);
+  const plate=(points,ink)=>{
+   p.fillStyle=ink;p.beginPath();
+   for(const [x,y] of points)p.lineTo(x,y);
+   p.fill()
+  };
+  const box=(x,y,w,h,ink)=>{p.fillStyle=ink;p.fillRect(x,y,w,h)};
+  const dark='#09090c',silver='#acaeb3',ice='#eeefef',mid='#56565d';
+  const open=Math.round(jaw*9);
+  // Bilateral plates on a low resolution grid hold their shape when magnified.
+  for(const sign of [-1,1]){
+   p.save();p.translate(64,60);p.scale(sign,1);
+   plate([[0,-58],[13,-58],[25,-54],[36,-43],[42,-29],[44,-8],[40,11],[32,20],[28,34],[20,50],[0,53]],dark);
+   plate([[0,-55],[16,-54],[29,-47],[39,-32],[41,-14],[38,8],[31,17],[26,33],[0,34]],mid);
+   plate([[0,-55],[14,-54],[27,-47],[36,-35],[39,-22],[34,-29],[25,-32],[14,-29],[5,-21],[0,-10]],silver);
+   plate([[0,-54],[13,-53],[25,-46],[32,-36],[20,-32],[13,-29],[0,-15]],ice);
+   plate([[0,2],[8,6],[21,10],[36,5],[31,15],[22,17],[20,26],[0,27]],'#818186');
+   plate([[0,3],[3,4],[9,16],[7,19],[2,17],[0,19]],dark);
+   wire(p,[[9,-54],[6,-49],[12,-43],[9,-40],[11,-36]],dark,1.7);
+   wire(p,[[30,-44],[27,-40],[33,-34]],dark,1.6);
+   wire(p,[[41,-1],[35,10],[23,13],[21,19]],silver,1.4);
+   wire(p,[[40,-15],[46,-11],[46,7],[39,14],[39,24],[24,39]],silver,1.45);
+   for(let k=0;k<3;k++)box(42,-7+k*5,5,2,dark);
+   for(const [size,ink] of [[19,dark],[17,silver],[16,mid],[14,dark]]){
+    p.fillStyle=ink;p.beginPath();p.ellipse(21,-10,size,size*.94,-.2,0,Math.PI*2);p.fill()
+   }
+   wire(p,[[7,-4],[15,3],[23,4],[30,1]],'#777981',1.6);
+   const x=21+sign*look;
+   box(x-2,-10,5,1,ice);box(x,-12,1,5,ice);
+   box(0,23,20,21+open,dark);
+   p.save();p.translate(0,open);
+   plate([[0,54],[12,52],[22,45],[26,31],[19,39],[0,43]],mid);
+   wire(p,[[0,52],[13,50],[19,45]],silver,1.7);
+   p.restore();
+   for(let k=0;k<4;k++){
+    const x=1+5*k,ink=k<2?ice:silver;
+    box(x,24+k,4,8-k,ink);box(x,34+open,4,7-k,ink);
+    box(x,24+k,1,8-k,mid);box(x,34+open,1,7-k,mid)
+   }
+   p.restore()
+  }
+ }
+ return (ctx,face)=>{
+  if(!conversation.active||!face[2]||water.volume<.001)return;
+  if(!stamp.src)stamp.src='rig/core.webp';
+  const u=Math.min(W,H),r=face[2]*u,cx=.5*W+face[0]*u,cy=.5*H-face[1]*u;
+  const target=Math.min(.317*u,(W<H?.215:.29)*H);
+  if(unit!==target||board.width!==W||board.height!==H)layout(target);
+  g.drawImage(board,0,0);
+  g.imageSmoothingEnabled=false;
+  if(stamp.naturalWidth)g.drawImage(stamp,cx-1.54*r,cy-.18*r,.36*r,.36*r);
+  drawHead(face[3],Math.round(mx*5));
+  g.drawImage(chip,cx-r+mx*.09*r,cy-r,r*2,r*2);
+  g.imageSmoothingEnabled=true;
+  water.cutout(g);
+  ctx.save();ctx.globalAlpha=ease(r/target);
+  ctx.drawImage(sheet,0,0);ctx.restore()
+ }
+}
+
 function spaceView(){
+ const cutaway=circuitPortrait();
  const S=Math.sin,C=Math.cos,stars=$('stars'),wake=$('wake'),sky=$('sky');
  const c=stars.getContext('2d'),coat=wake.getContext('2d');
  const column=backbone($('axis'));
  const step=(a,b,x)=>ease((x-a)/(b-a));
  let render,clear=true;
  try{render=cosmos(sky)}catch(e){console.warn(e)}
- const head=new Image(),skull=new Image(),speaking=new Image(),horizon=new Image();
- if(!render){speaking.src='rig/speaking.webp';horizon.src='rig/horizon.webp';head.src='rig/glass.webp';skull.src='rig/core.webp'}
+ const head=new Image(),speaking=new Image(),horizon=new Image();
+ if(!render){speaking.src='rig/speaking.webp';horizon.src='rig/horizon.webp';head.src='rig/glass.webp'}
  function halo(u,v,r,color){
   const g=c.createRadialGradient(u,v,0,u,v,r);
   g.addColorStop(0,color);g.addColorStop(1,'transparent');c.fillStyle=g;
@@ -108,11 +220,7 @@ function spaceView(){
     if(speaking.naturalWidth&&face[3]>0){
      c.globalAlpha=face[3];c.drawImage(speaking,dx-r,dy-r,2*r,2*r);c.globalAlpha=1
     }
-    if(wet&&skull.naturalWidth){
-     c.save();c.globalAlpha=clamp(water.volume*3);
-     c.beginPath();c.arc((mx+1)*W*.5,(my+1)*H*.5,u*.19,0,6.284);c.clip();
-     c.drawImage(skull,dx-r,dy-r,2*r,2*r);c.restore()
-    }
+
    }
   }
   // Layered perspective, never extruded speed ticks.
@@ -154,6 +262,7 @@ function spaceView(){
    }
   }
   c.restore();
+  if(wet)cutaway(c,face);
   if(wet||!clear){
    coat.clearRect(0,0,W,H);
    coat.globalAlpha=simple?0:x>15.7?.47:.12;

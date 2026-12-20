@@ -10,7 +10,7 @@ Choose whether to use sound before the countdown. As the icosahedron passes the 
 - Follow the crimson thread through the black hole. In first person, descend the spine or drag horizontally to rotate between projects. Click a project to open its case study.
 - **Enter simple view** is available inside the portal. Drag the central dot to Work for all projects or to a category to filter. You can also tap labels directly. On desktop the other three spokes open the character, contact scene and spine. Hover to preview a project, or tap a folder to open it. Next steps through the active group. **Back to spine** restores the spiral at the selected project. **Exit** rejoins the flight in space.
 - **///** opens project shortcuts, contact and music credits. **Home** and **End** jump to the monogram and the contact scene.
-- In the final scene click the monogram or **Ask Rupak**. Rub the glass to expose the underlying circuitry. The portrait answers from a local set of portfolio facts and reads replies with browser speech synthesis when available and enabled. **Let’s talk** opens GitHub.
+- In the final scene click the monogram or **Ask Rupak**. Rub across the glass and nearby stars to uncover a mechanical face and circuit board. Choose a suggested question or type your own. **More questions** brings the suggestions back immediately. **Return to RB** closes the portrait. The portrait answers from a local set of portfolio facts and reads replies with browser speech synthesis when available and enabled. **Let’s talk** opens GitHub.
 
 ## Run locally
 

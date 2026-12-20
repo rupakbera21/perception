@@ -43,7 +43,7 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
 @keyframes appear{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="voyage.css?v=17">
+<link rel="stylesheet" href="voyage.css?v=19">
 <link rel="stylesheet" href="archive.css?v=18">
 </head>
 <body>
@@ -79,7 +79,19 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
  <button id="toggleFace" aria-pressed="false">Ask Rupak</button>
  <a href="https://github.com/rupakbera21" target="_blank" rel="noopener">Let’s talk ↗</a>
  <form id="ask" hidden>
-  <output id="reply" aria-live="polite">Ask about my projects, design or background.</output>
+  <section id="prompts" aria-label="Suggested questions">
+   <button type="button">Who are you?</button>
+   <button type="button">What do you build?</button>
+   <button type="button">Why space?</button>
+   <button type="button">What’s NoticeSaathi?</button>
+   <button type="button">How did you build this?</button>
+   <button type="button">How can we collaborate?</button>
+  </section>
+  <section id="exchange" hidden>
+   <span id="asked"></span>
+   <button type="button" id="moreQuestions">More questions</button>
+  </section>
+  <output id="reply" aria-live="polite">Ask away.</output>
   <div><input aria-label="Question for Rupak" id="question" placeholder="Ask a question" autocomplete="off" maxlength="180" required><button aria-label="Send question">↗</button></div>
  </form>
 </section>
@@ -122,6 +134,6 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
  </svg>
 </button>
 </main>
-<script src="fluid.js?v=17"></script><script src="flight.js?v=17"></script><script src="water.js?v=18"></script><script src="watcher.js?v=17"></script><script src="sound.js?v=17"></script><script src="chrome.js?v=17"></script><script src="icosahedron.js?v=17"></script><script src="actor.js?v=17"></script><script src="score.js?v=17"></script><script src="directory.js?v=18"></script><script src="archive.js?v=18"></script><script src="lettering.js?v=18"></script><script src="cosmos.js?v=18"></script><script src="voyage.js?v=18"></script><script src="scene.js?v=18"></script>
+<script src="fluid.js?v=17"></script><script src="flight.js?v=17"></script><script src="water.js?v=19"></script><script src="watcher.js?v=19"></script><script src="sound.js?v=17"></script><script src="chrome.js?v=17"></script><script src="icosahedron.js?v=17"></script><script src="actor.js?v=17"></script><script src="score.js?v=17"></script><script src="directory.js?v=18"></script><script src="archive.js?v=18"></script><script src="lettering.js?v=19"></script><script src="cosmos.js?v=19"></script><script src="voyage.js?v=18"></script><script src="scene.js?v=19"></script>
 </body>
 </html>

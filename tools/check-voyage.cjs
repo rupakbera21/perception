@@ -182,3 +182,49 @@ for(const sign of [1,-1]){
  }
 }
 console.log('Wheel traversal of every project in both directions passed.');
+
+// Trace strokes through the real gel simulation, including an untouched
+// patch between two strokes and sealing the layer on exit.
+const clamp=x=>Math.max(0,Math.min(x,1)),ease=x=>clamp(x)**2*(3-2*clamp(x));
+const surfaces=[];
+const documentStub={createElement:()=>{
+ const surface={getContext:()=>({
+  createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+  putImageData:p=>surface.last=p.data
+ })};
+ surfaces.push(surface);return surface
+}};
+const veil=vm.runInNewContext(read('water.js')+'\nwaterSurface()',{document:documentStub,calm:false,ease,clamp});
+veil.resize(1024,720,1.8);
+const cut=()=>veil.cutout({save(){},restore(){},drawImage(){}});
+let tm=0;
+function sweep(y,deep){
+ veil.tick(tm,.016,deep);
+ for(let turn=0;turn<4;turn++)for(let i=0;i<9;i++){
+  tm+=16;veil.target(160+(turn%2?8-i:i)*47,y,tm);veil.tick(tm,.016,deep);
+ }
+ cut()
+}
+const opacityAt=(x,y)=>surfaces[1].last[4*veil.at(x,y)+3];
+sweep(150,false);
+assert.equal(veil.volume,0);
+veil.seal();
+sweep(150,true);
+sweep(530,true);
+assert.equal(opacityAt(400,530),255);
+assert.equal(opacityAt(400,350),0);
+assert.equal(opacityAt(840,530),0);
+veil.seal();cut();
+assert.equal(opacityAt(400,530),0);
+sweep(150,true);veil.tick(tm+7100,.016,true);cut();
+assert.equal(opacityAt(400,150),0);
+console.log('Circuit layer is local to rubbing, clears on exit and settles after inactivity.');
+
+const questions=[...pages.split('id="prompts"')[1].split('</section>')[0].matchAll(/<button type="button">([^<]+)<\/button>/g)].map(m=>m[1]);
+const talk=read('lettering.js');
+const answer=vm.runInNewContext(talk.slice(talk.indexOf('function answer('),talk.indexOf('function ask('))+'\nanswer',{works});
+assert.equal(questions.length,6);
+assert.equal(new Set(questions.map(answer)).size,6);
+assert(questions.every(q=>answer(q)!==answer('???')));
+assert.equal(answer('What is Clearday?'),works.find(w=>w.art==='clear').brief);
+console.log('All six prompts and typed project lookup returned distinct, relevant replies.');

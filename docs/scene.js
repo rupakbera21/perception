@@ -198,7 +198,7 @@ addEventListener('wheel',e=>{
 },{passive:true});
 let touch,touchX,swipe,swiping=false;
 for(const name of ["touchend","touchcancel"])addEventListener(name,()=>swiping=false,{passive:true});
-addEventListener('touchstart',e=>{touch=e.touches[0].clientY;touchX=e.touches[0].clientX;swipe=null},{passive:true});
+addEventListener('touchstart',e=>{touch=e.touches[0].clientY;touchX=e.touches[0].clientX;swipe=conversation.active?false:null},{passive:true});
 addEventListener('touchmove',e=>{const y=e.touches[0].clientY,x=e.touches[0].clientX;
  if(swipe===null&&Math.hypot(touch-y,touchX-x)>18)swipe=Math.abs(touch-y)>2*Math.abs(touchX-x);
  if(swipe){swiping=true;steer((touch-y)/(innerHeight*.53));touch=y}},{passive:true});
@@ -206,6 +206,7 @@ addEventListener('pointermove',e=>{
  if(stage===0&&!calm)solid.steer(e.clientX/innerWidth,e.clientY/innerHeight);
  if(calm||voyage.inDetail)return;
  const now=performance.now();
+ if(conversation.active&&e.target.closest?.('#ask,#toggleFace'))return;
  if(!voyage.simple)lens.pull(e.clientX,e.clientY,now);
  water.target(e.clientX*dpr,e.clientY*dpr,now);
  dragSound(e.clientX,e.clientY,now);
