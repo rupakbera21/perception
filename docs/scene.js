@@ -94,24 +94,7 @@ function introduction(now,elapsed){
 }
 addEventListener('blur',quietDrag);
 document.documentElement.addEventListener('pointerleave',quietDrag);
-// Split only the opening wordmark into glyphs, avoiding layout reads in the water loop.
-const glyphs=[...$('opening').textContent].map(ch=>{
- const el=document.createElement('span');el.textContent=ch;return el
-});
-$('opening').replaceChildren(...glyphs);
-function driftLetters(node){
- if(calm)return;
- if(node===$('opening')){
-  const em=Math.min(W*.11,H*.18);
-  for(const [i,el] of glyphs.entries()){
-   const k=water.at(W*.5+(i-4.5)*.493*em,H*.433-em*.42);
-   el.style.transform='translate('+(water.dx[k]||0)*.42/dpr+'px,'+(water.dy[k]||0)*.52/dpr+'px) skewX('+((water.light[k]||0)*16)+'deg)';
-  }
- }else{
-  const k=water.at(W*.5,H*.49);
-  node.style.translate=(water.dx[k]||0)*.27/dpr+'px '+(water.dy[k]||0)*.29/dpr+'px'
- }
-}
+const lens=lensSurface();
 function draw(now){
  requestAnimationFrame(draw);
  if(now-last<(calm?80:12))return;
@@ -121,7 +104,7 @@ function draw(now){
  const wet=water.tick(now,dt,voyage.position>15.75);
  jellySound(dt);
  universe(t,voyage.position,dt,wet);
- if(!calm&&(stage<0||stage===1))driftLetters(stage<0?$('opening'):quote);
+ lens.frame(now,dt,voyage.position>15.75,voyage.simple||voyage.inDetail);
  if(stage<0)return;
  if(stage===0){loading(now,elapsed,dt);return}
  if(stage===1){introduction(now,elapsed);return}
@@ -188,19 +171,25 @@ function move(v){voyage.go(v)}
 // Keep flicks responsive without letting a single trackpad fling queue the
 // entire journey. A fresh gesture leaves the archive in either direction.
 let lastGesture=-Infinity,latched=false;
+let scrollDir=0;
 function steer(distance){
  if(stage!==2||voyage.simple||!distance||$("menu").open||voyage.inDetail)return;
  const now=performance.now(),at=voyage.position;
- if(now-lastGesture>210||distance<0)latched=false;
- lastGesture=now;
+ if(now-lastGesture>210||Math.sign(distance)!==scrollDir)latched=false;
+ scrollDir=Math.sign(distance);lastGesture=now;
  if(latched)return;
- const next=Math.min(at+1.25,Math.max(at-1.7,(distance*(goal-at)<0?at:goal)+distance));
- if(next>=10.61&&goal<13.16){
-  for(let i=0;i<works.length;i++){
-   const stop=10.61+2.55*i/Math.max(1,works.length-1);
-   if(goal<stop&&next>=stop){latched=true;move(stop);return}
-  }
+ const here=distance*(goal-at)<0?at:goal;
+ const unit=2.55/Math.max(1,works.length-1);
+ if(here>=10.61&&here<=13.16&&(at<10.5||at>13.27))return;
+ if(here>=10.61&&here<=13.16&&(here>10.61||distance>0)&&(here<13.16||distance<0)){
+  const slot=here+distance*unit*2.7;
+  const dest=Math.max(10.61,Math.min(13.16,Math.min(at+unit*3,Math.max(at-unit*3,slot))));
+  if(dest===10.61||dest===13.16)latched=true;
+  move(dest);return
  }
+ const next=Math.min(at+1.25,Math.max(at-1.7,here+distance));
+ if(here<10.61&&next>=10.61){latched=true;move(10.61);return}
+ if(here>13.16&&next<=13.16){latched=true;move(13.16);return}
  move(next);
 }
 hint.onclick=()=>{if(voyage.position>=voyage.end-.1)voyage.go(0,true);else voyage.advance(1)};
@@ -217,6 +206,7 @@ addEventListener('pointermove',e=>{
  if(stage===0&&!calm)solid.steer(e.clientX/innerWidth,e.clientY/innerHeight);
  if(calm||voyage.inDetail)return;
  const now=performance.now();
+ if(!voyage.simple)lens.pull(e.clientX,e.clientY,now);
  water.target(e.clientX*dpr,e.clientY*dpr,now);
  dragSound(e.clientX,e.clientY,now);
  if(!calm){px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1}});

@@ -53,7 +53,7 @@ function backbone(canvas){
   canvas.style.opacity=opacity;
   const height=Math.min(1460,H),width=Math.round(height*.96);
   if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
-  const angle=pos*4.6+.12*Math.sin(.7*t),y=.65-1.3*pos;
+  const angle=pos*works.length*.94+.12*Math.sin(.7*t),y=.65-1.3*pos;
   if(!count){
    canvas.style.background='url(rig/column.webp) 50% '+clamp(pos)*100+'% / auto 300% no-repeat';
    return
@@ -142,21 +142,21 @@ function spaceView(){
   if(!simple){
    c.fillStyle='#ccd9f7';
    const envelope=(1-.65*inside)*(.92-.83*step(1,2.54,x)*step(16.6,14,x));
-   for(let i=6000;i<16500;i+=5){
+   for(let i=6000;i<29800;i+=5){
     const a=random[i]*6.283+.013*t+roll;
     const r=Math.sqrt(-2*Math.log(.001+random[i+1]));
     const X=C(a)*r*.251*W,Y=S(a)*r*.106*u+S(a*2+1.5)*.03*u;
     const sx=W*.5+X,sy=H*.433+Y-X*.13;
     const k=water.at(sx,sy);
     c.globalAlpha=envelope*(.13+.49*random[i+2]);
-    const length=dpr*(.54+.79*random[i+3]);
+    const length=dpr*(.45+.74*random[i+3]);
     c.fillRect(sx+(water.dx[k]||0),sy+(water.dy[k]||0),length,length)
    }
   }
   c.restore();
   if(wet||!clear){
    coat.clearRect(0,0,W,H);
-   coat.globalAlpha=x>15.7?.57:.29;
+   coat.globalAlpha=simple?0:x>15.7?.47:.12;
    if(wet)water.shimmer(coat);
    clear=!wet
   }

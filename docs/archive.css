@@ -1,0 +1,90 @@
+@font-face{font-family:Mono;src:url(fonts/dm-mono.ttf);font-display:swap}
+#selector button{display:flex;align-items:center;gap:16px;font-size:clamp(17px,1.75vw,24px);letter-spacing:-.035em;text-align:left}
+#selector img{width:59px;aspect-ratio:1.52;border-radius:3px}
+#detail h2{font-size:var(--heading);overflow-wrap:anywhere}
+#detail section p,#detail figcaption p{max-width:54ch}
+#detail #nextSheet{white-space:normal;text-align:left;line-height:1.08}
+#wall .work{container-type:inline-size;aspect-ratio:1.52;border-radius:16px;background:#060609;border:1px solid #ffffff40;box-shadow:0 25px 90px #0009;transition:box-shadow .35s}
+#wall .work.lit{box-shadow:0 20px 75px #0009,0 0 18px #ffffff16;border-color:#fffa}
+#wall .work img,#wall .work.notice img{opacity:var(--light);filter:saturate(.87)}
+#wall .work .info{background:linear-gradient(#05050933,#03030577 47%,#05050999);text-shadow:0 2px 10px #000b;gap:0}
+#wall .info strong{font:500 var(--type)/.97 Space,sans-serif;letter-spacing:-.066em}
+#wall .info>span:not(.more){font:400 max(9px,2.05cqw) Mono,monospace;color:#fffe;letter-spacing:.12em}
+#wall .info>small,#wall .more small{font:400 max(9px,1.94cqw) Mono,monospace;letter-spacing:.065em}
+#wall .more{font-size:2.5cqw}
+#wall .more small{opacity:.75}
+#sight,#dial,#dossier{display:none}
+#archive.simple{background:#0e0e0f}
+#archive.simple h2{font:500 clamp(16px,1.5vw,26px) Space;letter-spacing:-.05em;padding:0;text-transform:none}
+#archive.simple #indexNote{left:50%;bottom:5%;transform:translateX(-50%);text-align:center;letter-spacing:.01em;text-transform:none;z-index:7;line-height:1.1}
+#archive.simple #indexNote span{font:400 10px Mono,monospace;color:#aaa}
+#archive.simple #wall .work{width:min(5.7vw,8.5vh);aspect-ratio:1.38;overflow:visible;box-shadow:none;border:none;border-radius:4px;background:#48484b;transition:scale .25s}
+#archive.simple .work:before{content:'';background:#48484b;position:absolute;bottom:95%;left:0;width:45%;height:16%;border-radius:3px 6px 0 0}
+#archive.simple #wall img{position:relative;border-radius:3px;opacity:1;filter:none;box-shadow:0 3px 8px #000a;transform-origin:center bottom;transition:transform .25s}
+#archive.simple #wall .lit img{transform:perspective(170px) rotateX(-22deg) rotate(-5deg);scale:1.09}
+#archive.simple #wall .info{display:block;top:100%;left:50%;right:auto;transform:translateX(-50%);width:9vw;text-align:center;background:none}
+#archive.simple #wall .info strong{font:400 clamp(10px,.8vw,15px)/1.15 Mono,monospace;letter-spacing:-.035em;text-transform:none;display:block;text-wrap:balance}
+#archive.simple #wall .info :is(small,span){display:none}
+#archive.simple #dial{display:block;width:min(17vw,28vh);aspect-ratio:1;position:absolute;top:49%;left:50%;transform:translate(-50%,-50%);touch-action:none}
+#dial button{width:50px;height:50px;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);justify-content:center}
+#dial button:before{content:'';height:7px;width:7px;border-radius:50%;background:#efeff0;transition:box-shadow .22s,scale .22s}
+#dial button:after{display:none}
+#dial button[aria-pressed=true]:before{outline:1px dotted white;outline-offset:4px}
+#dial button.near:before,#dial button:focus-visible:before{scale:1.3;box-shadow:0 0 0 4px #0e0e0f,0 0 0 5px #fffb,0 0 12px #fff5}
+#dial .hub{cursor:grab}
+#dial .hub:before{height:12px;width:12px}
+#dial.dragging .hub{cursor:grabbing}
+#dial button span,#dial .legend{position:absolute;white-space:nowrap;font:400 clamp(9px,.72vw,14px) Mono,monospace;top:0;letter-spacing:.11em}
+#dial .legend{top:calc(50% + 19px);left:50%;transform:translateX(-50%);letter-spacing:0;color:#bbb;pointer-events:none}
+#dial .lead{display:none;position:absolute;top:50%;left:50%;height:1px;transform-origin:0 0;background:linear-gradient(#fffc,#fff6);pointer-events:none}
+#dial.dragging .lead{display:block}
+#archive.simple #dossier{display:grid;position:absolute;z-index:9;padding:18px;width:clamp(210px,19vw,370px);pointer-events:none;background:#0e0e0ff5;box-shadow:0 0 24px 8px #0e0e0fe0;animation:peek .21s ease-out}
+@keyframes peek{from{opacity:0;translate:0 8px}}
+#dossier small{font:400 11px Mono,monospace;color:#b2b2b4}
+#dossier strong{font:700 clamp(22px,2.1vw,42px)/.97 Space;letter-spacing:-.055em;text-transform:uppercase;margin:9px 0;overflow-wrap:anywhere}
+#dossier p{font:400 clamp(12px,.95vw,18px)/1.36 Space;margin:0 0 1.2em}
+#dossier span{font:12px Mono,monospace;border-bottom:1px solid #fff8;justify-self:start;margin-top:1.5em;padding-bottom:3px}
+@media(max-width:829px),(max-height:539px){
+ #archive.simple h2,#archive.simple #dossier{display:none}
+ #archive.simple #dial{width:min(17vh,38vw);top:26%}
+ #archive.simple #wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));align-content:start;justify-items:center;gap:54px 12px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;inset:43% 3% 14%;padding:16px 0 48px;scrollbar-width:thin}
+ #archive.simple #wall .work{width:min(18vw,74px);position:relative;touch-action:pan-y}
+ #archive.simple #wall .info{width:90px}
+ #archive.simple #indexNote{bottom:5%;font-size:10px}
+ #archive.simple #indexNote span{display:none}
+ #detail h2{font-size:calc(var(--heading)*1.38)}
+}
+@media(max-height:539px){
+ #archive.simple #dial{top:50%;left:16%;width:17vw;max-width:32vh}
+ #archive.simple #wall{inset:18% 3% 19% 34%}
+}
+#archive.simple #wall .info strong{width:100%;text-align:center}
+#archive.simple #wall .info{justify-items:center}
+#archive.simple #dossier{pointer-events:auto;cursor:pointer;background:#0e0e0f;animation:none}
+#archive.simple #dossier:hover span{border-color:#ff4052}
+#archive.simple #dossier:before{content:"";position:absolute;inset:0 -19px}
+#archive.simple #indexNote{bottom:5.7%;color:#fff}
+#archive.simple{z-index:6}
+#archive.simple~#controls:before{display:none}
+#archive.simple~#controls{pointer-events:none}
+#archive.simple~#controls button{pointer-events:auto}
+#archive.simple~#portal{z-index:8}
+#expand{z-index:9}
+@media(max-width:829px),(max-height:539px){
+ #archive.simple #wall{grid-auto-rows:60px;row-gap:39px;padding-bottom:40px}
+ #archive.simple #wall .info strong{font-size:11px}
+ #archive.simple #wall .work{scroll-margin:12px 36px 36px}
+}
+@media(min-width:830px) and (max-height:670px){
+ #archive.simple #wall .work{width:7.4vh}
+ #archive.simple #wall .info strong{font-size:9px}
+}
+#opening{font-weight:650;letter-spacing:-.065em}
+#dial .legend small{display:block;font:10px Mono,monospace;text-align:center;margin-top:3px;color:#aaa}
+#dial.dragging .legend{top:50%;transform:translate(-50%,-50%);color:white;background:#0e0e0f;font:500 16px Space;padding:3px;letter-spacing:-.025em}
+#dial.dragging .hub:before{opacity:0}
+#dial.dragging .lead:before{content:'';position:absolute;right:-5px;top:-5px;width:11px;height:11px;background:white;border-radius:50%}
+@media(min-width:830px) and (min-height:540px){
+ #archive.simple #dial{width:min(14.3vw,23vh)}
+ #dial button span{font-size:clamp(9px,.68vw,14px)}
+}

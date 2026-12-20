@@ -73,7 +73,7 @@ for(let i=0;i<=31;i++)assert(fs.statSync(root+'film/'+String(i).padStart(2,'0')+
 const works=vm.runInNewContext(read('archive.js')+'\nworks');
 for(const work of works){
  assert(work.name && work.question && work.kind && work.brief);
- assert(fs.statSync(root+'art/'+work.art+'.webp').size>0);
+ assert(fs.statSync(root+'art/covers/'+work.art+'.webp').size>0);
 }
 for(const f of ['seal','air','mercury','gel','space','plunge','scatter'])assert(fs.statSync(root+'audio/'+f+'.mp3').size>0);
 console.log('Passed 4K texture, fonts, 14 coils, four meshes, visor rig, 1,701 poses, flight joints, 32 atlases and '+works.length+' projects.');
@@ -142,3 +142,43 @@ for(const name of ['glass','core','speaking','horizon','column','palms']){
 assert(pages.includes('tunetank.com')&&fs.statSync(root+'audio/space.mp3').size>0);
 for(let i=0;i<works.length;i++)assert(route.includes(10.61+2.55*i/Math.max(1,works.length-1)));
 console.log('Spine indices, software renders, ambience credit and individual archive stops passed.');
+
+const groups=new Set(['Apps','Web','Data','Code']);
+const art=new Set(),repos=new Set();
+for(const w of works){
+ assert(groups.has(w.group)&&w.repo&&w.decision);
+ assert(!repos.has(w.repo)&&!art.has(w.art));
+ art.add(w.art);repos.add(w.repo);
+ const image=fs.readFileSync(root+'art/covers/'+w.art+'.webp');
+ assert.equal(image.toString('ascii',8,12),'WEBP');
+ if(w.demo)assert(fs.existsSync(root+'art/'+w.art+'.webp'));
+}
+const place=vm.runInNewContext(read('directory.js')+'\nplacement');
+for(const group of ['All',...groups]){
+ const list=works.filter(w=>group==='All'||w.group===group);
+ const centres=list.map((_,i)=>place(i,list.length));
+ for(const [i,[x,y]] of centres.entries()){
+  assert(x>.04&&x<.96&&y>.14&&y<.84);
+  assert(centres.slice(0,i).every(([a,b])=>Math.abs(x-a)>.062||Math.abs(y-b)>.105));
+ }
+}
+console.log('Unique repository links, cover formats and desktop folder spacing passed.');
+
+// Simulate isolated 100px wheel notches and the subsequent idle snap.
+const input=read('scene.js'),wheel={goal:10.61,works,stage:2,$:()=>({open:false})};
+let clock=0;
+wheel.performance={now:()=>clock};
+wheel.voyage={position:10.61,go:x=>wheel.goal=x};
+vm.runInNewContext(input.slice(input.indexOf('function move(v)'),input.indexOf('hint.onclick='))+
+ '\n'+js.slice(js.indexOf('function settleSlot')),wheel);
+const unit=2.55/(works.length-1);
+for(const sign of [1,-1]){
+ for(let j=1;j<works.length;j++){
+  clock+=500;
+  wheel.steer(sign*100/810);
+  const slot=wheel.settleSlot((wheel.goal-10.61)/unit,sign>0);
+  assert.equal(slot,sign>0?j:works.length-1-j);
+  wheel.goal=wheel.voyage.position=10.61+unit*slot;
+ }
+}
+console.log('Wheel traversal of every project in both directions passed.');

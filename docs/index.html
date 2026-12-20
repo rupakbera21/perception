@@ -44,8 +44,18 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="voyage.css?v=17">
+<link rel="stylesheet" href="archive.css?v=18">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
+ <defs><filter id="fluidLens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB" primitiveUnits="userSpaceOnUse">
+  <feFlood flood-color="#808080" result="still"/>
+  <feImage id="lensMap" width="1" height="1" preserveAspectRatio="none" result="lens"/>
+  <feMerge result="vector"><feMergeNode in="still"/><feMergeNode in="lens"/></feMerge>
+  <feDisplacementMap id="lensWarp" in="SourceGraphic" in2="vector" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+  <feOffset id="neutral"/>
+ </filter></defs>
+</svg>
 <main>
 <canvas id="sky" aria-hidden="true"></canvas><canvas id="stars" aria-hidden="true"></canvas>
 <canvas id="axis" hidden aria-hidden="true"></canvas><canvas id="wake" aria-hidden="true"></canvas>
@@ -112,6 +122,6 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
  </svg>
 </button>
 </main>
-<script src="fluid.js?v=17"></script><script src="flight.js?v=17"></script><script src="water.js?v=17"></script><script src="watcher.js?v=17"></script><script src="sound.js?v=17"></script><script src="chrome.js?v=17"></script><script src="icosahedron.js?v=17"></script><script src="actor.js?v=17"></script><script src="score.js?v=17"></script><script src="archive.js?v=17"></script><script src="lettering.js?v=17"></script><script src="cosmos.js?v=17"></script><script src="voyage.js?v=17"></script><script src="scene.js?v=17"></script>
+<script src="fluid.js?v=17"></script><script src="flight.js?v=17"></script><script src="water.js?v=18"></script><script src="watcher.js?v=17"></script><script src="sound.js?v=17"></script><script src="chrome.js?v=17"></script><script src="icosahedron.js?v=17"></script><script src="actor.js?v=17"></script><script src="score.js?v=17"></script><script src="directory.js?v=18"></script><script src="archive.js?v=18"></script><script src="lettering.js?v=18"></script><script src="cosmos.js?v=18"></script><script src="voyage.js?v=18"></script><script src="scene.js?v=18"></script>
 </body>
 </html>

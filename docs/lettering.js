@@ -19,7 +19,7 @@ function communicator(){
  toggle.onclick=()=>{cue('reform');switchTo(!active)};
  function answer(text){
   const q=text.toLowerCase();
-  const work=works.find(w=>q.includes(w.name.toLowerCase())||(w.art!=='clear'&&q.includes(w.art)));
+  const work=works.find(w=>q.includes(w.name.toLowerCase())||(w.art==='notice'&&q.includes('notice')));
   if(work)return /how|feature|design/.test(q)?work.decision:work.brief;
   if(/gst|tax/.test(q))return works[0].brief;
   if(/pollution|air quality/.test(q))return works[1].brief;
@@ -28,7 +28,7 @@ function communicator(){
   if(/design|inspir|perception|stack|tool|code|built|tech/.test(q))return 'I built Perception with WebGL, JavaScript and Web Audio. As you dive deeper, the stars bend and the music loses its high frequencies.';
   if(/educat|study|college|university|background|student|degree/.test(q))return 'I study computer science at St. Xavier’s University in Kolkata.';
   if(/who|about you|yourself|name|hello|^hi\b|what do you do/.test(q))return 'I’m Rupak Bera, a creative designer and computer science student. I build interactive experiences for the web.';
-  if(/work|project|portfolio|show/.test(q))return 'My selected projects are '+works.map(w=>w.name).join(', ')+'. Ask me about any of them.';
+  if(/work|project|portfolio|show/.test(q))return 'There are '+works.length+' projects on the spine. Try asking about NoticeSaathi, Clearday or ElectED.';
   return 'I can answer questions about my work, background and this site. Try “How did you build Perception?”'
  }
  form.onsubmit=e=>{

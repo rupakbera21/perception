@@ -159,8 +159,12 @@ function journey(){
     if(goal>9.64&&goal<10.5)goal=10.61;
     if(goal>15.5&&goal<16.68)goal=end;
    }
+   if(goal>10.61&&goal<13.16&&!swiping&&!gallery.simple&&now-lastInput>165){
+    const step=2.55/Math.max(1,works.length-1);
+    goal=10.61+step*settleSlot((goal-10.61)/step,forward);
+   }
    const before=at,diff=goal-at;
-   const limit=shortcutMode?9:goal<at?1.77:at<1.17?.69:at<3.1?.44:at<5.22?.56:at<7.72?.46:
+   const limit=shortcutMode?9:at>=10.61&&at<=13.16?.62:goal<at?1.77:at<1.17?.69:at<3.1?.44:at<5.22?.56:at<7.72?.46:
      at<9.22?.66+.56*step(7.97,8.87,at):at<10.83?.46:at<11.55?.32:at<12.68?.63:at<15.61?.38:.49;
    at=calm?goal:at+Math.sign(diff)*Math.min(Math.abs(diff)*(1-Math.exp(-(6+5*step(7.9,8.53,at)*step(9.6,9.16,at))*dt)),dt*limit);
    if(Math.abs(at-goal)<.0006)at=goal;
@@ -236,4 +240,13 @@ function journey(){
   return true
  }
  return {paint,reset,advance,go,end,get simple(){return gallery.simple},browse:gallery.browse,get position(){return at},get inDetail(){return direction!==0||details.open||menu.open},get modal(){return details.open},cancel:close}
+}
+
+// A single mouse-wheel notch often covers only a third of a stop.
+// Give it enough momentum to settle on the next work in either direction.
+function settleSlot(slot,forward){
+ const fraction=slot-Math.floor(slot);
+ if(fraction<.21)return Math.floor(slot);
+ if(fraction>.79)return Math.ceil(slot);
+ return forward?Math.ceil(slot):Math.floor(slot)
 }

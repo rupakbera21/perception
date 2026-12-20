@@ -158,3 +158,58 @@ function waterSurface(){
  }
  return {upload,resize,target,tick,at,shimmer,get dx(){return dx},get dy(){return dy},get light(){return light},get clear(){return clear},get volume(){return volume}};
 }
+
+// Refract the composed scene, including live type and the separate GPU surfaces.
+// Bake the optical profile once. Animate only its bounds and strength, avoiding
+// a canvas readback or an encoded image upload on every pointer event.
+function lensSurface(){
+ const surface=document.querySelector('main'),map=$('lensMap'),warp=$('lensWarp');
+ const tile=document.createElement('canvas'),s=320;
+ tile.width=tile.height=s;
+ const c=tile.getContext('2d'),field=c.createImageData(s,s);
+ for(let j=0,k=0;j<s;j++)for(let i=0;i<s;i++,k+=4){
+  const x=(i+.5)*2/s-1,y=(j+.5)*2/s-1,r=Math.hypot(x,y);
+  // The inner fold reverses the image briefly, then an unbroken shoulder
+  // returns it to the undisturbed plane without a hard circular boundary.
+  const q=r+.023*Math.sin(5*y+3*x)*Math.sin(6*x-2*y);
+  const f=(1-ease((r-.32)/.66))*(1.59*Math.exp(-q*q*6.2)+
+    .38*Math.sin(23*q-.84)*Math.exp(-((q-.36)**2)*13)+.12);
+  const curl=(1-ease(r/.86))*.24;
+  field.data[k]=128-253*(x*f-y*curl);
+  field.data[k+1]=128-253*(y*f+x*curl);
+  field.data[k+3]=255;
+ }
+ c.putImageData(field,0,0);map.setAttribute('href',tile.toDataURL());
+ let x=0,y=0,a=0,b=0,pressure=0,stretch=0,stamp=-1000,active=false;
+ function pull(X,Y,now){
+  if(now-stamp>340){x=X;y=Y;a=X;b=Y}
+  const speed=Math.hypot(X-a,Y-b)/Math.max(5,now-stamp);
+  pressure=Math.min(1,pressure+Math.min(.42,.007*Math.hypot(X-a,Y-b)+.028*speed));
+  a=X;b=Y;stamp=now;
+ }
+ function frame(now,dt,deep,off){
+  if(calm)return;
+  const t=dt*(deep?.58:1);
+  if(off)pressure=0;
+  if(now-stamp>42)pressure*=Math.exp(-4.7*t);
+  const dx=a-x,dy=b-y,lag=1-Math.exp(-t*13);
+  x+=lag*dx;y+=lag*dy;
+  stretch+=(pressure-stretch)*(1-Math.exp(-t*16));
+  if(off||stretch<.008&&pressure<.008){
+   if(active)surface.style.filter='';
+   active=false;stretch=0;return;
+  }
+  if(!active){surface.style.filter='url(#fluidLens)';active=true}
+  const radius=Math.min(218,Math.max(75,innerWidth*.131),innerHeight*.29);
+  const base=radius*(.68+.32*stretch);
+  const w=base+Math.min(radius*.56,Math.abs(dx)*.43),h=base+Math.min(radius*.52,Math.abs(dy)*.43);
+  map.setAttribute('x',x-w);map.setAttribute('y',y-h);
+  map.setAttribute('width',w*2);map.setAttribute('height',h*2);
+  const scale=radius*1.52*stretch;
+  warp.setAttribute('scale',scale);
+  // 8-bit neutral gray is 128/255. Remove the resulting half-step drift.
+  const offset=-scale/510;
+  $('neutral').setAttribute('dx',offset);$('neutral').setAttribute('dy',offset);
+ }
+ return {pull,frame}
+}

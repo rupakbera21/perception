@@ -8,7 +8,7 @@ Choose whether to use sound before the countdown. As the icosahedron passes the 
 
 - Scroll, swipe vertically, use the arrow keys or press the chapter button to travel. The upper-left button toggles fullscreen or hides the controls if fullscreen is unavailable. **M** toggles audio.
 - Follow the crimson thread through the black hole. In first person, descend the spine or drag horizontally to rotate between projects. Click a project to open its case study.
-- **Enter simple view** is available inside the portal. **Back to spine** restores the spiral. **Exit** rejoins the flight in space.
+- **Enter simple view** is available inside the portal. Drag the central dot to Work for all projects or to a category to filter. You can also tap labels directly. On desktop the other three spokes open the character, contact scene and spine. Hover to preview a project, or tap a folder to open it. Next steps through the active group. **Back to spine** restores the spiral at the selected project. **Exit** rejoins the flight in space.
 - **///** opens project shortcuts, contact and music credits. **Home** and **End** jump to the monogram and the contact scene.
 - In the final scene click the monogram or **Ask Rupak**. Rub the glass to expose the underlying circuitry. The portrait answers from a local set of portfolio facts and reads replies with browser speech synthesis when available and enabled. **Let’s talk** opens GitHub.
 
@@ -33,12 +33,12 @@ The `docs/` directory contains the complete static site and can be served direct
 | chrome.js, fluid.js, flight.js, stream.js | Mercury shaders, flyby and worker |
 | water.js, watcher.js, cosmos.js | Fluid displacement, stars, black hole, glass portrait and spine |
 | voyage.js, actor.js | Camera and character choreography, joint animation and visor |
-| archive.js, lettering.js | Project data, the two viewing modes and local Q&A |
+| archive.js, archive.css, directory.js, lettering.js | Project data, the two viewing modes and local Q&A |
 | score.js, sound.js | Gapless music scheduling, low-pass modulation, echoes, pressure pulses and pointer sound |
 
 ## Add a project
 
-Add a WebP cover in `docs/art/` and one entry to `works` in `docs/archive.js`. Include `name`, `question`, `art` (the filename without extension), `alt`, `kind`, `brief` and `decision`. Optionally supply a `repo` under rupakbera21, a full `live` URL and a `media` array. Each additional screen uses `{file, alt}` with a relative path. Add `video: true` for a clip. Both views share the same list and generate their stops from it.
+Add a landscape WebP illustration in `docs/art/covers/` and one entry to `works` in `docs/archive.js`. Include a public GitHub `repo`, `group` (Apps, Web, Data or Code), `name`, `question`, `art` (the filename without extension), `alt`, `kind`, `brief` and `decision`. Set `demo: true` only for projects with an interactive example and an additional screenshot in `docs/art/`. Card titles render over the cover as live text. Optionally supply a full `live` URL and a `media` array. Each additional screen uses `{file, alt}` with a relative path. Add `video: true` for a clip. Both views share the same list and generate their stops from it.
 
 The `rig/` directory holds the packed 55-joint character, visor, alloy body, tendrils, spine mesh and textures. Browsers without WebGL 2 use pre-rendered views and a sequence of 384 poses from `film/`. To prepare a replacement spine with Blender, run `blender -b -t 4 -P tools/spine.py -- human-spine.glb` from the repository root. Supply the source GLB separately.
 
