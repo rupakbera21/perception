@@ -1,25 +1,17 @@
-// Project stops share the same reversible brake, shoulder pass and eye view.
-// The outboard shoulder exits the frame before the hands enter from below.
-const projectStart=10,projectGap=1.65;
+// One physical stop for the entire archive. Zoom is controlled by Explore.
+const archiveStop=10.15, endStop=12.7;
 function approach(x){
- const track=(x-projectStart)/projectGap;
- const i=Math.max(0,Math.min(2,Math.round(track))),d=x-projectStart-i*projectGap;
- const side=i%2?1:-1;
- function ramp(a,b){const v=Math.min(1,Math.max(0,(Math.abs(d)-a)/(b-a)));return v*v*(3-2*v)}
- const brake=ramp(.355,.65),dolly=ramp(.37,.143);
- const flight=Math.sin(track*Math.PI);
- const turn=Math.cos(track*Math.PI);
- return {i,d,side,track,hover:1-brake,dolly,eye:Math.abs(d)<=.148,hands:1-ramp(.018,.148),
-  bank:flight,turn};
+ const ramp=(a,b)=>{const v=Math.min(1,Math.max(0,(x-a)/(b-a)));return v*v*(3-2*v)}
+ return {hover:ramp(9.32,9.98),bank:Math.sin((x-10)*1.91)*(1-ramp(9.32,9.98)),
+  side:1,turn:Math.cos((x-10)*1.91),dolly:0};
 }
-// x is measured in chapters. Keep every pose reversible, including a project release.
 function choreography(data,x,time,release=0,still=false,look=0){
  const {sin:S,cos:C,PI}=Math;
  const shot=approach(x),hover=shot.hover,travel=still?0:Math.max(0,x-8.25);
  const steer=shot.bank,side=shot.side;
  function step(a,b,x0=x){let q=Math.max(0,Math.min(1,(x0-a)/(b-a)));return q*q*(3-2*q)}
  const orbit=step(2.85,5.25),full=step(3.46,5.07),turn=step(5.36,6.94),takeoff=step(7.67,8.56),fly=step(7.78,8.63);
- const t=step(5.12,7.66)*(1-step(.035,.58,release));
+ const t=step(5.12,7.66);
  const winding=step(4.42,6.48)*(1-release),cruise=step(8.55,9.7);
  const clock=still?0:time,breath=S(clock*1.92),reach=S(turn*PI),lift=step(3.84,5.38);
  // The first contraction starts at the ankle. The ribs open as the wave hits
@@ -48,7 +40,7 @@ function choreography(data,x,time,release=0,still=false,look=0){
  if(j==48||j==52)a=rot((j==48?.28:.1)*lift+(j==48?.81:.32)*brace+(j==48?.32:.85)*coil+(j==48?.14:.08)*fly);
  if(j==49||j==53)a=rot(.32*lift+.47*fly+.18*brace);
  // Hips lead the bank, followed by the shoulder and the wrist. At a stop
- // one knee folds, elbows drop and the head turns toward the approaching page.
+ // one knee folds and the outstretched arm follows the selection.
  const leg=j<51?1:-1;
  if(j===1)a=rot(-.11*hover,.13*yawBank,.065*air*flutter);
  if(j===3)a=mul(a,rot(-.065*air*C(beat)+.15*hover,-.21*yawBank-.22*side*hover,.13*yawBank));
@@ -59,17 +51,28 @@ function choreography(data,x,time,release=0,still=false,look=0){
  if(j===47||j===51)a=mul(a,rot(-leg*.22*air*S(beat-.37)-.36*hover*(.63+.49*leg*side),.09*yawBank,leg*.065*course+.21*yawBank));
  if(j===48||j===52)a=mul(a,rot(.17*air*(1+leg*S(beat-.72))+.43*hover*(.52+.5*leg*side)));
  if(j===49||j===53)a=mul(a,rot(.12*leg*air*S(beat-.93)-.3*hover,.12*yawBank));
+ // Draw a filament out of the temple, then pull the wrist away.
+ const pinch=step(6.86,7.29)*step(7.78,7.33);
+ const extend=step(7.31,7.75)*step(8.24,7.84);
+ const listen=hover*(1-step(10.77,11.7));
+ if(j===10)a=mul(a,rot(0,-.43*pinch,.96*pinch+.37*extend));
+ if(j===11)a=mul(a,rot(0,-.81*pinch,2.04*pinch+.33*extend));
+ if(j===12)a=mul(a,rot(-.47*pinch,.12*pinch,-.16*pinch));
+ if(j===29)a=mul(a,rot(-.15*listen,.48*listen,(-1.33+.16*look)*listen));
+ if(j===30)a=mul(a,rot(.21*listen,.03*listen,-.19*listen));
+ if(j===6)a=mul(a,rot(.13*listen,-.38*look*listen,0));
+ if(j===4)a=mul(a,rot(0,-.19*listen*look,.04*listen*look));
  a[12]=x-a[0]*x-a[4]*y-a[8]*z;a[13]=y-a[1]*x-a[5]*y-a[9]*z;a[14]=z-a[2]*x-a[6]*y-a[10]*z;
  l.push(j?mul(l[data.parent[j]],a):a)
  });
- let yaw=still?0:-.82*bow-2*PI*(orbit+turn)-PI*takeoff+.078*S((Math.min(x,9.7)-8)*5)*fly+.21*coil+.18*yawBank-.54*side*hover;
+ let yaw=still?0:-.82*bow-2*PI*(orbit+turn)-PI*takeoff+.078*S((Math.min(x,9.7)-8)*5)*fly+.21*coil+.18*yawBank-.39*side*hover+3.44*step(10.73,11.97);
  let pitch=still?0:(-.06-.19*S(orbit*2*PI)+.24*S(turn*2*PI))*(1-fly);
  let o=mul(rot(pitch,yaw,.077*S(orbit*2*PI)+.11*S(turn*2*PI)-.078*fly+.082*lean),rot((still?0:1.32)*fly-(.16*course+1.13*hover)*(still?0:1),0,.12*fly-.1*roll+.27*lean-.12*course+.37*yawBank+.08*air*flutter+.08*hover));
  let a=l[6],head=[0,.906,.002,1],focus=[0,1,2].map(i=>head.reduce((v,n,j)=>v+n*a[i+4*j],0));
  let framing=(1-full)*(1-step(2.99,4.1)*.23);
  let scale=1.56+framing*(3.6+1.05*bow)+.037*turn-.07*fly+.065*reach;
  let camera=[focus[0]*(1-full),.49+(.854-.49)*(1-full)-.01*lift,.001+focus[2]*(1-full),scale];
- if(shot.eye)camera=[shot.hands,still?0:look,release,-1];
+
  return {bones:l.flat(),orbit:[0,1,2,4,5,6,8,9,10].map(i=>o[i]),camera,t,clock,winding};
 }
 // One arrival field drives both skins, the free strands and the closing rim.
@@ -143,22 +146,6 @@ void main(){
  }
  P=pos;UV=tex;W=orbit*((m*vec4(p,1.)).xyz-camera.xyz);N=orbit*mat3(m)*normal;
  gl_Position=vec4(W.xy*camera.w,-W.z,1.-W.z*.38);
- // Both views use the same skinned meshes. For the eye view, orient each
- // forearm from wrist space and project along the forward gaze.
- if(camera.w<0.){
-  float side=sign(pos.x),q=camera.x,reach=smoothstep(.0,.29,camera.z)*(1.-smoothstep(.35,.79,camera.z));
-  float bank=clock*1.47+side;
-  vec3 u=normalize(vec3(side*(.58+reach*.47+.035*sin(bank)),.66+.06*cos(bank)+.14*reach,-1.06));
-  vec3 v=normalize(vec3(-side*.12+.11*sin(bank*.7),1.,.75));
-  vec3 lateral=normalize(cross(side*u,v));
-  v=cross(lateral,side*u);
-  mat3 eye=mat3(side*u,v,lateral);
-  vec3 local=p-vec3(side*.354,.779,-.014);
-  vec3 wrist=vec3(-side*(.181-.021*reach)+.006*camera.y,-.29+.161*q+.027*reach+.004*sin(bank),-.432);
-  W=wrist+eye*local;
-  N=eye*normal;
-  gl_Position=vec4(1.94*W.xy,-1.22*W.z-.22,-W.z);
- }
 }`;
 const fragmentActor=`#version 300 es
 precision highp float;
@@ -176,30 +163,24 @@ void main(){
  vec3 n=normalize(N),V=normalize(vec3(0.,0.,2.63)-W);if(dot(n,V)<0.)n=-n;
  float x=abs(P.x),h=P.y;
  float edge=t-arrival(P)+.007*sin(P.x*241.+h*182.+clock*3.);
- if(camera.w<0.){
-  if(x<.173||h<.65||mask>1.5)discard;
-  V=normalize(-W);
-  edge=.23-camera.z*.93+(.391-x)*1.1+.012*sin(134.*P.z+P.x*89.+clock*2.);
- }
  vec3 ink=texture(img,UV).rgb;
  if(mask>2.5){
   if(t>.968)discard;
-  float u=abs(UV.x*2.-1.),v=UV.y;
-  float border=min(min(v,1.-v),3.4*(1.-u));
   vec3 metal=steel(n,V);
-  vec3 refl=reflect(-V,n);
-  float stripe=ridge(refl.y-.32*refl.x-.55,.092);
-  float soft=ridge(refl.y-.4*refl.x+.51,.32);
-  vec3 glass=vec3(.018,.018,.032)+metal*vec3(.105,.12,.15)
-   +vec3(.31,.34,.4)*stripe+vec3(.076,.079,.1)*soft;
-  float groove=.40+.21*u+.039*sin(7.*u);
-  float line=ridge(v-groove,.018)*(1.-smoothstep(.71,.91,u));
-  float light=ridge(v-groove,.105);
-  float pulse=ridge(u-.52-.45*sin(clock*2.3),.12);
-  glass+=vec3(1.,.012,.047)*(.42*light+line)+vec3(1.,.4,.34)*line*(.45+.54*pulse);
-  float trim=1.-smoothstep(.063,.077,border);
-  vec3 finish=mix(glass,metal*.83+vec3(.135,.14,.155),trim);
-  finish+=vec3(.81,.028,.04)*ridge(border-.117,.011)*smoothstep(.45,.76,u);
+  vec3 r=reflect(-V,n);
+  float stripe=ridge(r.y-.32*r.x-.55,.092);
+  float soft=ridge(r.y-.4*r.x+.51,.32);
+  vec3 glass=vec3(.012,.013,.023)+metal*vec3(.078,.09,.12)
+   +vec3(.27,.29,.34)*stripe+vec3(.076,.079,.1)*soft;
+  vec3 finish=mix(glass,metal*.79+vec3(.13,.14,.15),smoothstep(.09,.67,UV.x));
+  // A reflection of the split monogram glides across the dark lens.
+  vec2 q=vec2((r.x+.11*sin(clock*.49))*.79,r.y*.97+.09);
+  float base=1.-smoothstep(.126,.138,abs(q.y));
+  float cut=q.x<0.?max(q.y,-q.y+(-q.x-.19)*.54):abs(q.y)-q.x+.224;
+  float mark=base*smoothstep(.03,.037,abs(q.x))*(1.-smoothstep(.302,.31,abs(q.x)))*smoothstep(-.008,.008,cut);
+  finish+=vec3(.12,.13,.16)*mark*(1.-smoothstep(.08,.45,UV.x));
+  float beat=pow(max(0.,cos(clock*2.)),120.)+pow(max(0.,cos(clock*2.-.52)),120.);
+  finish+=vec3(1.,.022,.054)*smoothstep(.04,.42,UV.y)*(.71+.65*beat);
   frag=vec4(mix(finish,metal,smoothstep(.816,.915,t)),1.);
   return;
  }
@@ -211,7 +192,7 @@ void main(){
   float gleam=ridge(dot(n,normalize(vec3(.24,-.68,.5)))-.32,.085);
   frag=vec4(specular+vec3(.83,.012,.034)*gleam,1.);return;
  }
- if(mask>.5 && edge<-.008 && (t<.984||camera.w<0.))discard;
+ if(mask>.5 && edge<-.008 && t<.984)discard;
  if(mask<.5 && (edge>.139||(t>.985&&camera.w>=0.)))discard;
  float key=sat(dot(n,normalize(vec3(-.35,.38,.9))));
  float rim=pow(1.-sat(dot(n,V)),3.);
@@ -247,17 +228,12 @@ void main(){
 // Use the same revision for rig metadata, buffers and software frames.
 const actorRevision=typeof document==='undefined'?'':new URL(document.currentScript.src).search;
 const poseAtlas=k=>'film/'+String(k).padStart(2,'0')+'.webp'+actorRevision;
-const filmStart=1.8+216*7.9/240,filmEnd=projectStart+2*projectGap;
-const lastPose=384,lastFilm=33;
+const filmStart=1.8+216*7.9/240,filmEnd=endStop;
+const lastPose=383,lastFilm=31;
 function frameIndex(x,release,still){
  if(still&&x<filmStart)return x<4?30:x<6?105:x<8?183:215;
  if(x<filmStart)return Math.max(0,Math.round((x-1.8)*240/7.9));
- if(release>0)return lastPose+Math.round(23*release);
- const raw=216+(x-filmStart)*(lastPose-216)/(filmEnd-filmStart);
- const i=Math.round(raw),view=approach(x);
- const sampled=approach(filmStart+(i-216)*(filmEnd-filmStart)/(lastPose-216));
- if(view.eye!==sampled.eye)return i+Math.sign(raw-i);
- return i;
+ return Math.min(lastPose,Math.round(216+(x-filmStart)*(lastPose-216)/(filmEnd-filmStart)));
 }
 function cast(canvas){
  let gl=canvas.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true}),render=null;
@@ -289,15 +265,14 @@ function cast(canvas){
    return {vao,count:faces.length,tex:textures[k===1?1:0]};
   });
   const u={};for(const k of ['camera','bones[0]','orbit','t','clock','mask','winding'])u[k]=gl.getUniformLocation(pg,k);
-  return (x,time,release)=>{
-   const size=Math.min(1440,Math.round(Math.min(W*1.25,H*1.2)));
+  return (x,time,release,look)=>{
+   const size=Math.min(1280,Math.round(Math.min(W*1.72,H*1.12)));
    if(canvas.width!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size)}
-   const p=choreography(data,x,time,release,calm,mx);
+   const p=choreography(data,x,time,release,calm,look);
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.uniformMatrix4fv(u['bones[0]'],false,p.bones);gl.uniformMatrix3fv(u.orbit,false,p.orbit);
    gl.uniform4fv(u.camera,p.camera); gl.uniform1f(u.t,p.t);gl.uniform1f(u.clock,p.clock);gl.uniform1f(u.winding,p.winding);
    models.forEach(({vao,count,tex},k)=>{
-    if(p.camera[3]<0&&k>1)return;
     if((k===3&&p.t>.968)||(k===0&&p.t>.985)||(k===1&&p.t<.003))return;
     if(k===2&&(p.t>.995||p.t<.003&&p.winding===0))return;
     gl.bindTexture(gl.TEXTURE_2D,tex);gl.bindVertexArray(vao);gl.uniform1f(u.mask,k);gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0);
@@ -316,7 +291,7 @@ function cast(canvas){
    return cache.get(k);
   }
   // Leave the large atlases encoded until the camera approaches them.
-  const warm=[0,1,lastFilm];
+  const warm=[0,1,2,22,lastFilm];
   function next(){if(warm.length)get(warm.shift()).decode().catch(()=>{}).then(next)}
   next();
   // Prime the HTTP cache in order, without retaining decoded RGBA for the whole film.
@@ -334,9 +309,9 @@ function cast(canvas){
    if(flight){get(page+2);get(page-2)}
    for(const k of cache.keys())if(Math.abs(k-page)>(flight?2:1)&&k!==lastFilm)cache.delete(k);
    if(!cache.get(page).naturalWidth){
-    if(prior>=0)return;
+    if(prior>=0)return false;
     const ready=[...cache.keys()].filter(k=>Math.abs(page-k)<=1&&cache.get(k).naturalWidth).sort((a,b)=>Math.abs(a-page)-Math.abs(b-page));
-    if(!ready.length)return;i=ready[0]*12;
+    if(!ready.length)return false;i=ready[0]*12;
    }
    if(prior===i)return;prior=i;
    const frame=get(i/12|0),n=frame.naturalWidth/4;
@@ -349,17 +324,18 @@ function cast(canvas){
   canvas.onwebglcontextrestored=()=>rig().then(fn=>render=fn).catch(film);
   rig().then(fn=>render=fn).catch(film)
  }else film();
- return (x,t,release,cx,cy,size,alpha)=>{
+ return (x,t,release,cx,cy,size,alpha,look=mx)=>{
   if(!render&&x>1)film();
   const el=render?canvas:holder;
   if(holder)holder.hidden=!!render||alpha<=0;
   canvas.hidden=!render||alpha<=0;
   if(!el||alpha<=0)return;
+  // Keep the last good framing while a new frame sheet decodes.
+  if(!render&&fallback(x,t,release)===false)return false;
   el.style.width=el.style.height=size/dpr+'px';
   el.style.transform='translate3d('+((cx-size*.5)/dpr)+'px,'+((cy-size*.5)/dpr)+'px,0)';
   el.style.opacity=alpha;
-  const fade=85+27*ease((x-3.7)/.88);
-  el.style.maskImage='linear-gradient(black '+(fade-9)+'%, transparent '+fade+'%)';
-  (render||fallback)?.(x,t,release);
+  render?.(x,t,release,look);
+  return !!render;
  };
 }

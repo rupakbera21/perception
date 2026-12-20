@@ -1,5 +1,5 @@
-// Both pieces run on the same beat. Exposure crossfades them and opens the filter.
-let audio,mix,below,inside,cutoff,enabled=false,timer,beat=0,nextBeat=0,lastMix=-1,clickBuffer,lastBloom=0;
+// The Reaper and surface have separate envelopes from the music.
+let audio,mix,enabled=false,timer,clickBuffer;
 // Quietly preload the encoded layers. Only decode after opting into sound.
 const clips={};
 for(const name of ['undertow','mercury','gel']){
@@ -118,63 +118,19 @@ function typing(ch,at){
  voice(mix,f,at,.045,.039,f*.66,.002,'triangle');
  voice(mix,2.31*f,at,.028,.012,1.95*f,.002);
 }
-const keys=[293.66,440,587.33,659.26,880,783.99,523.25,349.23];
-const score=[0,2,1,3,4,3,2,1,5,3,6,7,2,6,1,3];
-function schedule(){
- if(!enabled||document.hidden)return;
- let now=audio.currentTime;
- if(nextBeat<now)nextBeat=now+.02;
- while(nextBeat<now+.14){
-  const at=nextBeat,p=beat%16,f=keys[score[p]];
-  if(p%8===0||p%8===1){
-   let amp=p%8?.055:.098;
-   voice(below,126,at,.85,amp,45);
-   voice(below,261,at,.5,.28*amp,106);
-  }
-  const pan=.56*Math.sin(beat*2);
-  voice(inside,f,at,1.85,.068,f*.998,.019,'sine',pan);
-  voice(inside,f*2.003,at,.65,.018,f*2,.007,'sine',-pan);
-  voice(inside,f,at+.39,.96,.017,f,.031,'sine',-pan);
-  if(!(p%4)){
-   const bass=[73.42,87.31,65.41,55][p/4];
-   for(let n of [1,2.002,3,4.99])voice(inside,bass*n,at,2.8,.105/n,bass*n*.999,.22);
-  }
-  nextBeat+=.283;beat++;
- }
-}
-function exposureSound(depth){
- if(!enabled||Math.abs(depth-lastMix)<.001)return;
- const at=audio.currentTime;
- const tau=depth>lastMix?.088:.24;
- inside.gain.setTargetAtTime(depth,at,tau);
- below.gain.setTargetAtTime(1-.86*depth,at,tau);
- cutoff.frequency.setTargetAtTime(275+5200*depth*depth,at,tau);
- if(depth>.22&&lastMix<=.22&&at-lastBloom>1.35){
-  lastBloom=at;
-  [440,659.26,880,1174.66].forEach((f,j)=>voice(inside,f,at+.055*j,.76,.064,f,.008,'sine',j*.3-.45));
- }
- lastMix=depth;
-}
 function startSceneSound(){
  if(!enabled)return;
- joinPour();lastMix=-1;exposureSound(water.volume);
- schedule();timer=setInterval(schedule,75);
+ joinPour();lastGain=-1;
+ clearInterval(timer);schedule();timer=setInterval(schedule,1000);
 }
 function sound(on){
  if(on&&!audio){
   try{
    audio=new AudioContext();mix=audio.createGain();mix.gain.value=0;const limit=audio.createDynamicsCompressor();limit.threshold.value=-8;limit.knee.value=5;limit.ratio.value=8;limit.attack.value=.004;limit.release.value=.22;mix.connect(limit).connect(audio.destination);
-   below=audio.createGain();below.connect(mix);
-   cutoff=audio.createBiquadFilter();cutoff.type='lowpass';cutoff.frequency.value=275;
-   inside=audio.createGain();inside.gain.value=0;inside.connect(cutoff).connect(mix);
    clickBuffer=audio.createBuffer(1,Math.ceil(audio.sampleRate*.018),audio.sampleRate);
    const data=clickBuffer.getChannelData(0);
    for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.exp(-8*i/data.length);
    startLayers();travelScore();
-   for(let f of [55,73.42,110.3,146.84,147.19]){
-    let o=audio.createOscillator(),g=audio.createGain();g.gain.value=.72/f;
-    o.frequency.value=f;o.connect(g).connect(below);o.start();
-   }
   }catch{on=false}
  }
  enabled=on;clearInterval(timer);
@@ -183,10 +139,10 @@ function sound(on){
   mix.gain.setTargetAtTime(on?.82:0,audio.currentTime,on?.018:.043);
   if(on){
    if(stage===2)startSceneSound();
-   else below.gain.setValueAtTime(0,audio.currentTime);
+   else scoreBus.gain.setValueAtTime(0,audio.currentTime);
   }
   else{
-   quietDrag();for(const v of Object.values(voices))v.g.gain.setTargetAtTime(0,audio.currentTime,.04);inside.gain.setTargetAtTime(0,audio.currentTime,.025);
+   quietDrag();for(const v of Object.values(voices))v.g.gain.setTargetAtTime(0,audio.currentTime,.04);scoreBus.gain.setTargetAtTime(0,audio.currentTime,.025);lastGain=-1;
    if(metalPlayer){metalPlayer.stop(audio.currentTime+.24);metalPlayer=null}
   }
  }

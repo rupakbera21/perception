@@ -48,30 +48,62 @@ for(let i=0;i<=1330;i++){
  assert(p.t>=0 && p.t<=1);
  if(i<=510)assert.equal(p.t,0);
  if(i>=770)assert.equal(p.t,1);
- if(i>=800){
-  const x=i/100,view=ctx.approach(x);
-  assert(view.eye?p.camera[3]===-1:p.camera[3]>1 && p.camera[3]<2);
-  const frame=ctx.frameIndex(x,0,false);
-  assert(frame>=0&&frame<=384);
-  if(frame>=216)assert.equal(ctx.approach(8.91+(frame-216)*4.39/168).eye,view.eye);
- }
+ if(i>=800)assert(p.camera[3]>1 && p.camera[3]<2);
+ const frame=ctx.frameIndex(i/100,0,false);
+ assert(frame>=0&&frame<=383);
  assert(p.winding>=0 && p.winding<=1);
 }
-assert.equal(ctx.choreography(data,10,0,1).t,0);
-for(const stop of [10,11.65,13.3]){
- const hover=ctx.approach(stop-.35);
- assert.equal(hover.hover,1);
- assert.equal(hover.eye,false);
- assert.equal(ctx.approach(stop).hands,1);
- assert.equal(ctx.approach(stop-.73).hover,0);
- assert.equal(ctx.choreography(data,stop,0).camera[3],-1);
- assert.equal(ctx.frameIndex(stop,1,false),407);
- for(const j of [3,10,12,29,31,47,48,51,52]){
-  const motion=t=>ctx.choreography(data,stop-.71,t).bones.slice(j*16,j*16+16);
-  assert.notDeepEqual(motion(0),motion(.6));
- }
+assert.equal(ctx.approach(9.28).hover,0);
+assert.equal(ctx.approach(10.15).hover,1);
+assert.equal(ctx.frameIndex(12.7,0,false),383);
+for(const j of [3,10,12,29,31,47,48,51,52]){
+ const motion=t=>ctx.choreography(data,8.88,t).bones.slice(j*16,j*16+16);
+ assert.notDeepEqual(motion(0),motion(.6));
 }
-for(let i=0;i<=33;i++)assert(fs.statSync(root+'film/'+String(i).padStart(2,'0')+'.webp').size>0);
-for(const f of ['notice','clear','elected'])assert(fs.statSync(root+'art/'+f+'.webp').size>0);
-for(const f of ['seal','air','orbit','flight','mercury','gel','undertow','plunge','leaf'])assert(fs.statSync(root+'audio/'+f+'.mp3').size>0);
-console.log('4K texture, fonts, 14 coils, continuous chase camera, four meshes, head-mounted visor, rig weights, 1,331 poses, three hover and FPV approaches, joint motion, project release, 34 fallback atlases, screens and sound assets passed.');
+for(let i=0;i<=31;i++)assert(fs.statSync(root+'film/'+String(i).padStart(2,'0')+'.webp').size>0);
+const works=vm.runInNewContext(read('archive.js')+'\nworks');
+for(const work of works){
+ assert(work.name && work.question && work.kind && work.brief);
+ assert(fs.statSync(root+'art/'+work.art+'.webp').size>0);
+}
+for(const f of ['seal','air','mercury','gel','undertow','plunge'])assert(fs.statSync(root+'audio/'+f+'.mp3').size>0);
+console.log('Passed 4K texture, fonts, 14 coils, four meshes, visor rig, 1,331 poses, flight joints, 32 atlases and '+works.length+' projects.');
+
+// Simulate the Web Audio clock across the loop. Check ordering and falloff
+// without downloading the assets or having to listen through eight minutes.
+const starts=[],voices=[],pages=read('index.html');
+const graph={audio:{currentTime:0,decodeAudioData:async b=>b,
+ createGain:()=>({connect(){return this},gain:{setValueAtTime(){},linearRampToValueAtTime(){}}}),
+ createBufferSource(){
+  const source={connect(g){return g},start(at){starts.push(at)},stop(at){this.stopTime=at}};
+  voices.push(source);return source
+ }},
+ fetch:async path=>({ok:true,arrayBuffer:async()=>path}),document:{hidden:false},enabled:true};
+const play=vm.runInNewContext(read('score.js')+'\n({schedule,playlist,active:()=>deck})',graph);
+async function testAudio(){
+ const order=['digitaldeath','likeamelody','loop','digitaldeath'];
+ for(const [i,id] of order.entries()){
+  const old=play.active();
+  if(old){
+   graph.audio.currentTime=old.join-35;
+   play.schedule();await new Promise(setImmediate);
+   assert.equal(play.active(),old);
+   graph.audio.currentTime+=2;
+  }
+  play.schedule();play.schedule();await new Promise(setImmediate);
+  const current=play.active();
+  assert.equal(voices.length,i+1);
+  assert.equal(current.track.slug,id);
+  assert.equal(current.source.buffer,'audio/'+id+'.mp3');
+  assert(fs.statSync(root+current.source.buffer).size>1000000);
+  assert(pages.includes('https://ncs.io/'+id));
+  if(old){
+   assert.equal(starts[i],old.join);
+   assert(Math.abs(old.source.stopTime-starts[i]-old.track.fade-.06)<.0001);
+  }
+ }
+ graph.enabled=false;graph.audio.currentTime+=200;
+ play.schedule();await new Promise(setImmediate);assert.equal(voices.length,4);
+ console.log('Playlist order, overlap timing including Loop to Kim, credits and muted queue passed.');
+}
+testAudio().catch(e=>{console.error(e);process.exitCode=1});

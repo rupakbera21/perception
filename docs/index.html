@@ -43,7 +43,7 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
 @keyframes appear{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="voyage.css?v=13">
+<link rel="stylesheet" href="voyage.css?v=14">
 </head>
 <body>
 <main>
@@ -56,12 +56,24 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
 <h1 id="intro" aria-label="Rupak Bera, creative designer" hidden><span aria-hidden="true"></span></h1>
 <button id="jump" hidden aria-label="Selected work"><span>Selected work</span></button>
 <div id="trail" hidden aria-hidden="true"><i></i></div>
-<div id="selector" hidden role="group" aria-label="Choose project"><small>Selected work</small></div>
-<button id="openSheet" hidden><span></span></button>
+<section id="archive" hidden aria-label="The archive">
+ <div id="wall"></div>
+ <div id="caption"><div id="ordinal"></div><h2 id="workName"></h2><p id="question"></p>
+  <div class="action"><button id="prev" aria-label="Previous project">←</button><button id="explore">Explore ↗</button><button id="next" aria-label="Next project">→</button></div>
+ </div>
+</section>
+<div id="contact" hidden><p>What are you working on?</p><a href="https://github.com/rupakbera21" target="_blank" rel="noopener">Let’s talk <span>↗</span></a></div>
+<dialog id="menu" aria-label="Work index"><button id="dismiss">Close ×</button><h2>The archive</h2><div id="selector"></div>
+ <button id="ending">Contact ↗</button>
+ <details id="credits"><summary>Music credits</summary>
+ <p>Song: Kim - digital death<br>Music provided by NoCopyrightSounds<br>Free Download/Stream: <a href="https://ncs.io/digitaldeath">https://ncs.io/digitaldeath</a></p>
+ <p>Song: Cartoon, JOZELS &amp; KAZHI - Like A Melody<br>Music provided by NoCopyrightSounds<br>Free Download/Stream: <a href="https://ncs.io/likeamelody">https://ncs.io/likeamelody</a></p>
+ <p>Song: LANCELOT, ACIGODE, SXYGX - Loop<br>Music provided by NoCopyrightSounds<br>Free Download/Stream: <a href="https://ncs.io/loop">https://ncs.io/loop</a><br>Watch: <a href="https://ncs.lnk.to/loopAT/youtube">YouTube</a></p>
+ </details></dialog>
 <dialog id="detail" aria-labelledby="projectTitle">
- <button id="hush">Sound off</button><button id="closeSheet">Close ×</button>
- <article><section><small id="medium"></small><h2 id="projectTitle"></h2><p id="brief"></p><p id="decision"></p><a id="demo" target="_blank" rel="noopener">Visit project</a><a id="source" target="_blank" rel="noopener">View on GitHub</a></section>
- <figure><img id="preview" alt=""></figure></article>
+ <button id="hush">Sound off</button><button id="closeSheet">Back to archive ×</button>
+ <article><section><small id="medium"></small><h2 id="projectTitle"></h2><p id="brief"></p><p id="decision"></p><a id="demo" target="_blank" rel="noopener">Visit project ↗</a><a id="source" target="_blank" rel="noopener">GitHub ↗</a></section>
+ <figure><div class="zoomBox"><button id="enlarge"><img id="preview" alt=""></button></div><video id="clip" controls playsinline muted hidden></video><div id="reel"></div><figcaption id="inspect"></figcaption></figure></article>
  <button id="nextSheet">Next project</button>
 </dialog>
 <blockquote id="quote" hidden aria-label="The first glance tells you what’s there. The second tells you what’s watching."><em style="font-style:normal" id="typed"></em><i></i><span id="remaining"></span></blockquote>
@@ -78,6 +90,6 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
 </nav>
 <button id="hint" hidden><svg viewBox="0 0 24 24"><path d="M12 2v19m-7-7 7 7 7-7"/></svg><span>Scroll to merge</span></button>
 </main>
-<script src="fluid.js?v=13"></script><script src="flight.js?v=13"></script><script src="water.js?v=13"></script><script src="watcher.js?v=13"></script><script src="sound.js?v=13"></script><script src="chrome.js?v=13"></script><script src="icosahedron.js?v=13"></script><script src="actor.js?v=13"></script><script src="score.js?v=13"></script><script src="voyage.js?v=13"></script><script src="scene.js?v=13"></script>
+<script src="fluid.js?v=14"></script><script src="flight.js?v=14"></script><script src="water.js?v=14"></script><script src="watcher.js?v=14"></script><script src="sound.js?v=14"></script><script src="chrome.js?v=14"></script><script src="icosahedron.js?v=14"></script><script src="actor.js?v=14"></script><script src="score.js?v=14"></script><script src="archive.js?v=14"></script><script src="voyage.js?v=14"></script><script src="scene.js?v=14"></script>
 </body>
 </html>

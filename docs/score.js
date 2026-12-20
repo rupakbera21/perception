@@ -1,81 +1,120 @@
-// The sustained chord, bowed metal and percussion share a clock. Travel changes
-// their balance, while the air and liquid follow actual camera speed.
-let voices={},cueBank={},musicStarted=false,priorDistance=0,lastCue=-10,scoreOrigin=0;
+// Musical transitions run on the AudioContext clock independently of animation.
+const playlist=[
+ {slug:'digitaldeath',join:177.6,fade:5,level:.46},
+ {slug:'likeamelody',join:190,fade:6,level:.415},
+ {slug:'loop',join:110.25,fade:3.4,level:.43}
+];
+let voices={},cueBank={},musicStarted=false,priorDistance=0,lastCue=-10;
+let scoreBus,deck,loadingSong=false,scoreFilter,lastGain=-1;
+async function queueSong(index,failures=0){
+ if(loadingSong||failures>=playlist.length)return;
+ loadingSong=true;
+ const track=playlist[index],prev=deck;
+ try{
+  const response=await fetch('audio/'+track.slug+'.mp3');
+  if(!response.ok)throw Error(track.slug);
+  const data=await audio.decodeAudioData(await response.arrayBuffer());
+  const start=Math.max(audio.currentTime+.055,prev?.join||0);
+  const g=audio.createGain(),source=audio.createBufferSource();
+  const overlap=prev?prev.track.fade:2.2;
+  source.buffer=data;source.connect(g).connect(scoreFilter);
+  const gain=g.gain;
+  gain.setValueAtTime(0,start);
+  // Equal-power fades keep the atmospheric tail of each song audible.
+  for(let i=1;i<=28;i++)gain.linearRampToValueAtTime(track.level*Math.sin(i*Math.PI/56),start+overlap*i/28);
+  if(prev&&!prev.ended){
+   prev.g.gain.setValueAtTime(prev.track.level,start);
+   for(let i=1;i<=28;i++)prev.g.gain.linearRampToValueAtTime(prev.track.level*Math.cos(i*Math.PI/56),start+overlap*i/28);
+   prev.source.stop(start+overlap+.06)
+  }
+  const current=deck={source,g,track,index,start,join:start+track.join,ended:false};
+  source.onended=()=>{current.ended=true;source.disconnect();g.disconnect()};
+  source.start(start);
+  loadingSong=false
+ }catch(e){
+  loadingSong=false;
+  console.warn('Could not play '+track.slug);
+  if(prev)prev.retry=audio.currentTime+5;
+  else return queueSong((index+1)%playlist.length,failures+1)
+ }
+}
+function schedule(){
+ if(!enabled||document.hidden||loadingSong)return;
+ if(!deck)queueSong(0);
+ else if(audio.currentTime>=Math.max(deck.join-34,deck.retry||0))queueSong((deck.index+1)%playlist.length);
+}
 function travelScore(){
  if(musicStarted||!audio)return;
- musicStarted=true;scoreOrigin=audio.currentTime;
- for(const name of ['orbit','flight','air','seal','plunge','leaf']){
+ musicStarted=true;
+ scoreBus=audio.createGain();scoreBus.gain.value=0;scoreBus.connect(mix);
+ scoreFilter=audio.createBiquadFilter();scoreFilter.type='lowpass';
+ scoreFilter.frequency.value=13000;scoreFilter.Q.value=.35;scoreFilter.connect(scoreBus);
+ for(const name of ['air','seal','plunge']){
   fetch('audio/'+name+'.mp3').then(r=>r.arrayBuffer()).then(b=>audio.decodeAudioData(b)).then(buffer=>{
-   if(['seal','plunge','leaf'].includes(name)){cueBank[name]=buffer;return}
+   if(name!=='air'){cueBank[name]=buffer;return}
    const g=audio.createGain(),lp=audio.createBiquadFilter(),pan=audio.createStereoPanner?.()||audio.createGain();
-   lp.type='lowpass';lp.frequency.value=360;g.gain.value=0;g.connect(lp).connect(pan).connect(mix);
-   const source=player(buffer,g,1,true,(audio.currentTime-scoreOrigin)%buffer.duration);
-   voices[name]={g,lp,source,pan}
+   lp.type='lowpass';g.gain.value=0;g.connect(lp).connect(pan).connect(mix);
+   voices.air={g,lp,pan,source:player(buffer,g,1,true)}
   }).catch(()=>{})
  }
 }
-function cue(type){
+function cue(type,side=0){
  if(!enabled||!audio||document.hidden)return;
  const a=audio.currentTime;
- if(a-lastCue<.22)return;lastCue=a;
- if(type==='seal'&&cueBank.seal)player(cueBank.seal,mix,.84,false);
- if((type==='melt'||type==='release')&&clips.mercury.buffer){
-  const fluid=player(clips.mercury.buffer,mix,.48,false,1.63);
-  fluid.playbackRate.value=type==='release'?.78:1.24;
+ if(a-lastCue<.125)return;
+ lastCue=a;
+ if(type==='focus'||type==='return'){
+  const f=type==='focus'?622.25:466.16;
+  voice(mix,f,a,.49,.037,f*.999,.008,'sine',side);
+  voice(mix,f*2.01,a+.043,.64,.014,f*2,.012,'sine',-side*.5);
+  return
  }
- const hz={seal:73.42,melt:146.83,release:220,portal:55,return:293.66,paper:440}[type];
- voice(mix,hz*2.1,a,.82,.067,hz,.035);
- if(type==='paper'||type==='return'){
-  voice(mix,hz*1.5,a+.07,1.15,.021,hz*1.495,.05,'sine',.55)
- }else{
-  voice(mix,118,a+.06,1.66,.145,36,.13);
-  [2,3,4.01,6].forEach((p,j)=>voice(mix,hz*p,a+.15+j*.065,2.12,.034,hz*p*.997,.08,'sine',j*.41-.62))
+ if(type==='eyes'){
+  for(let j=0;j<2;j++){
+   const at=a+.246*j;
+   voice(mix,96,at,.61,.175,44,.042,'sine',j?.29:-.29);
+   voice(mix,587,at,.35,.026,465,.007,'sine',j?-.34:.34)
+  }
+  return
+ }
+ if(type==='seal'&&cueBank.seal)player(cueBank.seal,mix,.67,false);
+ if(type==='launch'&&cueBank.plunge){
+  const pan=audio.createStereoPanner?.()||audio.createGain();
+  if(pan.pan){pan.pan.value=-.66;pan.pan.linearRampToValueAtTime(.78,a+.69)}
+  pan.connect(mix);player(cueBank.plunge,pan,.78,false).onended=()=>pan.disconnect();
+ }
+ if(type==='melt'&&clips.mercury.buffer)player(clips.mercury.buffer,mix,.42,false,1.6).playbackRate.value=1.16;
+ const f={melt:130.81,seal:65.41,launch:49,enter:98,pluck:233.08,archive:155.56}[type];
+ voice(mix,f*1.76,a,1.02,.092,f,.026);
+ voice(mix,113,a+.035,1.22,.119,37,.11);
+ for(const [i,p] of [2,3,4.01,6].entries()){
+  voice(mix,f*p,a+.037*i,1.46,.038,f*p*.998,.009,'sine',.42*i-.64);
+  voice(mix,f*p,a+.22+.037*i,2.1,.011,f*p,.055,'sine',.55-i*.37)
  }
 }
-function journeyAudio(x,speed,r){
+function journeyAudio(x,speed,zoom){
  if(!enabled){priorDistance=x;return}
- if(x<.05&&priorDistance<.05)return;
  const a=audio.currentTime;
  const fade=(l,h)=>ease((x-l)/(h-l));
- // Trigger each pass only once on crossing, including reverse travel.
- for(const [mark,name,side] of [[7.89,'plunge',.62],[10.46,'leaf',-1],[12.11,'leaf',1]]){
-  if((priorDistance<mark)===(x<mark)||!cueBank[name]||calm||Math.abs(x-priorDistance)>.72)continue;
-  const forward=x>priorDistance?1:-1;
-  const node=audio.createStereoPanner?.()||audio.createGain();
-  if(node.pan){
-   node.pan.value=-side*.36*forward;
-   node.pan.linearRampToValueAtTime(side*.87*forward,a+.57);
-  }
-  node.connect(mix);
-  const shot=player(cueBank[name],node,name==='plunge'?.91:.73,false);
-  shot.playbackRate.value=forward>0?1:.79;
-  shot.onended=()=>node.disconnect();
- }
- if(priorDistance<2.51&&x>=2.51&&x<2.95&&!calm){
-  // A glass harmonic answers the decoding of the signature.
-  voice(mix,659.25,a,.72,.023,657,.018,'sine',-.47);
-  voice(mix,987.77,a+.097,1.17,.016,986,.035,'sine',-.21);
- }
- if(x>priorDistance){
-  for(const [mark,id] of [[1.06,'melt'],[4.68,'melt'],[7.17,'seal'],[9.06,'portal'],[9.76,'paper'],[11.41,'paper'],[13.06,'paper']]){
+ if(!calm&&x>priorDistance&&x-priorDistance<.8){
+  for(const [mark,id] of [[1.06,'melt'],[2.51,'eyes'],[4.68,'melt'],[6.9,'seal'],[7.34,'pluck'],[7.92,'launch'],[9.78,'archive'],[11.87,'eyes']]){
    if(priorDistance<mark&&x>=mark){cue(id);break}
   }
  }
  priorDistance=x;
- const pass=fade(7.71,8.84)*(1-fade(8.93,9.6));
- const out=fade(.85,2.42),surge=fade(4.55,6.52)*(1-fade(9,10.3));
- const hover=approach(x).hover;
- const moving=clamp(Math.abs(speed)/1.78),duck=1-.7*r;
- if(x>1.02)exposureSound(.056+.24*out*(1-.65*surge)*(1-r));
- const bus=(name,gain,frequency,position)=>{
-  const v=voices[name];if(!v)return;
-  v.g.gain.setTargetAtTime(gain,a,.115);
-  v.lp.frequency.setTargetAtTime(frequency,a,.14);
-  if(v.pan.pan)v.pan.pan.setTargetAtTime(position,a,.08)
- };
- bus('orbit',out*(.76-.22*surge)*duck,460+out*4600*(1-.8*r),.2*Math.sin(x*2.86));
- bus('flight',(surge*.88+.28*fade(9.5,10.3))*duck*(1-.77*pass)*(1-.72*hover),800+notch(x)*6100,-.15*Math.sin(x*2.86));
- bus('air',out*(.044+.49*moving+.14*surge+.32*pass)*duck*(1-.65*hover),440+3800*moving+7100*pass,.64*Math.sin((x-2.86)*2.72)*(1-pass)+pass*.63*Math.sin(fade(7.72,9.25)*Math.PI*2));
- function notch(p){return .5+.5*Math.cos(p*3)}
- if(voices.air)voices.air.source.playbackRate.setTargetAtTime(.65+.55*moving+surge*.24+pass*.67,a,.08);
+ const pass=fade(7.71,8.84)*fade(9.67,8.93),moving=calm?0:clamp(Math.abs(speed)/1.78);
+ const depth=x<=1.02?Math.max(water.volume,pressure*.77):0;
+ const hush=fade(11.38,11.96)*fade(12.65,12.21);
+ const level=(.75+.21*pass)*(1-.73*depth)*(1-.42*zoom)*(1-.61*hush);
+ if(Math.abs(lastGain-level)>.003){
+  lastGain=level;
+  scoreBus.gain.setTargetAtTime(level,a,.114);
+  scoreFilter.frequency.setTargetAtTime(14600-12500*depth-5400*zoom-11800*hush,a,.135)
+ }
+ const v=voices.air;
+ if(!v)return;
+ v.g.gain.setTargetAtTime(fade(.75,2)*moving*(.35+.51*pass)*(1-zoom),a,.109);
+ v.lp.frequency.setTargetAtTime(450+3800*moving+6500*pass,a,.15);
+ if(v.pan.pan)v.pan.pan.setTargetAtTime(.68*Math.sin((x-2.86)*2.72),a,.08);
+ v.source.playbackRate.setTargetAtTime(.67+.59*moving+pass*.62,a,.08)
 }

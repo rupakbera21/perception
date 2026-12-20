@@ -268,7 +268,7 @@ function softwareGate(c,map){
   const {sin,cos,sqrt,max,min}=Math;
   const limit=(iris*1.51-.25)*max(span,height);
   const tide=ease(collect/.42)*(1-ease((collect-.42)/.53));
-  const floor=.822*height-.132*height*tide+.48*height*collect*collect;
+  const floor=1.19*height-.08*height*tide+.48*height*collect*collect;
   const retreat=.31*(1-ease((collect-.28)/.5)),wind=t*2.2+collect*5;
   function feed(y,x0,y0,side){
    const z=y-y0+.084*drain,k=clamp(z*2.6);
@@ -280,11 +280,11 @@ function softwareGate(c,map){
    const tip=sqrt(dx*dx+f[1])-rad,twin=sqrt((dx-f[4])**2+f[5])-.42*rad;
    return max(min(tip,twin)+.009*drain,f[3]);
   }
-  const first=iris<.89?0:max(0,(min(floor-.16,ly-.32,ry-.32)*res)|0);
+  const first=iris<.89?0:max(0,(min(floor-.44*height-.16,ly-.32,ry-.32)*res)|0);
   const ripple=new Float32Array(w),wave=new Float32Array(w);
   for(let i=0;i<w;i++){
    let x=(i-w*.5)/res;
-   ripple[i]=.044*sin(x*8.3-t*1.1)+.022*cos(14*x+t*.75)+.009*sin(25*x+t*1.3);
+   ripple[i]=-.42*height*ease((Math.abs(x)/span-.26)/.36)+.044*sin(x*8.3-t*1.1)+.022*cos(14*x+t*.75)+.009*sin(25*x+t*1.3);
    wave[i]=.024*sin(x/scale*5.8+t*1.45)+.04*sin(x/scale*3.2-t*1.15);
   }
   pixels.fill(0);
@@ -293,7 +293,7 @@ function softwareGate(c,map){
    const left=feed(y,lx,ly,1),right=feed(y,rx,ry,-1);
    for(let i=0,k=j*w;i<w;i++,k++){
     const x=(i-w*.5)/res;
-    const slit=limit-sqrt(((x-ex)*.88)**2+((y-ey)*1.29+ripple[i])**2);
+    const slit=limit-sqrt(((x-ex)*.88)**2+((y-ey)*1.29+ripple[i]+.42*height*ease((Math.abs(x)/span-.26)/.36))**2);
     let d=bond(slit,floor+ripple[i]-y,.185);
     if(collect>.28){
      const a=branch(x,left),b=branch(x,right);

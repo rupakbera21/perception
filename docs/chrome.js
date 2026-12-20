@@ -131,7 +131,8 @@ float reservoir(vec2 q){
  vec2 eye=vec2(q.x-frameSize.z,q.y-frameSize.w);
  float slit=(iris*1.51-.25)*max(span,height)-length(vec2(eye.x*.88,eye.y*1.29+ripple));
  float tide=smoothstep(.0,.42,collect)*(1.-smoothstep(.42,.95,collect));
- float shore=.822*height-.132*height*tide+ripple+.48*height*collect*collect;
+ float sideFlow=smoothstep(.26,.62,abs(q.x)/span);
+ float shore=(1.19-.42*sideFlow)*height-.08*height*tide+ripple+.48*height*collect*collect;
  float curtain=joinMetal(slit,shore-q.y,.185);
  if(collect<.28)return curtain;
  float wind=time*2.2+collect*5.;
@@ -181,6 +182,11 @@ void main(){
  vec3 normal=normalize(vec3(gradient*(.61+.48*rim)+roll+tilt,sqrt(.002+1.94*depth)));
  vec3 ray=reflect(vec3(0.,0.,-1.),normal);
  vec3 color=studio(normal,ray);
+ if(path.x==0.&&phase.y>.42&&phase.y<1.){
+  vec2 eye=vec2(abs(p.x)-.263,p.y+.064+.015*sin(2.*t));
+  float flash=lobe(phase.y-.64,.043)+lobe(phase.y-.86,.061);
+  color+=vec3(1.,.011,.035)*flash*(.44*lobe(length(eye),.137)+1.7*lobe(length(eye*vec2(.58,1.)),.022));
+ }
  outputColor=vec4(min(vec3(1.),color)*coverage,coverage);
 }`;
 function chromeSurface(canvas){

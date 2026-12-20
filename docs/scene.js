@@ -200,7 +200,7 @@ function draw(now){
  const hero=calm?1:ease(elapsed/.76);
  field.style.opacity=hero;
  const wet=water.tick(now,dt);
- exposureSound(water.volume);jellySound(dt);
+ jellySound(dt);
 
  if(!wet&&calm&&frame===W+H+stage&&Math.min(1,goal)===progress)return;
  const repaint=painted<0||frame!==W+H+stage||(!calm&&now-lastField>(elapsed<2.9?90:62));
@@ -235,6 +235,7 @@ function begin(music){
 $('audio').onclick=()=>begin(true);$('silent').onclick=()=>begin(false);
 $('sound').onclick=()=>sound(!enabled);
 $('back').onclick=()=>{
+ if(voyage.position>=voyage.end-.1){voyage.go(0,true);return}
  voyage.reset();sound(false);resetPour();stage=0;goal=progress=velocity=mx=my=px=py=0;
  ready=false;painted=percent=loaderFrame=-1;solid.reset();
  field.style.opacity=0;$('line').style.transform='scaleX(0)';
@@ -247,8 +248,9 @@ function move(v){voyage.go(v)}
 // A short gesture during the dive covers more ground. Keep the project
 // stops and the slower portrait orbit at the original sensitivity.
 function steer(distance){
+ if($("menu").open||voyage.inDetail)return;
  const boost=calm?0:ease((goal-7.58)/.75)*ease((9.64-goal)/.49);
- move(goal+distance*(1+boost*.96));
+ move(goal+distance*(1+boost*.87)*(goal>9.82&&goal<10.69?.55:1));
 }
 hint.onclick=()=>{if(voyage.position>=voyage.end-.1)move(0);else voyage.advance(1)};
 addEventListener('wheel',e=>{
@@ -263,18 +265,21 @@ addEventListener('touchmove',e=>{const y=e.touches[0].clientY,x=e.touches[0].cli
 addEventListener('pointermove',e=>{
  if(stage===0&&!calm)solid.steer(e.clientX/innerWidth,e.clientY/innerHeight);
  if(stage===2&&voyage.position>1&&!calm){px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1}
- if(stage!==2||voyage.position>1||e.target.closest('button,nav')||(e.pointerType==='touch'&&swipe))return;
+ if(stage!==2||voyage.inDetail||voyage.position>1||e.target.closest('button,nav')||(e.pointerType==='touch'&&swipe))return;
  const now=performance.now();
+ voyage.remember(e.clientX/innerWidth,e.clientY/innerHeight,now);
  water.target(e.clientX*dpr,e.clientY*dpr,now);
  dragSound(e.clientX,e.clientY,now);
  if(!calm){px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1}});
 addEventListener('keydown',e=>{
  if(stage!==2)return;
  if(e.key.toLowerCase()==='m'){sound(!enabled);$('hush').textContent=enabled?'Sound on':'Sound off';return}
+ if($("menu").open)return;
  if(voyage.inDetail){
   if(!voyage.modal&&e.key==='Escape')voyage.cancel();
   return;
  }
+ if(voyage.browse(e))return;
  if(['ArrowDown','ArrowRight','PageDown'].includes(e.key))voyage.advance(1);
  if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key))voyage.advance(-1);
  if(e.key==='Home')move(0);
