@@ -8,7 +8,7 @@ void main(){
 const skyFragment=`#version 300 es
 precision highp float;
 in vec2 uv;
-uniform vec4 viewport,eye,turn,portrait;
+uniform vec4 viewport,eye,turn,portrait,portal;
 uniform sampler2D current;
 uniform int layers;
 out vec4 outColor;
@@ -70,6 +70,34 @@ vec3 visage(vec2 p,vec3 sky,float t){
  // The cutaway is composited over both the glass and the star field.
  return mix(sky,glass,1.-smoothstep(.953,1.006,l));
 }
+// The same caustics are visible through the threshold and from inside.
+// Use a continuous circular coordinate so a full orbit has no angular seam.
+vec3 chamber(vec2 q,float t,float x,float excursion){
+ float phase=t*.16+x*2.1;
+ float orbit=smoothstep(9.7,10.7,x)*(1.-smoothstep(13.,13.89,x));
+ q+=vec2(.049*sin(phase*.34),.052*cos(phase*.4));
+ float r=max(.009,length(q*vec2(.91,1.05)));
+ float z=-log(r);
+ vec2 dir=q/r;
+ float theta=1.22*z+.39*phase+.58*orbit*sin(x*2.7);
+ vec2 d=mat2(cos(theta),sin(theta),-sin(theta),cos(theta))*dir;
+ float drift=z+.54*x+.09*t;
+ float gas=cloud(1.58*d+vec2(drift,-drift*.82));
+ float filaments=noise(7.*d+vec2(drift*2.,gas*3.));
+ float ridge=sin(9.2*z+phase*1.57+2.6*d.x+4.1*gas+.41*filaments);
+ float caustic=gaussian(ridge*(5.8+6.*gas));
+ float sheen=gaussian((ridge-.26)*1.9);
+ vec3 ink=mix(vec3(.022,.23,.53),vec3(.05,.81,1.),smoothstep(.25,.76,gas));
+ ink=mix(ink,vec3(.37,.2,.93),smoothstep(-.34,.38,d.y+.35*d.x));
+ ink=mix(ink,vec3(1.,.22,.41),smoothstep(.51,1.1,d.y+gas*.41));
+ vec3 wisps=ink*(gas*gas+.08)*(.3+sheen*.52+caustic*.92)*(.52+filaments);
+ wisps+=vec3(.36,.65,1.)*caustic*pow(gas,4.)*2.5;
+ float heart=gaussian(r*8.);
+ vec3 tube=vec3(.008,.013,.046)+wisps+vec3(.35,.73,1.)*(.84*heart+.71*gaussian(29.*r));
+ // Leave a quiet central column for the spine and the original project cards.
+ return tube*mix(1.35,.26+.63*smoothstep(.19,.87,r),orbit)+
+  excursion*(.14+.47*gas)*ink*gaussian((r-.52)*3.);
+}
 void main(){
  vec2 aspect=viewport.xy/min(viewport.x,viewport.y);
  float t=viewport.z,x=viewport.w;
@@ -78,10 +106,12 @@ void main(){
  vec2 p=(uv-.5)*aspect+def*.22;
  vec2 q=p-eye.xy;
  float size=eye.z;
- float d=max(.0001,length(q));
- float radius=d/max(.0001,size);
+ vec2 grain=gl_FragCoord.xy;
+ vec3 sky=vec3(0.);
+ // Inside a closed chamber the outer sky never contributes to a pixel.
+ if(eye.w<.5||size>.0001){
  vec2 warped=p;
- if(size>0.)warped-=q*min(1.43,.98/(radius*radius+.04));
+ if(size>0.)warped+=q*.036*gaussian(length(q)/max(.01,size*.53));
  float c=cos(turn.x),s=sin(turn.x);
  vec2 st=mat2(c,s,-s,c)*warped;
  vec2 coord=st+vec2(.042*t*.22+x*.17,.048*x)+turn.zw*.036;
@@ -90,7 +120,7 @@ void main(){
  vec3 tint=mix(vec3(.335,.067,.084),vec3(.081,.16,.33),blue);
  tint=mix(tint,vec3(.19,.127,.291),turn.y*.55);
  float knots=pow(max(.0,mist-.31),2.)*(.35+.78*cloud(coord*9.));
- vec3 sky=vec3(.005,.007,.015)+tint*knots*1.55;
+ sky=vec3(.005,.007,.015)+tint*knots*1.55;
  sky+=vec3(.03,.032,.052)*smoothstep(.54,.83,mist);
  vec3 ray=normalize(vec3(st+turn.zw*.029,1.3));
  float transmission=1.;
@@ -106,33 +136,48 @@ void main(){
  float band=gaussian((st.y-.23*st.x+.14*sin(4.*st.x+.4*x)+.36*(mist-.5))*3.3);
  sky+=gasLight*(.14+band*.91)*(.48+knots)*(1.-turn.y*.85);
  sky*=1.-.52*smoothstep(.34,1.1,length(uv-.5)*1.48);
- vec2 grain=gl_FragCoord.xy;
  for(int i=0;i<3;i++){
   float k=float(i);
   vec2 g=coord*(39.+51.*k)+k*62.;
   float seed=hash(floor(g)),a=length(fract(g)-.5);
   if(seed>.973)sky+=vec3(.71,.8,1.)*gaussian(a*max(4.,13.-4.*k))*(seed-.973)*20.*(.72+.28*sin(t+seed*900.));
  }
- if(size>0.&&radius<11.){
-  float angle=-.23+.15*sin(.63*x);
-  vec2 b=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*q/size;
-  float bend=.94*exp(-.46*b.x*b.x);
-  float stripe=abs(b.y-.21*b.x/8.-bend*sign(b.y)*smoothstep(.0,.54,abs(b.y)));
-  float disk=length(vec2(b.x,stripe*7.4));
-  float rings=cloud(vec2(disk*5.-t*.34,b.x*1.1+t*.13));
-  float gas=exp(-stripe*5.2-abs(b.x)*.42)*(.23+rings*rings*3.);
-  float front=exp(-abs(b.y+.18*bend)*17.-abs(b.x)*.58)*(.35+rings);
-  float edge=abs(radius-1.);
-  sky*=smoothstep(.984,1.035,radius);
-  vec3 fire=vec3(1.,.162,.054)*(.98+.32*b.x/(1.+abs(b.x)));
-  sky+=fire*(gas+.071/(.062+edge))*smoothstep(.98,1.04,radius);
-  sky+=vec3(1.,.7,.43)*(gaussian(edge*51.)+.47*gas*gas)*smoothstep(.974,1.,radius);
-  float ring=gaussian((radius-1.018)*94.);
-  sky+=ring*(.5+.5*rings)*vec3(1.,.76,.52);
-  sky+=front*(fire+vec3(.51,.44,.32)*front);
-  sky*=1.-.99*smoothstep(.0,.96,eye.w);
+ // eye.z is the projected height of the actual stone frame. The window
+ // reaches behind its inner bevels and grows beyond all four corners.
+ float home=smoothstep(14.1,15.55,x)*(1.-smoothstep(15.6,16.97,x));
+ if(x>13.24&&x<16.98){
+  vec2 sun=p-mix(eye.xy,vec2(.24-.29*home,.11+.12*home),smoothstep(13.7,14.58,x));
+  float limb=length(sun+vec2(.29,1.65))-1.69;
+  float scatter=exp(-9.*length(sun));
+  float glow=exp(-15.*abs(limb));
+  vec3 rim=mix(vec3(.16,.23,.63),vec3(1.,.36,.15),.21+scatter);
+  vec3 space=sky+rim*(.32*glow+.8*scatter+exp(-220.*abs(limb)));
+  space=mix(space,vec3(.011,.007,.035)+.1*rim*glow,1.-smoothstep(-.009,0.,limb));
+  space+=vec3(1.,.71,.48)*(2.4*gaussian(length(sun)*34.)+scatter*.62+
+    .47*gaussian((sun.y+.17*sun.x)*225.)*exp(-4.*abs(sun.x)));
+  sky=mix(sky,space,max(home,portal.z*(1.-smoothstep(14.65,15.5,x))));
  }
- sky+=vec3(.016,.013,.026)*turn.y;
+ }
+ if(eye.w>.5 || size>.0001){
+  float c1=cos(portal.x),s1=sin(portal.x);
+  vec2 frame=mat2(c1,-s1,s1,c1)*q/max(.0001,size);
+  frame.x/=cos(portal.y);
+  vec2 rect=abs(frame)-vec2(.199,.296);
+  float sd=min(max(rect.x,rect.y),0.)+length(max(vec2(0.),rect));
+  float aperture=size>.0001?1.-smoothstep(-.005,.005,sd):0.;
+  float depth=eye.w>.5?1.-aperture:aperture;
+  if(depth>0.){
+   vec2 chamberUV=p;
+   if(portal.z<.5 && size>.0001)chamberUV=q/max(.14,min(1.,.36*size));
+   sky=mix(sky,chamber(chamberUV,t,x,portal.w),depth);
+  }
+  if(size>.0001){
+   vec3 light=mix(vec3(.19,.63,1.),vec3(.97,.24,.5),smoothstep(-.17,.17,frame.x));
+   light=mix(light,vec3(1.,.54,.18),portal.z);
+   sky+=light*(1.-smoothstep(1.5,5.,size))*(.58*exp(-abs(sd)*18.)+.24*exp(-abs(sd)*5.))*(.68+.26*sin(t*1.63));
+   sky+=light*gaussian(length(frame)*3.8)*.25*(1.-smoothstep(.65,3.,size));
+  }
+ }
  if(portrait.z>.001)sky=visage((p-portrait.xy)/portrait.z,sky,t);
  sky+=(.008+wave.b*.028)*(hash(grain)-.5);
  sky+=wave.b*(.048+gaussian((wave.b-.442)*16.)*.39)*(.51+.49*cos(vec3(.0,2.,4.)+wave.g*20.+wave.r*4.));
@@ -157,13 +202,14 @@ function cosmos(canvas){
  for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
  const [viewport,eye,turn,portrait]=['viewport','eye','turn','portrait'].map(loc);
- const layers=loc('layers');
+ const layers=loc('layers'),portal=loc('portal');
  return (t,x,lens,angle,deep,face,dt)=>{
   const cap=[440000,920000,1640000][quality.level];
   gl.uniform1i(layers,[1,3,5][quality.level]);
   const factor=Math.min(1,Math.sqrt(cap/(W*H))),w=Math.round(W*factor),h=Math.round(H*factor);
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
-  gl.uniform4f(viewport,w,h,t,x);gl.uniform4fv(eye,lens);
+  gl.uniform4f(viewport,w,h,t,x);gl.uniform4f(eye,lens.dx,lens.dy,lens.scale,+lens.inner);
+  gl.uniform4f(portal,lens.roll,lens.yaw,+lens.exit,lens.crossing);
   gl.uniform4f(turn,angle,deep,mx,my);gl.uniform4fv(portrait,face);
   water.upload(gl);
   gl.drawArrays(gl.TRIANGLES,0,3)

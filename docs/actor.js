@@ -29,6 +29,10 @@ function choreography(data,x,time,release=0,still=false,look=0){
  const pulse=clock*1.27;
  const inhale=.5+.5*breath,settle=1-step(7.35,8.02);
  const follow=still?0:settle*(.03*S(clock*.92)+.017*S(clock*1.66+.65));
+ // Notice the gate, turn toward its light, then let the shoulders lead the dive.
+ const notice=step(6.84,7.31)*step(8.41,7.55),catchLight=step(8.57,9.21)*step(9.79,9.44);
+ const focusHand=step(5.19,5.66)*step(6.48,5.89);
+ const exhale=step(9.25,10.4);
  let l=[];
  data.joints.forEach(([x,y,z],j)=>{
  let s=j<28?1:-1,a=rot();
@@ -81,6 +85,26 @@ function choreography(data,x,time,release=0,still=false,look=0){
   if(j===12||j===31)a=mul(a,rot(.055*S(clock*1.63-1.1+s*.3)*settle,follow*1.3));
   if(j===6)a=mul(a,rot(-follow*.53,.037*breath*settle,.03*follow));
  }
+ // Fingers close in sequence as the material catches the left forearm.
+ // Curl toward the palm, then unwind from the index finger to the little finger.
+ if(!still){
+  const hand=j>=13&&j<28?j-13:j>=32&&j<47?j-32:-1;
+  if(hand>=0){
+   const digit=Math.floor(hand/3),joint=hand%3;
+   const start=5.12+.073*digit+(s<0?.49:0);
+   const grasp=step(start,start+.46)*step(start+1.34,start+.73);
+   const curl=.032+.026*S(clock*1.53-.46*digit)+grasp*(.21+.086*joint)+.12*coil+.055*air;
+   a=mul(a,digit===0?rot(0,-s*curl*.58,-s*curl*.25):rot(0,0,-s*curl));
+  }
+  if(j===6)a=mul(a,rot(.19*focusHand-.17*notice-.085*catchLight,
+    -.32*focusHand+.28*notice+.19*catchLight,-.083*notice+.12*focusHand));
+  if(j===3)a=mul(a,rot(-.066*notice,.13*notice-.08*focusHand,.07*catchLight));
+  if(j===10)a=mul(a,rot(-.26*focusHand,-.3*focusHand,.16*notice));
+  if(j===11)a=mul(a,rot(.07*focusHand,-.38*focusHand,.17*focusHand));
+  if(j===12)a=mul(a,rot(.47*focusHand,.13*notice,.055*S(clock*1.6)*exhale));
+  if(j===29)a=mul(a,rot(.15*catchLight,.18*catchLight,-.23*catchLight));
+  if(j===48||j===52)a=mul(a,rot(.034*(1+S(clock*1.06+leg))*lift));
+ }
  a[12]=x-a[0]*x-a[4]*y-a[8]*z;a[13]=y-a[1]*x-a[5]*y-a[9]*z;a[14]=z-a[2]*x-a[6]*y-a[10]*z;
  l.push(j?mul(l[data.parent[j]],a):a)
  });
@@ -118,6 +142,7 @@ layout(location=5)in vec3 goal;
 uniform mat4 bones[55];uniform mat3 orbit;
 uniform vec4 camera;
 uniform float t,mask,clock,winding;
+uniform float inertia;
 out vec3 N,P,W;out vec2 UV;
 ${arrivalField}
 void main(){
@@ -130,7 +155,8 @@ void main(){
   p.xz+=hair*vec2(.006*sin(clock*3.+p.x*75.+p.z*23.),-.009*(1.+.7*cos(clock*2.5+p.x*40.)));
   float sway=sin(clock*1.73+pos.x*13.+pos.z*8.);
   p.y+=hair*(.0028*sin(p.x*135.+clock*3.)+.004*sway);
-  p.x+=hair*hair*.007*sway;
+  p.x+=hair*hair*(.007*sway-.013*inertia*(.76+.24*sin(94.*pos.z+clock*3.)));
+  p.z-=hair*.007*abs(inertia);
   p=mix(p,goal/30000.,smoothstep(-.012,.112,d));
  }
  if(mask>.5&&mask<1.5){
@@ -186,6 +212,7 @@ void main(){
 const fragmentActor=`#version 300 es
 precision highp float;
 in vec3 N,P,W;in vec2 UV;uniform vec4 camera;uniform sampler2D img;uniform float t,mask,clock,winding;
+uniform vec3 spill;
 out vec4 frag;
 float sat(float x){return clamp(x,0.,1.);}
 float ridge(float x,float w){return exp(-x*x/(w*w));}
@@ -255,6 +282,11 @@ void main(){
   float ruby=smoothstep(.11,.48,ink.r-max(ink.g,ink.b));
   float gloss=smoothstep(.16,.85,ink.g);
   metal=metal*(.46+.62*gloss)+ink*.19+spec*.14;
+  // The same blue-pink gate and warm planetary rim travel across the chrome.
+  float sheen=ridge(reflect(-V,n).y-.19*sin(clock*.9+W.x*6.),.24);
+  vec3 portalLight=mix(vec3(.14,.72,1.),vec3(.96,.19,.57),smoothstep(-.5,.5,n.x));
+  vec3 illumination=spill.x*portalLight+spill.y*vec3(1.,.48,.15)+spill.z*portalLight*.55;
+  metal=metal*(1.-min(.27,.19*dot(spill,vec3(1.))))+illumination*(.65*rim+.45*sheen+.19);
   metal+=flash*vec3(.24,.19,.17);
   metal+=vec3(.43,.50,.68)*rim*ridge(W.y-.29*sin(clock*.79+W.x*4.),.15);
   metal+=vec3(.92,.94,1.)*ridge(edge-.017,.008)*(.13+.47*spec);
@@ -309,12 +341,21 @@ function cast(canvas){
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,faces,gl.STATIC_DRAW);
    return {vao,count:faces.length,tex:textures[k===1?1:0]};
   });
-  const u={};for(const k of ['camera','bones[0]','orbit','t','clock','mask','winding'])u[k]=gl.getUniformLocation(pg,k);
+  const u={};for(const k of ['camera','bones[0]','orbit','t','clock','mask','winding','inertia','spill'])u[k]=gl.getUniformLocation(pg,k);
+  let drag=0,lastTime=0;
   return (x,time,release,look,span)=>{
    const size=Math.min([760,1024,1440][quality.level],x<10?1440:span<330?448:span<625?800:1280,Math.round(Math.min(W*1.72,H*1.12)));
    if(canvas.width!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size)}
    const p=choreography(data,x,time,release,calm,look);
-   if(release<0)p.camera=[.78,look,0,-1];
+   const path=voyage.position;
+   const near=(a,b)=>ease((path-a)/(b-a));
+   const ramp=near(2.84,3.98)*near(5.36,4.09)+near(5.35,6.22)*near(7.21,6.29);
+   drag+=((calm?0:Math.tanh(voyage.rate*2.4)*ramp)-drag)*(1-Math.exp(-Math.min(.17,time-lastTime)*5));
+   lastTime=time;
+   gl.uniform1f(u.inertia,drag);
+   gl.uniform3f(u.spill,near(7.45,9.67)*near(10.45,9.72),
+     near(13.43,14.47)*near(16.93,14.85),near(9.7,10.45)*near(14.22,13.25));
+   if(release<0)p.camera=[.78,look,.14*Math.tanh(voyage.rate*2),-1];
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.uniformMatrix4fv(u['bones[0]'],false,p.bones);gl.uniformMatrix3fv(u.orbit,false,p.orbit);
    gl.uniform4fv(u.camera,p.camera); gl.uniform1f(u.t,p.t);gl.uniform1f(u.clock,p.clock);gl.uniform1f(u.winding,p.winding);

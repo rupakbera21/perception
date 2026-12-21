@@ -69,9 +69,66 @@ function schedule(){
  if(!deck)queueSong(0);
  else if(audio.currentTime>=Math.max(deck.join-34,deck.retry||0))queueSong((deck.index+1)%playlist.length);
 }
+// Sculpt a short moving air column from decorrelated noise. The material
+// is continuous while scrubbing, the pressure release is a separate event.
+function gateAcoustics(){
+ const texture=audio.createBuffer(2,Math.floor(audio.sampleRate*2.4),audio.sampleRate);
+ let seed=203;
+ for(let side=0;side<2;side++){
+  const data=texture.getChannelData(side);
+  let low=0,body=0;
+  for(let i=0;i<data.length;i++){
+   seed=seed*16807%2147483647;
+   const w=seed/1073741824-1;
+   low+=.018*(w-low);body+=.16*(w-body);
+   data[i]=.052*w+.56*body+1.87*low
+  }
+ }
+ const g=audio.createGain(),tone=audio.createBiquadFilter(),pan=audio.createStereoPanner?.()||audio.createGain();
+ tone.type='bandpass';tone.Q.value=.92;g.gain.value=0;
+ tone.connect(g).connect(pan).connect(mix);
+ const source=player(texture,tone,1,true);
+ let last=-4;
+ function cross(ascending){
+  const now=audio.currentTime;
+  if(now-last<1.08||document.hidden)return;
+  last=now;
+  const bus=audio.createGain(),cut=audio.createBiquadFilter();
+  const flight=audio.createStereoPanner?.()||audio.createGain();
+  const dur=ascending?1.72:1.23;
+  cut.type='lowpass';cut.Q.value=.73;
+  cut.frequency.setValueAtTime(ascending?240:3600,now);
+  cut.frequency.exponentialRampToValueAtTime(ascending?8100:124,now+dur*.44);
+  bus.gain.setValueAtTime(.0001,now);
+  bus.gain.linearRampToValueAtTime(ascending?.47:.39,now+.092);
+  bus.gain.exponentialRampToValueAtTime(.0001,now+dur);
+  if(flight.pan){
+   flight.pan.setValueAtTime(ascending?-.52:.43,now);
+   flight.pan.linearRampToValueAtTime(ascending?.63:-.58,now+dur*.63)
+  }
+  cut.connect(bus).connect(flight).connect(mix);
+  const gust=player(texture,cut,1,false);
+  gust.onended=()=>flight.disconnect();
+  voice(mix,ascending?49:97,now,.76,ascending?.15:.2,ascending?121:34,.044);
+  voice(mix,ascending?105:58,now+.094,1.28,.089,ascending?43:31,.057);
+  lateDucking=now+.53
+ }
+ function steer(a,position,velocity,duck,zoom){
+  const p=passage(position,a,1);
+  const draw=clamp(p.scale*1.25);
+  const energy=draw*(.094+.15*velocity)+p.crossing*velocity*.21;
+  const space=p.inner?.029:0;
+  if(energy===0&&space===0&&position<6.85){g.gain.setTargetAtTime(0,a,.13);return}
+  g.gain.setTargetAtTime((energy+space)*duck*(1-.88*zoom),a,.069);
+  tone.frequency.setTargetAtTime((p.exit?620:260)+draw*440+p.crossing*(p.exit?2260:940),a,.12);
+  source.playbackRate.setTargetAtTime(.54+.55*velocity+.24*p.crossing,a,.1);
+  if(pan.pan)pan.pan.setTargetAtTime(2.35*p.dx,a,.11)
+ }
+ return {g,cross,steer}
+}
 function travelScore(){
  if(musicStarted||!audio)return;
- musicStarted=true;
+ musicStarted=true;voices.gate=gateAcoustics();
  scoreBus=audio.createGain();scoreBus.gain.value=0;scoreBus.connect(mix);
  scoreFilter=audio.createBiquadFilter();scoreFilter.type='lowpass';
  scoreFilter.frequency.value=13000;scoreFilter.Q.value=.35;scoreFilter.connect(scoreBus);
@@ -145,13 +202,20 @@ function cue(type,side=0){
  lateDucking=a+(type==='launch'?.96:.47)
 }
 const accents=[[.44,'melt'],[2.28,'eyes'],[3.46,'orbit'],[4.88,'melt'],[5.91,'orbit'],[6.97,'seal'],
- [7.95,'launch'],[9.41,'archive'],[10.75,'fold'],[11.42,'focus'],[12.94,'fold'],[13.92,'eyes'],[15.29,'pulse'],[15.72,'reform']];
+ [7.95,'launch'],[9.7,'submerge'],[10.75,'fold'],[11.42,'focus'],[12.94,'fold'],[13.89,'archive'],[14.37,'surface'],[15.29,'pulse'],[15.72,'reform']];
 function journeyAudio(x,speed,zoom,skip=false){
  if(!enabled){priorDistance=x;return}
  const a=audio.currentTime;
  const fade=(l,h)=>ease((x-l)/(h-l));
+ const inward=priorDistance<x;
+ if(!skip&&!calm&&Math.abs(x-priorDistance)<.65){
+  for(const [mark,id] of accents){
+   if(id!=='submerge'&&id!=='surface')continue;
+   if((priorDistance<mark)!==(x<mark))voices.gate.cross((id==='surface')===inward)
+  }
+ }
  if(!skip&&!calm&&x>priorDistance&&x-priorDistance<.65){
-  for(const [mark,id] of accents)if(priorDistance<mark&&x>=mark){cue(id);break}
+  for(const [mark,id] of accents)if(priorDistance<mark&&x>=mark&&id!=='submerge'&&id!=='surface'){cue(id);break}
  }
  if(!skip&&!calm&&priorDistance>x&&priorDistance-x<.65&&a-lastCue>.36){
   for(const [mark,id] of accents)if(priorDistance>=mark&&x<mark&&['launch','seal','archive','reform'].includes(id)){
@@ -160,17 +224,19 @@ function journeyAudio(x,speed,zoom,skip=false){
  }
  priorDistance=x;
  const pass=fade(7.65,8.74)*fade(9.74,9.03),moving=calm?0:clamp(Math.abs(speed)/.68);
- const depth=fade(7.9,10.06)*fade(15.45,13.38);
+ const depth=(.22*fade(7.9,9.53)+.78*fade(9.49,9.94))*(.84*fade(14.78,14.29)+.16*fade(15.4,14.15));
+ const hush=fade(6.95,7.42)*fade(8.16,7.56)+fade(13.91,14.24)*fade(14.66,14.29);
  const transit=pass+fade(13.58,14.48)*fade(15.87,14.8);
  const duck=conversation.speaking?.19:1;
+ voices.gate.steer(a,x,moving,duck,zoom);
  const orbit=fade(2.85,5.25)+fade(5.36,6.94);
  const rotation=Math.abs(Math.sin(Math.PI*orbit))*moving;
  const thrust=transit*moving;
  const submerge=depth*(.84+.16*moving);
  pressureLfo.frequency.setTargetAtTime(1.23+.54*submerge+.38*thrust,a,.24);
- const level=(.56+.18*fade(1.75,3.16)-.35*depth)*(1-.39*zoom)*(1-.11*rotation-.13*thrust)*(a<lateDucking?.65:1)*duck;
+ const level=(.56+.18*fade(1.75,3.16)-.35*depth)*(1-.39*zoom)*(1-.6*hush)*(1-.11*rotation-.13*thrust)*(a<lateDucking?.65:1)*duck;
  // Logarithmic sweep preserves bass while the upper harmonics submerge.
- const cutoff=(11000+5200*fade(1.9,3.02))*Math.pow(.023,depth)*(1-.33*zoom);
+ const cutoff=(11000+5200*fade(1.9,3.02))*Math.pow(.023,depth)*(1-.33*zoom)*(1-.42*hush);
  if(Math.abs(lastGain-level)>.003||Math.abs(lastTexture-cutoff)>4){
   lastGain=level;lastTexture=cutoff;
   scoreBus.gain.setTargetAtTime(level,a,a<lateDucking?.055:.24);
@@ -178,7 +244,7 @@ function journeyAudio(x,speed,zoom,skip=false){
   scoreFilter.Q.setTargetAtTime(.32+3.8*depth,a,.22);
   pressureTone.gain.setTargetAtTime(138*depth,a,.23);
   delaySend.gain.setTargetAtTime((.032+.28*depth)*duck,a,.22);
-  hum.gain.setTargetAtTime((.165+.44*depth)*duck,a,.39);
+  hum.gain.setTargetAtTime((.165+.44*depth)*duck*(1-.48*hush),a,.39);
   beatLevel.gain.setTargetAtTime(.21*depth*duck,a,.21)
  }
  if(depth>.06&&a>nextBeat){
@@ -191,7 +257,7 @@ function journeyAudio(x,speed,zoom,skip=false){
  v.g.gain.setTargetAtTime(wind*(1-zoom)*duck,a,wind>.24?.071:.22);
  v.space.gain.setTargetAtTime(.035+.21*depth+.078*rotation,a,.12);
  v.lp.frequency.setTargetAtTime((290+2280*moving+5200*thrust)*(1-.73*depth),a,.15);
- if(v.pan.pan)v.pan.pan.setTargetAtTime((.74*Math.sin(orbit*Math.PI*2)+.62*Math.sin((x-8.3)*3.1)*transit)*Math.sign(speed),a,.12);
+ if(v.pan.pan)v.pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,(.74*Math.sin(orbit*Math.PI*2)+.62*Math.sin((x-8.3)*3.1)*transit)*Math.sign(speed))),a,.12);
  v.source.playbackRate.setTargetAtTime(.57+.52*moving+thrust*.67+.18*rotation,a,.11)
 }
 let nextBeat=0;

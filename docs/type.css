@@ -77,3 +77,11 @@ button,#enter button,#portal button,#indexNote,#detail small,#detail a,#detail h
 #detail #related:empty{display:none}
 #detail .zoomBox{animation:develop .78s var(--out) both}
 @keyframes develop{from{clip-path:inset(0 0 100%);transform:translateY(14px)}to{clip-path:inset(0);transform:none}}
+#perspective{position:fixed;z-index:4;left:6%;top:36%;margin:0;pointer-events:none;
+ font:440 min(3.55vw,6.1vh)/1.04 var(--display);letter-spacing:-.066em;opacity:var(--read);
+ transform:translateY(calc((1 - var(--read))*16px));text-shadow:0 1px 24px #03040baa}
+#perspective span{display:block}
+#perspective span:first-child{color:#d4d9ed;font-weight:320}
+@media(max-aspect-ratio:1/1){
+ #perspective{top:13%;font-size:min(8vw,5.6vh)}
+}

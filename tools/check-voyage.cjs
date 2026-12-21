@@ -246,3 +246,48 @@ for(const font of ['geist','geist-mono']){
  assert.match(read('fonts/'+font+'-OFL.txt'),/SIL OPEN FONT LICENSE/i);
 }
 console.log('Adaptive quality, navigation controls and local font files passed.');
+
+// Test the real passage and the camera's ability to pass entirely through
+// each opening, in both directions and across extreme aspect ratios.
+const frameData=fs.readFileSync(root+'rig/gate.bin'),vertices=frameData.readUInt32LE();
+const offset=4+vertices*13+(vertices&1);
+assert.equal(vertices,11471);
+assert.equal((frameData.length-offset)/6,8093);
+for(let k=offset;k<frameData.length;k+=2)assert(frameData.readUInt16LE(k)<vertices);
+for(const name of ['gate','gate-still','tunnel'])
+ assert.equal(fs.readFileSync(root+'rig/'+name+'.webp').toString('ascii',8,12),'WEBP');
+const clamp21=v=>Math.max(0,Math.min(1,v)),ease21=v=>clamp21(v)**2*(3-2*clamp21(v));
+const passage=vm.runInNewContext(read('gate.js')+'\npassage',{ease:ease21,clamp:clamp21});
+for(const aspect of [1,1.77,2.2,3.2]){
+ let transitions=0,prev=passage(0,2,aspect);
+ for(let i=7000;i<=15000;i++){
+  const x=i/1000,p=passage(x,2,aspect);
+  assert([p.dx,p.dy,p.scale,p.yaw,p.roll,p.crossing].every(Number.isFinite));
+  if(prev.inner!==p.inner){
+   transitions++;
+   assert(prev.scale*.14>aspect*.5&&Math.abs(prev.dx)+Math.abs(prev.dy)<.001);
+   assert.equal(p.scale,0);
+  }
+  if(x>=10&&x<=13.2)assert(p.inner&&!p.scale);
+  prev=p
+ }
+ assert.equal(transitions,2)
+}
+const crossingEvents=[];
+const env={ease:ease21,clamp:clamp21,enabled:true,calm:false,conversation:{},audio:{currentTime:1}};
+const parameter={setTargetAtTime(v){assert(Number.isFinite(v))}};
+env.parameter=parameter;env.record=ascending=>crossingEvents.push(ascending);
+const mixAt=vm.runInNewContext(read('score.js')+`
+voices.gate={steer(){},cross:record};
+pressureLfo={frequency:parameter};
+hum=pressureTone=scoreBus=beatLevel=delaySend={gain:parameter};
+scoreFilter={Q:parameter,frequency:parameter};
+cue=voice=()=>{};journeyAudio`,env);
+for(const dir of [1,-1])for(let i=0;i<=800;i++){
+ env.audio.currentTime+=.02;
+ mixAt((dir===1?7+i/100:15-i/100),dir*.5,0)
+}
+assert.deepEqual(crossingEvents,[false,true,false,true]);
+mixAt(10,1,0,true);mixAt(9.6,-1,0,true);
+assert.equal(crossingEvents.length,4);
+console.log('Gate mesh, full aperture coverage, forward/reverse cues and skipped crossings passed.');

@@ -25,7 +25,9 @@ void main(){
  vec3 ray=reflect(-v,n);
  vec3 c=studio(n,ray);
  vec3 iridescence=.53+.42*cos(vec3(1.2,3.1,5.)+ray.y*4.+ray.x*2.+P.y*12.);
- c*=vec3(.46,.53,.69)+iridescence*.54;
+ c*=vec3(.39,.47,.66)+iridescence*.47;
+ c+=mix(vec3(.05,.54,.94),vec3(.94,.14,.45),smoothstep(-.4,.4,ray.x))
+    *.38*exp(-abs(ray.y-.47*sin(15.*P.y+frame.x*.58))*13.);
  c+=pow(1.-abs(dot(n,v)),3.)*vec3(.28,.24,.44);
  color=vec4(c*.86,1.);
 }`;
@@ -47,10 +49,10 @@ function backbone(canvas){
    gl.enable(gl.DEPTH_TEST);count=ix.length
   }).catch(()=>{});
  }
- return (pos,opacity,t)=>{
+ return (pos,opacity,t,reveal)=>{
   canvas.hidden=opacity<=0;
   if(canvas.hidden)return;
-  canvas.style.opacity=opacity;
+  canvas.style.transform='translate(-50%,'+(105*(1-reveal))+'%) scale('+(.65+.35*reveal)+')';
   const height=Math.min(1460,H),width=Math.round(height*.96);
   if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
   const angle=pos*works.length*.94+.12*Math.sin(.7*t),y=.65-1.3*pos;
@@ -180,12 +182,12 @@ function spaceView(){
  let velocity=0,detail=1;
  const S=Math.sin,C=Math.cos,stars=$('stars'),wake=$('wake'),sky=$('sky');
  const c=stars.getContext('2d'),coat=wake.getContext('2d');
- const column=backbone($('axis'));
+ const column=backbone($('axis')),renderGate=buildGate($('gate'));
  const step=(a,b,x)=>ease((x-a)/(b-a));
  let render,clear=true;
  try{render=cosmos(sky)}catch(e){console.warn(e)}
- const head=new Image(),speaking=new Image(),horizon=new Image();
- if(!render){speaking.src='rig/speaking.webp';horizon.src='rig/horizon.webp';head.src='rig/glass.webp'}
+ const head=new Image(),speaking=new Image(),tunnel=new Image();
+ if(!render){speaking.src='rig/speaking.webp';tunnel.src='rig/tunnel.webp';head.src='rig/glass.webp'}
  function halo(u,v,r,color){
   const g=c.createRadialGradient(u,v,0,u,v,r);
   g.addColorStop(0,color);g.addColorStop(1,'transparent');c.fillStyle=g;
@@ -194,31 +196,61 @@ function spaceView(){
  return (t,x,dt,wet)=>{
   if(stars.width!==W||stars.height!==H){stars.width=wake.width=W;stars.height=wake.height=H}
   const u=Math.min(W,H),mobile=W<H;
-  const dive=step(7.2,9.85,x),inside=step(9.39,10.1,x)*step(14.15,13.41,x);
+  const gate=passage(x,t,Math.max(W,H)/u);
+  const inside=step(9.25,9.93,x)*step(14.68,14.02,x);
+  const X=gate.dx,Y=gate.dy;
   const fly=step(7.4,9.9,x)+step(13.3,15.9,x);
   const arc=step(2.85,5.25,x),angle=calm?0:arc*6.283185+S(x*1.4)*.11+.47*fly;
-  const align=step(9.04,9.77,x);
-  const X=.117*S(step(7.72,9.25,x)*2*Math.PI)*(1-align),Y=.223*(1-align);
-  const radius=step(7.38,8.69,x)*(.133+.084*dive+1.22*step(9.23,10,x))*step(13.98,13.48,x);
   const face=conversation.frame(x,t,dt);
   const simple=$('archive').classList.contains('simple');
-  const pos=(x-10.61)/(13.16-10.61);
-  column(pos,simple?0:step(9.88,10.43,x)*step(13.97,13.34,x),t);
+  const pos=((voyage.departure??x)-10.61)/(13.16-10.61);
+  // Clear the view by physically passing the last vertebra.
+  const rise=step(9.92,10.61,x),drop=step(13.16,13.74,x);
+  column(clamp(pos),simple||!rise||drop===1?0:1,t,rise-drop);
   velocity+=((calm?0:clamp(Math.abs(voyage.rate)*1.19))-velocity)*(1-Math.exp(-dt*5));
   detail+=(quality.density-detail)*(1-Math.exp(-dt*2));
   const orbit=step(2.85,5.25,x),bank=step(5.36,6.94,x);
   const rush=velocity*(step(7.78,8.7,x)*step(10.17,9.36,x)+step(13.58,14.46,x)*step(16,15,x));
   const roll=angle*.22+(calm?0:.28*S(orbit*6.283)+.24*S(bank*6.283)+.13*S(fly*6.283));
-  if(render)render(t,x,[X,Y,radius,inside],roll,inside,face,dt);
+  if(render)render(t,x,gate,roll,inside,face,dt);
   c.clearRect(0,0,W,H);
   if(!render){
    halo(.3*W,H*.24,u*.95,'#40152d99');halo(W*.86,H*.5,u*.85,'#102e5066');
-   if(radius>0&&inside<.998&&horizon.naturalWidth){
-    const h=radius*u/.151;
-    c.save();c.translate(.5*W+X*u,.5*H-Y*u);c.rotate(.084*S(t*.24)+.16*(x-8.9));
-    c.globalAlpha=1-inside;
-    c.drawImage(horizon,-h*.5,-h*.5,h,h);c.restore()
+   const a=gate.scale*u;
+   // Reuse projected coordinates on the software path. The image under
+   // the rim remains fixed as the last edges leave the viewport.
+   function chamber(){
+    c.save();
+    const window=gate.exit?1:step(2.8,0,gate.scale);
+    c.translate(.5*W+(gate.exit?0:X*u),.5*H-(gate.exit?0:Y*u));
+    c.rotate(roll*.22+t*.084+x*.59);
+    const span=Math.hypot(W,H)*(gate.exit||gate.open?1.2:1.2-.89*window);
+    if(tunnel.naturalWidth)c.drawImage(tunnel,-span/2,-span/2,span,span);
+    else halo(0,0,u,'#4879bb');
+    c.restore()
    }
+   function sunrise(){
+    c.save();
+    const emerge=step(13.7,14.58,x),home=step(14.1,15.55,x);
+    const sx=.5*W+u*(X*(1-emerge)+(.24-.29*home)*emerge);
+    const sy=.5*H-u*(Y*(1-emerge)+(.11+.12*home)*emerge);
+    c.globalAlpha=step(16.98,15.6,x);
+    c.fillStyle='#140f22';c.fillRect(0,0,W,H);
+    c.beginPath();c.arc(sx-.29*u,sy+1.65*u,1.69*u,0,Math.PI*2);
+    c.fillStyle='#060410';c.strokeStyle='#a08dff';c.lineWidth=dpr;
+    c.fill();c.stroke();halo(sx,sy,u*.33,'#ff674599');
+    halo(sx,sy,u*.079,'#ffbd67');halo(sx,sy,u*.029,'#fff');
+    c.restore()
+   }
+   if(gate.inner)chamber();
+   if(a){
+    c.save();c.translate(.5*W+X*u,.5*H-Y*u);c.rotate(-gate.roll);
+    c.beginPath();c.rect(-a*.199,-a*.3,.398*a,.6*a);c.clip();
+    c.setTransform(1,0,0,1,0,0);
+    if(gate.exit)sunrise();else chamber();
+    c.restore()
+   }
+   if(gate.exit&&gate.open&&x<16.98)sunrise();
    if(face[2]&&head.naturalWidth){
     const r=face[2]*u,dx=W*.5+face[0]*u,dy=H*.5-face[1]*u;
     c.drawImage(head,dx-r,dy-r,2*r,2*r);
@@ -238,9 +270,8 @@ function spaceView(){
    const j=i*5,z=(random[j]+travel)%1;
    const k=(.61+.14*rush)/(1.058-z),a=(random[j+1]-.5)*W,b=(random[j+2]-.5)*H;
    let dx=(a*cs-b*sn)*k+lean+mx*(16-28*k),dy=(b*cs+a*sn)*k+my*(16-28*k);
-   let dist=Math.hypot(dx-X*u,dy+Y*u);
-   if(radius>0&&inside<1&&dist<radius*u)continue;
-   if(radius>0&&dist>0){const pull=(1-inside)*Math.min(.4,(u*radius/dist)**2*.2);dx+=(dx-X*u)*pull;dy+=(dy+Y*u)*pull}
+   // Draw the near dust in front of the passage. Distant stars belong to the sky.
+   dx+=gate.crossing*dx*.36;dy+=gate.crossing*dy*.36;
    const sx=W*.5+dx,sy=H*.5+dy;
    if(sx<0||sy<0||sx>W||sy>H)continue;
    const bend=water.at(sx,sy);
@@ -258,7 +289,7 @@ function spaceView(){
   if(!simple){
    c.fillStyle='#ccd9f7';
    const envelope=(1-.65*inside)*(.92-.83*step(1,2.54,x)*step(16.6,14,x));
-   const Xoffset=X*u,Yoffset=Y*u;
+
    const end=6000+23800*detail;
    for(let i=6000;i<end;i+=5){
     const a=random[i]*6.283+.013*t+roll;
@@ -266,14 +297,27 @@ function spaceView(){
     const X=C(a)*r*.251*W,Y=S(a)*r*.106*u+S(a*2+1.5)*.03*u;
     const sx=W*.5+X,sy=H*.433+Y-X*.13;
     if(sx<0||sx>W||sy<0||sy>H)continue;
-    if(radius>0&&inside<1&&Math.hypot(sx-W*.5-Xoffset,sy-H*.5+Yoffset)<radius*u)continue;
+
     const k=water.at(sx,sy);
     c.globalAlpha=envelope*(.13+.49*random[i+2]);
     const length=dpr*(.45+.74*random[i+3]);
     c.fillRect(sx+(water.dx[k]||0),sy+(water.dy[k]||0),length,length)
    }
   }
+  if(inside>0&&!simple){
+   // Near luminous motes follow the pitch of the tunnel in both directions.
+   for(let j=0;j<420*detail;j++){
+    const k=32000+3*j,z=(random[k]+x*.58+t*.032)%1;
+    const a=6.283*random[k+1]+2.2*z+t*.057-.41*x,r=u*(.14+.66*random[k+2])/(1.19-z);
+    const sx=W*.5+Math.cos(a)*r,sy=H*.5+Math.sin(a)*r*.78;
+    if(sx<0||sx>W||sy<0||sy>H)continue;
+    c.globalAlpha=inside*.62*S(z*Math.PI);
+    c.fillStyle=j%3?'#9bf3ff':'#ffacda';
+    c.beginPath();c.arc(sx,sy,dpr*(.48+z*z*1.4),0,6.284);c.fill()
+   }
+  }
   c.restore();
+  renderGate(c,gate,t);
   if(wet)cutaway(c,face);
   if(wet||!clear){
    coat.clearRect(0,0,W,H);

@@ -122,12 +122,13 @@ function draw(now){
  let elapsed=Math.max(0,(now-start)/1000), t=calm?1:now/1000;
  const wet=water.tick(now,dt,voyage.position>15.75);
  jellySound(dt);
+ const inFlight=stage===2&&voyage.paint(now,Math.min(.22,interval));
  universe(t,voyage.position,dt,wet);
  lens.frame(now,dt,voyage.position>15.75,voyage.simple||voyage.inDetail);
  if(stage<0)return;
  if(stage===0){loading(now,elapsed,dt);return}
  if(stage===1){introduction(now,elapsed);return}
- if(voyage.paint(now,Math.min(.22,interval))){progress=1;velocity=0;return;}
+ if(inFlight){progress=1;velocity=0;return;}
  const fill=calm?1:clamp((elapsed-1.77)/3.86);
  if(!calm)fly(elapsed*1.286,t,scale/W,scale/H);
  if(fill===1&&!hint.hidden)hint.style.opacity=1;

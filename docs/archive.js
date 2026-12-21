@@ -29,7 +29,7 @@
   {"name": "Intro to Git", "art": "intro-to-git", "kind": "Version control", "repo": "jbbmo-Introduction-to-Git-and-GitHub", "question": "What goes into a first repository?", "brief": "An introductory Git and GitHub exercise built around a simple interest calculator.", "decision": "The repository documents the three inputs and the expected output so that a reader can check the calculation.", "group": "Code"}
  ];
 // The flight and the interactive index use the very same DOM elements.
-function archiveView(go,enter){
+function archiveView(go,enter,depart){
  const room=$('archive'),wall=$('wall'),menu=$('menu'),dialog=$('detail'),sight=$('sight');
  const mode=$('mode'),portal=$('portal'),note=$('indexNote');
  const browseBar=$('browseWork'),prev=$('prevWork'),next=$('nextWork');
@@ -54,7 +54,7 @@ function archiveView(go,enter){
   }
  }
  mode.onclick=()=>{cue('fold');setMode(!simple)};
- $('exit').onclick=()=>{setMode(false);go(14.38,true)};
+ $('exit').onclick=()=>{setMode(false);depart()};
  const n=works.length,wrap=i=>((i%n)+n)%n,pad=i=>String(i).padStart(2,'0');
  let target=0,position=0,drag=null,block=0,canOpen=false,hover=-1;
  const cover=w=>'art/covers/'+w.art+'.webp';
@@ -272,7 +272,7 @@ function archiveView(go,enter){
   panes[i].item.setAttribute('aria-current',String(current));
   if(current)$('viewWork').setAttribute('aria-label','View project · '+works[i].name);
  }
- function layout(x,t,dt,pull,exit,zoom){
+ function layout(x,t,dt,pull,exit,zoom,departure=null){
   const visible=x>9.9&&x<13.97;
   room.hidden=!visible;
   portal.hidden=x<10.3||x>13.49||zoom>0;
@@ -281,7 +281,8 @@ function archiveView(go,enter){
   canOpen=(simple||arrival>.77)&&!zoom;
   browseBar.hidden=simple||!canOpen;
   const slot=x<10.61?(x-10.61)*1.15:x>13.16?n-1+(x-13.16)*1.15:(x-10.61)*Math.max(1,n-1)/2.55;
-  if(!drag?.moved&&!simple)position=slot;
+  if(!drag?.moved&&!simple)position=departure===null?slot:clamp((departure-10.61)/2.55)*(n-1);
+  if(departure!==null){portal.hidden=true;canOpen=false;browseBar.hidden=true}
   const index=Math.max(0,Math.min(n-1,Math.round(position)));
   if(!zoom&&!simple&&!drag?.moved&&index!==lastSlot){
    if(lastSlot!==-1)cue('focus',Math.sign(index-lastSlot)*.42);
@@ -292,6 +293,7 @@ function archiveView(go,enter){
   }
   const mobile=innerWidth<innerHeight;
   room.style.setProperty('--index',simple?1:0);
+  note.style.visibility=!simple&&arrival<.77?"hidden":"";
   room.style.opacity=simple?1-ease((zoom-.72)/.28):1;
   room.style.transform='scale('+(1+.17*ease(zoom))+')';
   if(simple){
@@ -315,11 +317,11 @@ function archiveView(go,enter){
    const locked=i===hover;
    if(glass.hidden!==(near>2.15))glass.hidden=near>2.15;
    if(glass.hidden)return;
-   const appear=arrival*(1-ease((near-1.24)/.85));
+   const appear=1-ease((near-1.24)/.85);
    const d=1/(1+.41*(1-depth));
    const drift=calm?0:.009*Math.sin(t*1.03+i);
    let X=.5+Math.sin(theta)*(mobile?.614:.514)*d+mx*.009;
-   let Y=.474+offset*(mobile?.222:.247)+drift;
+   let Y=.474+offset*(mobile?.222:.247)+drift+1.42*(1-arrival);
    let size=d*(.32+.68*arrival),yaw=-Math.sin(theta)*43;
    // Follow the selected work out of the helix as the other planes fall away.
    const focus=ease(zoom),selected=i===target;
