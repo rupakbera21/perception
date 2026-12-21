@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<title>Perception</title>
+<g stroke="#0c0e16" stroke-width="2.25" stroke-linejoin="round">
+<path fill="#f7f9ff" d="M32 2 48 23H16Z"/>
+<path fill="#a4b0c2" d="M32 2 16 23 6 17Z"/>
+<path fill="#636e84" d="M32 2 48 23 58 17Z"/>
+<path fill="#ecf2ff" d="M6 17 16 23 6 47Z"/>
+<path fill="#b7c2d5" d="M6 47 16 23 32 50.5Z"/>
+<path fill="#8692ab" d="M6 47 32 50.5 32 62Z"/>
+<path fill="#dfe7f5" d="M32 62 32 50.5 58 47Z"/>
+<path fill="#65728b" d="M58 47 32 50.5 48 23Z"/>
+<path fill="#edf3ff" d="M58 17 48 23 58 47Z"/>
+<path fill="#ff304b" d="M16 23H48L32 50.5Z"/>
+</g>
+</svg>
