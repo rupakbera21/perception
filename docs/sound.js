@@ -142,7 +142,10 @@ function sound(on){
    else scoreBus.gain.setValueAtTime(0,audio.currentTime);
   }
   else{
-   conversation.stop();quietDrag();for(const v of Object.values(voices))v.g.gain.setTargetAtTime(0,audio.currentTime,.04);scoreBus.gain.setTargetAtTime(0,audio.currentTime,.025);lastGain=-1;
+   conversation.stop();quietDrag();
+   for(const v of Object.values(voices))v.g.gain.setTargetAtTime(0,audio.currentTime,.04);
+   voices.gate?.chest.gain.setTargetAtTime(0,audio.currentTime,.04);
+   scoreBus.gain.setTargetAtTime(0,audio.currentTime,.025);lastGain=-1;
    if(metalPlayer){metalPlayer.stop(audio.currentTime+.24);metalPlayer=null}
   }
  }

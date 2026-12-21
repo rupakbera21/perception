@@ -11,9 +11,10 @@ button,#enter button,#portal button,#indexNote,#detail small,#detail a,#detail h
  bottom:calc(50% + 7vh);font:500 min(13.7vw,21vh)/1 var(--display);letter-spacing:-.088em;
  padding-right:.09em;text-transform:none;text-shadow:none;
  color:#f8f8fc;background:linear-gradient(175deg,#fff 29%,#e9e9f3 60%,#a7a8bd);
- background-clip:text;-webkit-text-fill-color:transparent;animation:focusIn 1.3s var(--out) both
+ background-clip:text;-webkit-text-fill-color:transparent;animation:openTitle 1.3s var(--out) both
 }
 @keyframes focusIn{from{opacity:0;filter:blur(10px);transform:translateY(.12em);letter-spacing:-.04em}}
+@keyframes openTitle{from{clip-path:inset(100% 0 0);transform:translateY(.12em);letter-spacing:-.04em}}
 #enter.waiting:before,#enter.waiting:after{content:'';pointer-events:none;position:absolute;top:calc(50% + 23vh);width:160vw;height:86vw;border-radius:50%;transform:rotate(-8deg)}
 #enter.waiting:before{background:#02020988;box-shadow:0 -1px 1px #c4d6ff85,0 -6px 26px #7285de45,0 -15px 90px #4d51ab55,inset 0 12px 33px #040613}
 #enter.waiting:after{background:radial-gradient(ellipse 10% 3% at 58% .65%,#fff 0%,#ffb1b1af 3%,#fb384849 20%,transparent 88%);animation:dawn 14s ease-in-out infinite alternate}
@@ -78,10 +79,18 @@ button,#enter button,#portal button,#indexNote,#detail small,#detail a,#detail h
 #detail .zoomBox{animation:develop .78s var(--out) both}
 @keyframes develop{from{clip-path:inset(0 0 100%);transform:translateY(14px)}to{clip-path:inset(0);transform:none}}
 #perspective{position:fixed;z-index:4;left:6%;top:36%;margin:0;pointer-events:none;
- font:440 min(3.55vw,6.1vh)/1.04 var(--display);letter-spacing:-.066em;opacity:var(--read);
- transform:translateY(calc((1 - var(--read))*16px));text-shadow:0 1px 24px #03040baa}
-#perspective span{display:block}
+ font:440 min(3.55vw,6.1vh)/1.04 var(--display);letter-spacing:-.066em;white-space:nowrap;
+ text-shadow:0 1px 15px #03040be8,0 0 32px #020210ab}
+#perspective span{display:block;translate:0 var(--dy);clip-path:inset(var(--top) -1em var(--bottom))}
+#perspective[data-place=below],#perspective[data-place=above]{left:50%;translate:-50% 0;text-align:center;top:70%;font-size:min(3.2vw,5.65vh)}
+#perspective[data-place=above]{top:12.5%}
+#perspective[data-place=exit]{top:18%}
+#perspective[data-place=launch]{top:18%;font-size:min(3vw,5vh)}
 #perspective span:first-child{color:#d4d9ed;font-weight:320}
 @media(max-aspect-ratio:1/1){
- #perspective{top:13%;font-size:min(8vw,5.6vh)}
+ #perspective,#perspective[data-place=exit],#perspective[data-place=above],#perspective[data-place=launch],#perspective[data-place=below]{
+  left:50%;translate:-50% 0;right:auto;top:13%;text-align:center;font-size:min(7.5vw,5.6vh)
+ }
+ #perspective[data-place=below]{top:67%}
+
 }

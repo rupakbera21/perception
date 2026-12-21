@@ -31,7 +31,7 @@ function choreography(data,x,time,release=0,still=false,look=0){
  const follow=still?0:settle*(.03*S(clock*.92)+.017*S(clock*1.66+.65));
  // Notice the gate, turn toward its light, then let the shoulders lead the dive.
  const notice=step(6.84,7.31)*step(8.41,7.55),catchLight=step(8.57,9.21)*step(9.79,9.44);
- const focusHand=step(5.19,5.66)*step(6.48,5.89);
+ const focusHand=step(5.14,5.62)*step(6.45,5.92);
  const exhale=step(9.25,10.4);
  let l=[];
  data.joints.forEach(([x,y,z],j)=>{
@@ -41,7 +41,7 @@ function choreography(data,x,time,release=0,still=false,look=0){
  if([10,29].includes(j))a=rot(.12*roll,s*(.12-.31*reach+.31*fly+.26*spread),-s*(1.24-.91*lift+.52*brace-.42*spread+.27*turn+.34*coil+.55*fly-.46*cruise+.032*breath)+.13*reach);
  if([11,30].includes(j))a=rot(.07*s,-s*(.24-.17*lift+.62*brace+.36*coil+.19*fly),s*(.11+.26*spread+.37*brace));
  if([12,31].includes(j))a=rot(-.14+.53*spread,s*(.11-.24*roll),s*(.23*reach-.11-.23*spread));
- if(j==6)a=rot(.052+.29*bow-.14*orbit-.71*fly+.12*brace-.21*spread+.026*S(clock*1.45),.11-.4*bow-.18*orbit+.18*turn+.05*S(clock*.95)+look*.12,-.025+.035*breath-.12*brace);
+ if(j==6)a=rot(.052+.29*bow-.14*orbit-.71*fly+.12*brace+.19*spread+.026*S(clock*1.45),.11-.4*bow-.18*orbit+.18*turn+.05*S(clock*.95)+look*.12,-.025+.035*breath-.12*brace);
  if(j==3)a=rot(-.041*lift+.022*breath+.096*brace-.18*spread,.1*reach-.16*coil,.02*breath+.1*coil);
  if(j==4)a=rot(-.055*reach+.017*breath-.12*spread,.12*S(orbit*PI),-.072*reach);
  if(j==47||j==51)a=rot((j==47?-.19:.043)*lift+(j==47?-.54:-.11)*brace+(j==47?-.18:-.59)*coil+.09*fly,0,(j==47?1:-1)*(.032*lift+.012*breath+.09*spread));
@@ -96,8 +96,8 @@ function choreography(data,x,time,release=0,still=false,look=0){
    const curl=.032+.026*S(clock*1.53-.46*digit)+grasp*(.21+.086*joint)+.12*coil+.055*air;
    a=mul(a,digit===0?rot(0,-s*curl*.58,-s*curl*.25):rot(0,0,-s*curl));
   }
-  if(j===6)a=mul(a,rot(.19*focusHand-.17*notice-.085*catchLight,
-    -.32*focusHand+.28*notice+.19*catchLight,-.083*notice+.12*focusHand));
+  if(j===6)a=mul(a,rot(.28*focusHand-.17*notice-.085*catchLight,
+    -.39*focusHand+.28*notice+.19*catchLight,-.083*notice+.12*focusHand));
   if(j===3)a=mul(a,rot(-.066*notice,.13*notice-.08*focusHand,.07*catchLight));
   if(j===10)a=mul(a,rot(-.26*focusHand,-.3*focusHand,.16*notice));
   if(j===11)a=mul(a,rot(.07*focusHand,-.38*focusHand,.17*focusHand));
@@ -110,7 +110,7 @@ function choreography(data,x,time,release=0,still=false,look=0){
  });
  let yaw=still?0:-.82*bow-2*PI*(orbit+turn)-PI*takeoff+.078*S((Math.min(x,9.7)-8)*5)*fly+.21*coil+.18*yawBank-.39*side*hover+drift*(-.36+.64*step(11,11.85)-.45*step(12.48,13.42)+.12*S(clock*.79));
  if(!still)yaw+=(-6*PI+.48+.12*S(clock*.76)-yaw)*returning;
- let pitch=still?0:(-.06-.19*S(orbit*2*PI)+.24*S(turn*2*PI))*(1-fly)+drift*(.05*breath-.07*returning);
+ let pitch=still?0:(-.06-.225*S(orbit*2*PI)+.29*S(turn*2*PI))*(1-fly)+drift*(.05*breath-.07*returning)-.13*air;
  let o=mul(rot(pitch,yaw,.077*S(orbit*2*PI)+.11*S(turn*2*PI)-.078*fly+.082*lean+drift*.055*S(pulse-.4)),rot((still?0:1.32)*fly-(.16*course+1.13*hover)*(still?0:1),0,.12*fly-.1*roll+.27*lean-.12*course+.37*yawBank+.08*air*flutter+.08*hover));
  let a=l[6],head=[0,.906,.002,1],focus=[0,1,2].map(i=>head.reduce((v,n,j)=>v+n*a[i+4*j],0));
  let framing=(1-full)*(1-step(2.99,4.1)*.23);
@@ -247,7 +247,7 @@ void main(){
   float mark=base*smoothstep(.03,.037,abs(q.x))*(1.-smoothstep(.302,.31,abs(q.x)))*smoothstep(-.008,.008,cut);
   finish+=vec3(.12,.13,.16)*mark*(1.-smoothstep(.08,.45,UV.x));
   float beat=pow(max(0.,cos(clock*2.)),120.)+pow(max(0.,cos(clock*2.-.52)),120.);
-  finish+=vec3(1.,.022,.054)*smoothstep(.04,.42,UV.y)*(.71+.65*beat);
+  finish+=vec3(1.,.022,.054)*smoothstep(.04,.42,UV.y)*(.36+.21*beat);
   frag=vec4(mix(finish,metal,smoothstep(.816,.915,t)),1.);
   return;
  }
@@ -290,7 +290,10 @@ void main(){
   metal+=flash*vec3(.24,.19,.17);
   metal+=vec3(.43,.50,.68)*rim*ridge(W.y-.29*sin(clock*.79+W.x*4.),.15);
   metal+=vec3(.92,.94,1.)*ridge(edge-.017,.008)*(.13+.47*spec);
+  float ignite=smoothstep(.76,.92,t)*(1.-smoothstep(.92,1.,t));
+  float lens=smoothstep(.84,.88,P.y)*ruby;
   metal=mix(metal,vec3(1.,.018,.064)+ink.g*.91,ruby);
+  metal+=lens*ignite*vec3(1.,.48,.34);
  }
  c=mix(c,metal,mask>.5?1.:smoothstep(-.014,.008,edge));
  c+=vec3(.68,.24,.23)*ridge(edge,.005);

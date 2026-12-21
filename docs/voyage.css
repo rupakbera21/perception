@@ -129,7 +129,8 @@ dialog::backdrop{background:#0009;backdrop-filter:blur(8px)}
 #enter.waiting{bottom:50%;transform:translateY(50%);justify-content:center;gap:3.7vw}
 #enter.waiting :is(#count,#progress),#enter:not(.waiting) #opening{display:none}
 #opening{position:absolute;bottom:calc(50% + 6.7vh);letter-spacing:-.075em;text-transform:uppercase;font-size:min(11vw,18vh);line-height:1;font-weight:500;text-shadow:0 0 .13em #fff4,0 0 .8em #cbdcff50}
-#enter.passing{opacity:0;pointer-events:none}
+#enter{transition:translate .55s cubic-bezier(.7,0,.3,1)}
+#enter.passing{translate:0 32vh;pointer-events:none}
 #enter button{letter-spacing:.075em;font-size:clamp(12px,1.04vw,19px)}
 #enter button:after{transform:scaleX(1);background:#fff4}
 #enter button:hover:after,#enter button:focus-visible:after{background:#ff364f}

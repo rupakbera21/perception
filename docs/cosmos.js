@@ -16,6 +16,7 @@ const spineFrag=`#version 300 es
 precision highp float;
 in vec3 N;
 in vec3 P;
+uniform float scanHeight;
 uniform vec4 frame;
 out vec4 color;
 ${studioLighting}
@@ -29,13 +30,17 @@ void main(){
  c+=mix(vec3(.05,.54,.94),vec3(.94,.14,.45),smoothstep(-.4,.4,ray.x))
     *.38*exp(-abs(ray.y-.47*sin(15.*P.y+frame.x*.58))*13.);
  c+=pow(1.-abs(dot(n,v)),3.)*vec3(.28,.24,.44);
+ float firstLight=P.y-scanHeight;
+ c*=.14+.86*smoothstep(-.17,.06,firstLight);
+ c+=vec3(1.,.39,.54)*exp(-abs(firstLight)*24.);
  color=vec4(c*.86,1.);
 }`;
 function backbone(canvas){
  const gl=canvas.getContext('webgl2',{antialias:true});
- let count=0,frame;
+ let count=0,frame,scan;
  if(gl){
-  frame=pipeline(gl,spineVertex,spineFrag)('frame');
+  const uniform=pipeline(gl,spineVertex,spineFrag);
+  frame=uniform('frame');scan=uniform('scanHeight');
   fetch('rig/spine.bin').then(r=>r.arrayBuffer()).then(data=>{
    const n=new Uint32Array(data,0,1)[0];
    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
@@ -62,6 +67,7 @@ function backbone(canvas){
   }
   canvas.style.background='none';
   gl.viewport(0,0,width,height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.uniform1f(scan,1.22-2.53*reveal);
   gl.uniform4f(frame,angle,y,2.78,height/width);
   gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0)
  }
@@ -254,9 +260,9 @@ function spaceView(){
     c.save();
     const emerge=step(13.7,14.58,x),home=step(14.1,15.55,x);
     const sx=.5*W+u*(X*(1-emerge)+(.24-.29*home)*emerge);
-    const sy=.5*H-u*(Y*(1-emerge)+(.11+.12*home)*emerge);
-    c.globalAlpha=step(16.98,15.6,x);
-    c.fillStyle='#140f22';c.fillRect(0,0,W,H);
+    const sy=.5*H-u*(Y*(1-emerge)+(.11+.12*home)*emerge)
+      +(1.75*u+.55*H)*step(15.38,16.95,x);
+    halo(sx,sy,.85*u,'#522544aa');
     c.beginPath();c.arc(sx-.29*u,sy+1.665*u,1.69*u,0,Math.PI*2);
     c.fillStyle='#060410';c.strokeStyle='#a08dff';c.lineWidth=dpr;
     c.fill();c.stroke();halo(sx,sy,u*.33,'#ff674599');
@@ -286,6 +292,7 @@ function spaceView(){
   }
   // Layered perspective, never extruded speed ticks.
   const travel=.057*x+1.22*arc+3.86*fly+.008*t+
+   (calm?0:.33*bank+.44*step(15.38,16.95,x))+
    (calm?0:1.36*step(8.41,9.76,x)+.93*step(13.84,15.48,x));
   const lean=.09*S(angle)*u;
   c.save();c.globalCompositeOperation='lighter';

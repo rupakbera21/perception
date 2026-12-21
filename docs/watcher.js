@@ -141,9 +141,12 @@ void main(){
  }
  // eye.z is the projected height of the actual stone frame. The window
  // reaches behind its inner bevels and grows beyond all four corners.
- float home=smoothstep(14.1,15.55,x)*(1.-smoothstep(15.6,16.97,x));
+ float home=smoothstep(14.1,15.55,x);
  if(x>13.24&&x<16.98){
   vec2 sun=p-mix(eye.xy,vec2(.24-.29*home,.11+.12*home),smoothstep(13.7,14.58,x));
+  // Pitch away from the planet. The limb and its light leave through
+  // the lower edge even in a portrait viewport.
+  sun.y+=(1.75+.55*aspect.y)*smoothstep(15.38,16.95,x);
   float limb=length(sun+vec2(.29,1.65))-1.69;
   float scatter=exp(-9.*length(sun));
   float glow=exp(-15.*abs(limb));
@@ -152,7 +155,7 @@ void main(){
   space=mix(space,vec3(.011,.007,.035)+.1*rim*glow,1.-smoothstep(-.009,0.,limb));
   space+=vec3(1.,.71,.48)*(2.4*gaussian(length(sun)*34.)+scatter*.62+
     .47*gaussian((sun.y+.17*sun.x)*225.)*exp(-4.*abs(sun.x)));
-  sky=mix(sky,space,max(home,portal.z*(1.-smoothstep(14.65,15.5,x))));
+  sky=space;
  }
  }
  if(eye.w>.5 || size>.0001){
@@ -166,7 +169,16 @@ void main(){
   if(depth>0.){
    vec2 chamberUV=p;
    if(portal.z<.5 && size>.0001)chamberUV=q/clamp(.61*size,.015,1.);
-   sky=mix(sky,chamber(chamberUV,t,x,portal.w),depth);
+   // The optical compression travels outwards, away from the visor.
+   // The same coordinates continue on the inside of the gate.
+   float phase=smoothstep(9.45,10.25,x);
+   vec2 offset=p-vec2(-.085,.014)+.024*sin(p.yx*11.+t);
+   float meniscus=length(offset*vec2(.93,1.27))-(phase*length(aspect)-.16);
+   float pull=portal.w*gaussian(8.*meniscus);
+   chamberUV-=offset*.36*pull;
+   vec3 liquid=chamber(chamberUV,t,x,portal.w);
+   liquid+=vec3(.64,.43,1.)*pull*(.22+.74*gaussian(120.*meniscus));
+   sky=mix(sky,liquid,depth);
   }
   if(size>.0001){
    vec3 light=mix(vec3(.37,.13,1.),vec3(.92,.29,1.),smoothstep(-.17,.17,frame.x));

@@ -310,3 +310,53 @@ assert.deepEqual(crossingEvents,[false,true,false,true]);
 mixAt(10,1,0,true);mixAt(9.6,-1,0,true);
 assert.equal(crossingEvents.length,4);
 console.log('Gate mesh, full aperture coverage, forward/reverse cues and skipped crossings passed.');
+
+// Exercise the production journey, including the distance limits and auto-settle
+// logic. Stub render targets, keeping the actual camera and rig calculations.
+{
+ const noop=()=>{},nodes=new Map();
+ const drawing=new Proxy({createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop});
+ const element=id=>{
+  if(!nodes.has(id)){
+   const children=[0,1].map(()=>({style:{setProperty:noop}}));
+   nodes.set(id,{children,firstElementChild:children[0],lastElementChild:children[1],
+    getContext:()=>drawing,style:{setProperty:noop},classList:{add:noop,remove:noop},
+    dataset:{},querySelector:()=>children[0]});
+  }
+  return nodes.get(id)
+ };
+ const test={Image:class{},$:element,works,fetch:async()=>({json:async()=>data}),
+  archiveView:()=>({layout:noop,reset:noop}),testCast:()=>(...args)=>test.pose=args,
+  journeyAudio:noop,pour:noop,quietDrag:noop,performance:{now:()=>7000},
+  mx:0,my:0,start:0,goal:0,dpr:1,swiping:false,hint:element('hint'),field:element('field'),
+  molten:element('fluid'),calm:false,stage:2,clamp:clamp21,ease:ease21,data};
+ const story=vm.runInNewContext(['chrome.js','actor.js','gate.js'].map(read).join('\n')+
+  '\n'+js.replace('let bind;','let bind=data;').replace('actor=cast(', 'actor=testCast(')+'\njourney()',test);
+ const lines=new Map([[0,'From a distance,'],[2.52,'Look'],[5.22,'What you see'],
+  [7.4,'Let me show you'],[8.82,'Every creation'],[10.13,'These'],[14,'Now, take'],
+  [15.31,'You’ve seen'],[16.08,'Now, meet the']]);
+ for(const [W,H,calm] of [[1280,720,false],[390,844,false],[840,390,true]]){
+  Object.assign(test,{W,H,calm,innerWidth:W,scale:Math.min(W*(W<H?.253:.191),H*.32)});
+  let time=8100;
+  for(const stops of [route,[...route].reverse()]){
+   for(const target of stops){
+    story.go(target);
+    for(let frames=0;frames<100;frames++){
+     story.paint(time+=100,.1);
+     assert(test.pose.every(Number.isFinite),'Invalid camera at '+story.position);
+     if(Math.abs(story.position-target)<1e-8)break;
+    }
+    assert(Math.abs(story.position-target)<1e-8,"Failed to settle at "+target);
+    const line=element('perspective');
+    if(lines.has(target)){
+     assert(!line.hidden);
+     assert.equal(line.firstElementChild.textContent,lines.get(target));
+    }
+    if(target>=10.61&&target<=13.16){
+     assert(line.hidden);assert.equal(test.pose[2],-1);
+    }
+   }
+  }
+ }
+ console.log('Story stops, FPV handoff and camera values passed forward and backward on desktop, mobile and reduced motion.');
+}

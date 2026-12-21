@@ -4,6 +4,8 @@
 
 Choose whether to use sound before the countdown. **Skip intro** goes straight to the mercury monogram and keeps your audio choice. As the icosahedron passes the camera, the opening line gives way to the mercury RB. Scroll down to bring the letters together and pull back up to separate them.
 
+The camera follows the mercury from the monogram to a reflection, around Rupak and into the transformation. It tracks the wrist and visor before pulling back for the flight. The return journey follows the thread over the planet, where a stream of mercury forms the monogram again. Story text travels through masks tied to the same scroll positions in both directions.
+
 ## Navigation
 
 - Scroll, swipe vertically, use the arrow keys or press the chapter button to travel. The upper-left button toggles fullscreen or hides the controls if fullscreen is unavailable. **M** toggles audio.

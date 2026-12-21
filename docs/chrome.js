@@ -29,6 +29,7 @@ uniform vec4 phase;
 uniform vec2 pointer;
 uniform float px,opening;
 uniform vec4 path,contact,frameSize;
+uniform sampler2D reflection;
 in vec2 pos;
 out vec4 outputColor;
 float sat(float x){return clamp(x,0.,1.);}
@@ -189,6 +190,20 @@ void main(){
  vec3 normal=normalize(vec3(gradient*(.61+.48*rim)+roll+tilt,sqrt(.002+1.94*depth)));
  vec3 ray=reflect(vec3(0.,0.,-1.),normal);
  vec3 color=studio(normal,ray);
+ // First meet the pilot as a virtual image in the curved surface.
+ // The reflection passes out of view with the retracting liquid itself.
+ if(path.x>0. && path.y<.67){
+  vec2 uv=pos*vec2(.25,.5)*frameSize.xy;
+  float sweep=smoothstep(.0,.106,path.y)+.97*smoothstep(.155,.27,path.y);
+  uv+=vec2((1.-sweep)*(.86*frameSize.x+frameSize.y),.048*frameSize.y)+ray.xy*.052;
+  vec2 mirror=vec2(.5)+uv*vec2(-1.,1.)/(frameSize.y*(1.49+.96*smoothstep(.04,.6,path.y)));
+  if(all(greaterThan(mirror,vec2(0.)))&&all(lessThan(mirror,vec2(1.)))){
+   vec4 img=texture(reflection,mirror);
+   float grey=dot(img.rgb,vec3(.3,.56,.14));
+   vec3 silver=vec3(.78,.89,1.03)*grey+vec3(max(0.,img.r-img.g),.0,.0);
+   color=mix(color,silver+color*.18,.84*img.a);
+  }
+ }
  if(path.x==0.&&phase.y>.42&&phase.y<1.){
   vec2 eye=vec2(abs(p.x)-.263,p.y+.064+.015*sin(2.*t));
   float flash=lobe(phase.y-.64,.043)+lobe(phase.y-.86,.061);
@@ -220,12 +235,22 @@ function chromeSurface(canvas){
   return fluidSurface(copy);
  }
  gl.useProgram(program);
+ const mirror=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,mirror);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ let sampled=false;
  const opening=gl.getUniformLocation(program,'opening');
  const path=gl.getUniformLocation(program,'path'),contact=gl.getUniformLocation(program,'contact'),frame=gl.getUniformLocation(program,'frameSize');
  const phase=gl.getUniformLocation(program,'phase'),pointer=gl.getUniformLocation(program,'pointer'),px=gl.getUniformLocation(program,'px');
  canvas.dataset.renderer='webgl2';
  return (t,m,speed,x,y,fill,hole=0,flow=null)=>{
   if(flow){
+   if(!sampled&&flow.likeness){
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,flow.likeness);
+    sampled=true
+   }
    gl.uniform4fv(path,flow.path);gl.uniform4fv(contact,flow.contact);gl.uniform4fv(frame,flow.frame);
   }else gl.uniform4f(path,0,0,0,0);
   gl.uniform1f(opening,hole);
@@ -245,7 +270,6 @@ function chromeSurface(canvas){
   }
   canvas.style.width=flow?'100%':box*4+'px';canvas.style.height=flow?'100%':box*2+'px';
   canvas.style.transform='translate(-50%,-50%) translateY('+(.015*box*Math.sin(t*1.25))+'px)';
-  canvas.style.opacity=ease(fill/.018);
   gl.uniform4f(phase,t,m,speed,fill);gl.uniform2f(pointer,x,y);
   gl.drawArrays(gl.TRIANGLES,0,3);
  };

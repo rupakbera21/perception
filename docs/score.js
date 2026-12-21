@@ -23,11 +23,11 @@ function openingScore(){
  scoreBus.gain.setTargetAtTime(.31,a,1.3);
  voice(introBus,105,a,.76,.13,39,.03);
  if(!calm){
-  for(let j=0;j<18;j++){
-   const at=a+6.72*(1-Math.pow(1-j/18,1.28));
+  for(let j=0;j<12;j++){
+   const at=a+(loaderSeconds-.08)*(1-Math.pow(1-j/12,1.28));
    voice(introBus,165+8*j,at,.093,.026,60+5*j,.006,'triangle',Math.sin(j*.52)*.68)
   }
-  voice(introBus,44,a+6.8,1.63,.16,93,.68)
+  voice(introBus,44,a+loaderSeconds,sweepSeconds,.16,93,.68)
  }
 }
 let voices={},cueBank={},musicStarted=false,priorDistance=0,lastCue=-10;
@@ -124,7 +124,27 @@ function gateAcoustics(){
   source.playbackRate.setTargetAtTime(.54+.55*velocity+.24*p.crossing,a,.1);
   if(pan.pan)pan.pan.setTargetAtTime(2.35*p.dx,a,.11)
  }
- return {g,cross,steer}
+ // A second, close band of air follows the same 1.63 rad/s breath
+ // as the rig. It narrows to a moving, brushed edge during the takeover.
+ const breath=audio.createBiquadFilter(),chest=audio.createGain();
+ const head=audio.createStereoPanner?.()||audio.createGain();
+ breath.type='bandpass';breath.Q.value=1.5;chest.gain.value=0;
+ breath.connect(chest).connect(head).connect(mix);
+ const lungs=player(texture,breath,1,true);
+ function breathe(a,x,v,clock,duck,turn){
+  const near=ease((x-1.8)/.83)*ease((8.23-x)/1.04);
+  const wrap=ease((x-4.31)/.94)*ease((7.27-x)/.46);
+  const cycle=Math.sin(clock*1.63+.32);
+  const inhale=Math.max(0,cycle)**2,exhale=Math.max(0,-cycle)**1.6;
+  const volume=near*(.054*inhale+.035*exhale+.105*wrap*v)*duck;
+  chest.gain.setTargetAtTime(volume,a,.074);
+  if(!near)return;
+  breath.frequency.setTargetAtTime(394+522*inhale+165*exhale+1180*v*wrap,a,.105);
+  breath.Q.setTargetAtTime(1.22+1.28*wrap,a,.14);
+  lungs.playbackRate.setTargetAtTime(.64+.08*cycle+.32*wrap*v,a,.12);
+  if(head.pan)head.pan.setTargetAtTime(.16*cycle+.62*wrap*Math.sin(6.283*turn),a,.085)
+ }
+ return {g,cross,steer,breathe,chest}
 }
 function travelScore(){
  if(musicStarted||!audio)return;
@@ -192,18 +212,30 @@ function cue(type,side=0){
  })[type];
  const data=cueBank[name]||clips[name]?.buffer;
  if(!data){bus.disconnect();return}
- const s=player(data,bus,gain,false,offset);
+ // Trim the long pouring recording to the gesture. Close the envelope
+ // before stopping the source, including when a user scrubs the same beat.
+ const metal=name==='mercury',duration=type==='reform'?1.98:1.27;
+ const envelope=audio.createGain();
+ envelope.connect(bus);
+ const s=player(data,envelope,gain,false,offset);
+ if(metal){
+  envelope.gain.setValueAtTime(.0001,a);
+  envelope.gain.linearRampToValueAtTime(1,a+.085);
+  envelope.gain.setValueAtTime(1,a+duration*.52);
+  envelope.gain.exponentialRampToValueAtTime(.0001,a+duration);
+  s.stop(a+duration+.01)
+ }
  s.playbackRate.value=rate;
  if(bus.pan){
   bus.pan.setValueAtTime(pan,a);
   bus.pan.linearRampToValueAtTime(-pan,a+.88/rate)
  }
- s.onended=()=>bus.disconnect();
+ s.onended=()=>{envelope.disconnect();bus.disconnect()};
  lateDucking=a+(type==='launch'?.96:.47)
 }
-const accents=[[.44,'melt'],[2.28,'eyes'],[3.46,'orbit'],[4.88,'melt'],[5.91,'orbit'],[6.97,'seal'],
- [7.95,'launch'],[9.7,'submerge'],[10.75,'fold'],[11.42,'focus'],[12.94,'fold'],[13.89,'archive'],[14.37,'surface'],[15.29,'pulse'],[15.72,'reform']];
-function journeyAudio(x,speed,zoom,skip=false){
+const accents=[[.44,'melt'],[2.28,'eyes'],[3.46,'orbit'],[4.88,'melt'],[5.81,'orbit'],[6.93,'seal'],
+ [7.95,'launch'],[9.76,'submerge'],[10.75,'fold'],[11.42,'focus'],[12.94,'fold'],[13.89,'archive'],[14.45,'surface'],[15.44,'reform']];
+function journeyAudio(x,speed,zoom,skip=false,clock=0){
  if(!enabled){priorDistance=x;return}
  const a=audio.currentTime;
  const fade=(l,h)=>ease((x-l)/(h-l));
@@ -225,27 +257,30 @@ function journeyAudio(x,speed,zoom,skip=false){
  priorDistance=x;
  const pass=fade(7.65,8.74)*fade(9.74,9.03),moving=calm?0:clamp(Math.abs(speed)/.68);
  const depth=(.22*fade(7.9,9.53)+.78*fade(9.49,9.94))*(.84*fade(14.78,14.29)+.16*fade(15.4,14.15));
- const hush=fade(6.95,7.42)*fade(8.16,7.56)+fade(13.91,14.24)*fade(14.66,14.29);
+ const hush=fade(6.43,6.84)*fade(7.23,6.92)+fade(9.35,9.69)*fade(10.08,9.76)
+   +fade(13.91,14.32)*fade(14.83,14.44);
+ const dawn=fade(14.43,14.89)*fade(16.44,15.15);
  const transit=pass+fade(13.58,14.48)*fade(15.87,14.8);
  const duck=conversation.speaking?.19:1;
  voices.gate.steer(a,x,moving,duck,zoom);
  const orbit=fade(2.85,5.25)+fade(5.36,6.94);
+ voices.gate.breathe?.(a,x,moving,clock,calm||skip?0:duck,orbit);
  const rotation=Math.abs(Math.sin(Math.PI*orbit))*moving;
  const thrust=transit*moving;
  const submerge=depth*(.84+.16*moving);
  pressureLfo.frequency.setTargetAtTime(1.23+.54*submerge+.38*thrust,a,.24);
- const level=(.56+.18*fade(1.75,3.16)-.35*depth)*(1-.39*zoom)*(1-.6*hush)*(1-.11*rotation-.13*thrust)*(a<lateDucking?.65:1)*duck;
+ const level=(.56+.18*fade(1.75,3.16)-.35*depth)*(1-.39*zoom)*(1-.83*hush)*(1+.09*dawn)*(1-.11*rotation-.13*thrust)*(a<lateDucking?.65:1)*duck;
  // Logarithmic sweep preserves bass while the upper harmonics submerge.
- const cutoff=(11000+5200*fade(1.9,3.02))*Math.pow(.023,depth)*(1-.33*zoom)*(1-.42*hush);
+ const cutoff=(11000+5200*fade(1.9,3.02))*Math.pow(.023,depth)*(1-.33*zoom)*(1-.72*hush);
  if(Math.abs(lastGain-level)>.003||Math.abs(lastTexture-cutoff)>4){
   lastGain=level;lastTexture=cutoff;
   scoreBus.gain.setTargetAtTime(level,a,a<lateDucking?.055:.24);
   scoreFilter.frequency.setTargetAtTime(cutoff,a,.19);
   scoreFilter.Q.setTargetAtTime(.32+3.8*depth,a,.22);
   pressureTone.gain.setTargetAtTime(138*depth,a,.23);
-  delaySend.gain.setTargetAtTime((.032+.28*depth)*duck,a,.22);
-  hum.gain.setTargetAtTime((.165+.44*depth)*duck*(1-.48*hush),a,.39);
-  beatLevel.gain.setTargetAtTime(.21*depth*duck,a,.21)
+  delaySend.gain.setTargetAtTime((.032+.28*depth+.21*dawn)*duck*(1-.74*hush),a,.22);
+  hum.gain.setTargetAtTime((.165+.44*depth)*duck*(1-.87*hush),a,.39);
+  beatLevel.gain.setTargetAtTime(.21*depth*duck*(1-.84*hush),a,.21)
  }
  if(depth>.06&&a>nextBeat){
   nextBeat=a+.89-.14*moving;
@@ -253,11 +288,14 @@ function journeyAudio(x,speed,zoom,skip=false){
  }
  const v=voices.air;
  if(!v)return;
- const wind=fade(.15,1.83)*(.16*moving+.19*rotation+.46*thrust+.039*transit);
+ // Doppler pitch peaks ahead of the lens; the low wake follows the
+ // crossing. Open the existing stereo reflections into the sunrise.
+ const swell=fade(1.06,1.67)*fade(2.23,1.68)+fade(5.2,5.78)*fade(6.29,5.8);
+ const wind=fade(.15,1.83)*(.13*moving+.18*rotation+.49*thrust+.039*transit+.15*moving*swell)*(1-.76*hush);
  v.g.gain.setTargetAtTime(wind*(1-zoom)*duck,a,wind>.24?.071:.22);
- v.space.gain.setTargetAtTime(.035+.21*depth+.078*rotation,a,.12);
+ v.space.gain.setTargetAtTime(.035+.21*depth+.078*rotation+.25*dawn,a,.12);
  v.lp.frequency.setTargetAtTime((290+2280*moving+5200*thrust)*(1-.73*depth),a,.15);
  if(v.pan.pan)v.pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,(.74*Math.sin(orbit*Math.PI*2)+.62*Math.sin((x-8.3)*3.1)*transit)*Math.sign(speed))),a,.12);
- v.source.playbackRate.setTargetAtTime(.57+.52*moving+thrust*.67+.18*rotation,a,.11)
+ v.source.playbackRate.setTargetAtTime(.57+.52*moving+thrust*(.57+.22*Math.sign(speed))+.18*rotation+.19*swell*moving,a,.11)
 }
 let nextBeat=0;

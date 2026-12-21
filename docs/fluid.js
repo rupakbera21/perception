@@ -64,7 +64,16 @@ function fluidSurface(canvas){
  return function pour(t,m,velocity,xp,yp,fill,hole=0,flow=null){
   if(flow){
    inGate=true;canvas.hidden=false;canvas.style.width=canvas.style.height="100%";
-   gate(t,flow);return;
+   gate(t,flow);
+   const iris=flow.path[1];
+   if(flow.likeness&&iris<.67){
+    const size=canvas.height*(1.49+.96*ease((iris-.04)/.56));
+    c.save();c.globalCompositeOperation='source-atop';
+    c.translate(canvas.width*.5-(1-ease(iris/.106)-.97*ease((iris-.155)/.115))*(.86*canvas.width+canvas.height),.452*canvas.height);c.scale(-1,1);
+    c.globalAlpha=.72;
+    c.drawImage(flow.likeness,-size/2,-size/2,size,size);c.restore()
+   }
+   return;
   }
   if(inGate){
    canvas.width=w;canvas.height=h;inGate=false;previous=-1;resting=false;
@@ -76,7 +85,6 @@ function fluidSurface(canvas){
    canvas.style.width=box*4+'px';canvas.style.height=box*2+'px';previous=box;
   }
   canvas.style.transform='translate(-50%,-50%) translateY('+(.015*box*Math.sin(t*1.25))+'px)';
-  canvas.style.opacity=ease(fill/.018);
   if(fill===1&&m===0){
    still(canvas,t,xp,yp);resting=true;return;
   }

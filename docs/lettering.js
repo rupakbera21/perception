@@ -147,9 +147,11 @@ function communicator(){
   }
   if(!enabled&&speaking)stop();
   const mobile=W<H;
-  const arrival=ease((x-15.45)/1.13);
+  const arrival=ease((x-15.88)/.97);
   panel.hidden=x<16.3;
-  panel.style.opacity=ease((x-16.3)/.58);
+  const settle=calm?1:ease((x-16.3)/.58);
+  panel.style.clipPath='inset('+(100-100*settle)+'% 0 0)';
+  panel.style.translate='0 '+(14-14*settle)+'vh';
   const delta=calm?1:dt/1.52;
   amount=clamp(amount+(active?delta:-delta));
   const face=ease((amount-.37)/.63);
@@ -158,9 +160,9 @@ function communicator(){
   const dx=mobile?0:W*.095,dy=mobile?-H*.085:-H*.07;
   const scaleEnd=Math.min(.69, .62*W/(3.1*scale));
   if(morph<1){
-   pour(t,Math.max(morph,1-arrival),0,mx,my,arrival);
-   molten.style.transform='translate(-50%,-50%) translate('+dx/dpr+'px,'+(dy+H*.025)/dpr+'px) scale('+(scaleEnd*(1-morph*.79))+')';
-   molten.style.opacity=1-ease((morph-.78)/.22)
+   pour(t,morph,0,mx,my,arrival);
+   molten.style.transform='translate(-50%,-50%) translate('+dx/dpr+'px,'+(dy+H*.025)/dpr+'px) scale('+(scaleEnd*(1-morph))+')';
+
   }else molten.hidden=true;
   const talk=!calm&&(speaking||until>performance.now());
   return [dx/u,-dy/u,face*Math.min(.317,(mobile?.215:.29)*H/u),talk?.48+.32*Math.sin(t*21)+.18*Math.sin(t*37):0]

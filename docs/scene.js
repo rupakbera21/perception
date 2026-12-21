@@ -37,11 +37,11 @@ let velocity=0,pour,ready=false;
 let molten=$('fluid');
 const voyage=journey();
 const solid=icosahedron(),quote=$('quote');
-const quoteStep=.066;
+const loaderSeconds=3.65,sweepSeconds=1.55,quoteStep=.053;
 let quoteDuration,introClock;
 let quoteText='',quoteCount=-1,percent=-1,loaderFrame=-1;
 function loading(now,elapsed,dt){
- const p=clamp(elapsed/(calm?1.6:6.8));
+ const p=clamp(elapsed/(calm?1.6:loaderSeconds));
  // Update the thin line continuously, independently of the integer readout.
  const ratio=p-Math.sin(2*Math.PI*p)*.28/(2*Math.PI);
  const value=p===1?100:Math.min(99,Math.floor(ratio*100));
@@ -51,28 +51,29 @@ function loading(now,elapsed,dt){
  }
  $('line').style.transform='scaleX('+ratio+')';
  if(loaderFrame<0||frame!==W+H||(!calm&&now-loaderFrame>=1000/60-1)){
-  solid.paint(ctx,W,H,dpr,elapsed,dt,calm,calm?0:clamp((elapsed-6.8)/1.62));
-  field.style.opacity=calm?1:ease((elapsed-.16)/.92);
+  solid.paint(ctx,W,H,dpr,elapsed,dt,calm,calm?0:clamp((elapsed-loaderSeconds)/sweepSeconds));
+  field.hidden=false;
+  field.style.transform=calm?'':'scale('+ease(elapsed/.56)+')';
   loaderFrame=now;frame=W+H;
  }
  if(!ready&&p===1){
   ready=true;cue('orbit');
   enter.classList.add('passing')
  }
- if(p===1&&elapsed>=(calm?1.9:8.42))launch(now)
+ if(p===1&&elapsed>=(calm?1.9:loaderSeconds+sweepSeconds))launch(now)
 }
 function launch(now){
  stage=1;start=now;quoteCount=-1;
  quoteText='PERCEPTION\nCHANGES WITH\nDISTANCE.';
- quoteDuration=calm?2.25:quoteText.length*quoteStep+1.76;
+ quoteDuration=calm?2.25:quoteText.length*quoteStep+1.52;
  introClock=enabled&&!calm?audio.currentTime:null;
  if(introClock!==null){
   scheduleTyping(quoteText,introClock,quoteStep);
 
  }
  enter.hidden=true;enter.inert=true;
- field.style.opacity=0;
- quote.hidden=false;quote.style.opacity=1;
+ field.hidden=true;
+ quote.hidden=false;quote.style.clipPath='';quote.style.translate='';
  typeLine(quoteText,0);
 }
 function typeLine(text,seconds){
@@ -98,7 +99,10 @@ function introduction(now,elapsed){
  const duration=quoteDuration;
  if(elapsed<duration){
   typeLine(quoteText,elapsed);
-  quote.style.opacity=1-ease((elapsed-duration+.35)/.35);return;
+  const lift=calm?0:ease((elapsed-duration+.63)/.63);
+  quote.style.translate='0 '+(-lift*105)+'%';
+  quote.style.clipPath='inset('+(lift*105)+'% -10% -4%)';
+  return;
  }
  quote.hidden=true;
  {
@@ -131,7 +135,6 @@ function draw(now){
  if(inFlight){progress=1;velocity=0;return;}
  const fill=calm?1:clamp((elapsed-1.77)/3.86);
  if(!calm)fly(elapsed*1.286,t,scale/W,scale/H);
- if(fill===1&&!hint.hidden)hint.style.opacity=1;
  if(fill===1&&hint.hidden){$('skip').hidden=true;hint.hidden=false;move(0)}
  // Damped spring maintains continuity when scrolling changes direction.
  const merge=Math.min(1,voyage.position);
@@ -156,8 +159,8 @@ function begin(music){
 $('skip').onclick=()=>{
   stopIntro();resetPour();
   enter.hidden=quote.hidden=$('flight').hidden=$('skip').hidden=true;
-  field.style.opacity=0;stage=2;start=performance.now()-6200;
-  controls.hidden=hint.hidden=false;hint.style.opacity=1;
+  field.hidden=true;stage=2;start=performance.now()-6200;
+  controls.hidden=hint.hidden=false;
   startSceneSound();hint.focus({preventScroll:true})
 };
 $('audio').onclick=()=>begin(true);$('silent').onclick=()=>begin(false);
@@ -189,7 +192,7 @@ $('back').onclick=()=>{
  if(voyage.position>=voyage.end-.1){voyage.go(0,true);return}
  $('skip').hidden=true;stopIntro();voyage.reset();sound(false);resetPour();stage=-1;goal=progress=velocity=mx=my=px=py=0;
  ready=false;enter.className="waiting";$("audio").hidden=$("silent").hidden=false;percent=loaderFrame=-1;solid.reset();
- field.style.opacity=0;$('line').style.transform='scaleX(0)';
+ field.hidden=true;$('line').style.transform='scaleX(0)';
  $('quote').hidden=$('flight').hidden=true;
  $('value').textContent='0';$('count').setAttribute('aria-valuenow','0');
  molten.hidden=true;water.resize(W,H,dpr);start=performance.now();controls.hidden=hint.hidden=true;
@@ -256,7 +259,7 @@ addEventListener('keydown',e=>{
   if(root.classList.contains('quiet'))syncScreen();else $('back').click();
  }
 });
-field.style.opacity=0;
+field.hidden=true;
 requestAnimationFrame(()=>{
  pour=chromeSurface(molten);molten=$("fluid");
  fly=flyBy($('flight'));

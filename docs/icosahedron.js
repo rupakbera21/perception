@@ -40,6 +40,11 @@ function icosahedron(){
    tile.fillStyle='#f1f4ff';tile.beginPath();
    tile.arc(size/2,size/2,size*.419,0,2*Math.PI);tile.fill();
   }
+  // Sweep a strip of reflected starlight across the faces as the lens passes.
+  const foil=context.createLinearGradient(0,0,w*.38,h);
+  const offset=.87*sweep-.19;
+  for(const [at,color] of [[0,'#0b1020'],[.07,'#424861'],[.12,'#fafbff'],[.14,'#abc3e9'],[.20,'#060818'],[.30,'#37091e'],[.32,'#ff3859'],[.34,'#310821'],[.45,'#030611']])
+   foil.addColorStop(clamp(offset+at),color);
   const projection=points.map(([a,b,c])=>{
    const X=unit*(cy*a+sy*c),Z=unit*(cy*c-sy*a);
    const Y=unit*b*cx-Z*sx,z=Z*cx+unit*b*sx;
@@ -61,7 +66,13 @@ function icosahedron(){
    const glint=Math.pow(Math.max(0,.261*nx+.261*ny+.929*nz),28);
    context.globalAlpha=Math.min(1,.105+.68*key+.44*rim+.32*glint);
    context.beginPath();context.moveTo(a.u,a.v);context.lineTo(b.u,b.v);
-   context.lineTo(c.u,c.v);context.closePath();context.fill();context.strokeStyle="#a9c5fa";context.lineWidth=density*.64;context.stroke();
+   context.lineTo(c.u,c.v);context.closePath();
+   if(arc>0){
+    const light=context.globalAlpha;
+    context.fillStyle=foil;context.globalAlpha=arc*(.46+.52*light);context.fill();
+    context.fillStyle=pattern;context.globalAlpha=light*(1-.78*arc)
+   }
+   context.fill();context.strokeStyle="#a9c5fa";context.lineWidth=density*.64;context.stroke();
   }
   context.globalAlpha=1;
  }
