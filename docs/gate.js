@@ -65,8 +65,11 @@ void main(){
 function buildGate(canvas){
  const gl=canvas.getContext('webgl2',{antialias:true,alpha:true});
  let count=0,uniform;
- const still=new Image();
- function fallback(){if(!still.src)still.src='rig/gate-still.webp';count=0}
+ const still=new Image(),sun=new Image();
+ function fallback(){
+  if(!still.src){still.src='rig/gate-still.webp';sun.src='rig/gate-sun.webp'}
+  count=0
+ }
  async function load(){
   if(!gl)return fallback();
   const loc=pipeline(gl,gateVertex,gateFragment);
@@ -96,7 +99,7 @@ function buildGate(canvas){
   if(canvas.hidden){
    if(still.naturalWidth&&size>1){
     c.save();c.translate(.5*W+p.dx*u,.5*H-p.dy*u);c.rotate(-p.roll);
-    c.scale(Math.cos(p.yaw),1);c.drawImage(still,-.5*size,-.64*size,size,size);c.restore()
+    c.scale(Math.cos(p.yaw),1);c.drawImage(p.exit&&sun.naturalWidth?sun:still,-.5*size,-.64*size,size,size);c.restore()
    }
    return
   }

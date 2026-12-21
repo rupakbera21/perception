@@ -160,7 +160,7 @@ function journey(){
  const beats=[
   [7.03,7.34,7.67,8.1,'From here,','a point of light.'],
   [9.89,10.09,10.23,10.44,'Up close,',works.length+' projects.'],
-  [14.75,15.19,15.44,15.94,'What caught','your eye?']
+  [14.94,15.23,15.44,15.94,'What caught','your eye?']
  ];
  function caption(x){
   const beat=beats.find(([a,,,d])=>x>a&&x<d);

@@ -254,7 +254,7 @@ const offset=4+vertices*13+(vertices&1);
 assert.equal(vertices,11471);
 assert.equal((frameData.length-offset)/6,8093);
 for(let k=offset;k<frameData.length;k+=2)assert(frameData.readUInt16LE(k)<vertices);
-for(const name of ['gate','gate-still','tunnel'])
+for(const name of ['gate','gate-still','gate-sun','tunnel'])
  assert.equal(fs.readFileSync(root+'rig/'+name+'.webp').toString('ascii',8,12),'WEBP');
 const clamp21=v=>Math.max(0,Math.min(1,v)),ease21=v=>clamp21(v)**2*(3-2*clamp21(v));
 const passage=vm.runInNewContext(read('gate.js')+'\npassage',{ease:ease21,clamp:clamp21});

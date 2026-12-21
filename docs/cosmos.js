@@ -227,6 +227,13 @@ function spaceView(){
     const span=Math.hypot(W,H)*(gate.exit||gate.open?1.2:1.2-.89*window);
     if(tunnel.naturalWidth)c.drawImage(tunnel,-span/2,-span/2,span,span);
     else halo(0,0,u,'#4879bb');
+    // The entry glow follows the aperture and recedes before the first card.
+    if(x<10.43){
+     c.globalCompositeOperation='lighter';
+     c.globalAlpha=step(10.43,9.81,x)*(.89+.11*S(2.7*t));
+     halo(0,0,.093*span,'#167ffb');
+     halo(0,0,.024*span,'#c3faff')
+    }
     c.restore()
    }
    function sunrise(){
@@ -236,10 +243,13 @@ function spaceView(){
     const sy=.5*H-u*(Y*(1-emerge)+(.11+.12*home)*emerge);
     c.globalAlpha=step(16.98,15.6,x);
     c.fillStyle='#140f22';c.fillRect(0,0,W,H);
-    c.beginPath();c.arc(sx-.29*u,sy+1.65*u,1.69*u,0,Math.PI*2);
+    c.beginPath();c.arc(sx-.29*u,sy+1.665*u,1.69*u,0,Math.PI*2);
     c.fillStyle='#060410';c.strokeStyle='#a08dff';c.lineWidth=dpr;
     c.fill();c.stroke();halo(sx,sy,u*.33,'#ff674599');
     halo(sx,sy,u*.079,'#ffbd67');halo(sx,sy,u*.029,'#fff');
+    c.translate(sx,sy);c.rotate(.174);c.scale(1,.016);
+    c.globalCompositeOperation='lighter';
+    halo(0,0,.39*u,'#ff885699');halo(0,0,.17*u,'#fff7db');
     c.restore()
    }
    if(gate.inner)chamber();
