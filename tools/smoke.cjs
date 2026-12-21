@@ -62,11 +62,19 @@ async function login(code=false){
 await p.goto('https://test.local/core.html');await shot('lock');await login(true);await shot('desk');
 await button('Projects');assert.equal(await p.locator('.row').count(),seed.works.length);
 await button('+ Add project');await label('GitHub repository').fill('https://github.com/test/test');
-await button('Fill from GitHub');await label('Drop a cover').setInputFiles('docs/art/covers/notice.webp');
+await button('Fill from GitHub');
+await p.locator('#warning').filter({hasText:'Review the details before publishing.'}).waitFor();
+assert.equal(await label('Project title').inputValue(),'Test');
+await label('Drop a cover').setInputFiles('docs/art/covers/notice.webp');
 await label('What problem').fill('Question?');await label('How it works').fill('Details');
-const save=async()=>{assert.deepEqual(await p.locator('#fields :invalid').evaluateAll(els=>els.map(e=>e.labels?.[0]?.firstChild?.textContent)),[]);await p.click('#save');await p.locator('#drawer').waitFor({state:'hidden'});await p.waitForTimeout(150)};
+// Wait for the committed revision to render before the next action.
+const revisionReady=n=>p.locator('#version').filter({hasText:'R'+String(n).padStart(3,'0')+' '}).waitFor();
+const publishButton=async name=>{const next=hist.length+1;await button(name);await revisionReady(next)};
+const save=async(publishes=true)=>{
+ const next=hist.length+1;
+ assert.deepEqual(await p.locator('#fields :invalid').evaluateAll(els=>els.map(e=>e.labels?.[0]?.firstChild?.textContent)),[]);await p.click('#save');await p.locator('#drawer').waitFor({state:'hidden'});if(publishes)await revisionReady(next)};
 await save();assert.equal(live().payload.works.length,seed.works.length+1);
-await button('Hide');await p.waitForTimeout(250);assert.equal(live().payload.works.length,seed.works.length);await button('Show');await p.waitForTimeout(200);
+await publishButton('Hide');assert.equal(live().payload.works.length,seed.works.length);await publishButton('Show');
 await p.setViewportSize({width:390,height:844});await shot('works');
 await button('Soundscape');await button('+ Add track');
 await label('Track title').fill('Audio sample');await label('Artist').fill('Artist');
@@ -75,8 +83,8 @@ await p.waitForSelector('.drop canvas:visible');await shot('audio');await save()
 assert.equal(live().payload.playlist.length,4);assert.equal(files.size,2);
 await button('Q&A');await button('Edit');await label('Reply').fill('Test reply');await save();
 await button('Settings');await button('Edit settings');await label('Page title').fill('New portfolio');await save();
-await button('Set up authenticator');await p.locator('#fields input[autocomplete=one-time-code]').fill('123456');await save();assert(mfa);console.log('MFA enrollment OK');
-await p.reload();await login();console.log('password + second factor OK');await button('System');await button('Restore');await p.waitForTimeout(300);assert.equal(live().payload.settings.title,seed.settings.title);
+await button('Set up authenticator');await p.locator('#fields input[autocomplete=one-time-code]').fill('123456');await save(false);assert(mfa);console.log('MFA enrollment OK');
+await p.reload();await login();console.log('password + second factor OK');await button('System');await publishButton('Restore');assert.equal(live().payload.settings.title,seed.settings.title);
 console.log('Core OK',hist.length,files.size);
 await p.goto('https://test.local/index.html');await p.click('#silent');await p.click('#skip');await p.waitForTimeout(800);
 console.log('errors',errors);await p.waitForSelector('#selector button',{state:'attached'});
