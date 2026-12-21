@@ -8,10 +8,10 @@ function passage(x,t,aspect=1){
  const scale=.79*approach/(1+3.5*(1-approach)-.999*aligned);
  const open=f>=1||scale>6.4*aspect;
  const sway=(1-aligned)*(1-step(end-.52,end-.23)),sign=exit?-1:1;
- const dx=sign*sway*(.17+.077*(1-approach)+.067*S(6.28*f+.6)+.016*S(t*.61));
- const dy=sway*(.129+.045*S(5*f+1.3)+.018*S(t*.78));
- const roll=sign*sway*(-.14+.23*S(f*5.3)+.047*S(t*.47));
- const yaw=sign*sway*(.38-.59*approach+.072*S(t*.39));
+ const dx=sign*sway*(.17+.077*(1-approach)+.067*S(6.28*f+.6)+.026*S(t*.51)+.009*S(t*.31+1.2));
+ const dy=sway*(.129+.045*S(5*f+1.3)+.031*S(t*.68)+.012*S(t*.37+.9));
+ const roll=sign*sway*(-.14+.23*S(f*5.3)+.061*S(t*.47)+.014*S(t*.81));
+ const yaw=sign*sway*(.38-.59*approach+.098*S(t*.39+1.3));
  return {dx,dy,roll,yaw,scale:open?0:scale,exit,open,inner:exit?!open:open,
   crossing:step(end-.53,end-.1)*step(end+.46,end-.1)}
 }
@@ -47,19 +47,26 @@ void main(){
  float key=clamp(dot(n,normalize(vec3(-.6,.87,.28))),0.,1.);
  float patina=dot(base,vec3(.36,.51,.13));
  float groove=smoothstep(.08,.26,min(base.g,base.b)-base.r);
- vec3 ice=mix(vec3(.25,.89,1.),vec3(1.,.61,.22),orient.z);
- vec3 pink=mix(vec3(1.,.21,.5),vec3(1.,.24,.05),orient.z);
+ vec3 ice=mix(vec3(.37,.26,1.),vec3(1.,.61,.22),orient.z);
+ vec3 pink=mix(vec3(.98,.33,1.),vec3(1.,.24,.05),orient.z);
  vec3 tint=mix(ice,pink,smoothstep(-.24,.24,P.x+.11*sin(8.*P.y+t)));
  float rim=pow(1.-abs(n.z),2.);
  float spec=pow(max(0.,dot(n,normalize(vec3(-.33,.31,.85)))),18.);
  float side=max(0.,dot(n,normalize(vec3(-P.x,-.42*P.y,.053))));
  float edge=exp(-9.*max(0.,length(vec2(P.x,.72*P.y))-.18));
- float ripple=.5+.5*cos(24.*P.y+7.*P.x-2.3*t);
+ // Curved pools of light move independently of the stone's buoyancy.
+ vec2 water=P.xy*13.+vec2(.26,-.39)*t;
+ water+=.57*sin(water.yx*1.35+.3*t)+.31*cos(water.yx*2.67-.37*t);
+ float field=sin(water.x)+cos(water.y)+.62*cos(1.34*water.x+water.y+.24*t);
+ float caustic=exp(-12.*field*field);
+ float ripple=.53+.29*sin(field+P.y*8.-t)+.18*caustic;
  vec3 alloy=vec3(.57,.69,.92)*(.28+.77*key+spec*1.8);
  alloy+=vec3(1.,.55,.28)*max(0.,-n.y)*.44;
  vec3 lit=patina*alloy+rim*vec3(.34,.39,.51);
  lit+=tint*edge*(.13+.68*side)*(.68+.32*ripple);
  lit+=groove*(.59+ripple*.41)*(tint+.26);
+ lit+=(tint+.29)*(.09+.34*patina)*caustic*(.3+key+.6*edge);
+ lit+=tint*edge*edge*(.12+.28*side);
  color=vec4(lit,1.);
 }`;
 function buildGate(canvas){
@@ -67,7 +74,7 @@ function buildGate(canvas){
  let count=0,uniform;
  const still=new Image(),sun=new Image();
  function fallback(){
-  if(!still.src){still.src='rig/gate-still.webp';sun.src='rig/gate-sun.webp'}
+  if(!still.src){still.src='rig/gate-still.webp?v=23';sun.src='rig/gate-sun.webp?v=23'}
   count=0
  }
  async function load(){

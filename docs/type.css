@@ -27,7 +27,7 @@ button,#enter button,#portal button,#indexNote,#detail small,#detail a,#detail h
 #quote .phrase:nth-child(2){color:#b9bdc9}
 #quote .phrase:nth-child(3){font-weight:350}
 #contact a{font-size:min(5.1vw,8.5vh);text-transform:none}
-#ask input,#reply,#ask #prompts button,#ask #moreQuestions,#asked,#dossier p{font-family:var(--reading)}
+#ask input,#reply,#ask :is(#prompts,#followUps) button,#ask #moreQuestions,#asked,#dossier p{font-family:var(--reading)}
 #jump{font-weight:450}
 #hint svg{transition:transform .55s var(--out)}
 #selector button{font:450 clamp(18px,1.68vw,30px)/1.15 var(--display);text-transform:none;letter-spacing:-.042em}

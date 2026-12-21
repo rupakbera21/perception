@@ -186,8 +186,19 @@ function spaceView(){
  const step=(a,b,x)=>ease((x-a)/(b-a));
  let render,clear=true;
  try{render=cosmos(sky)}catch(e){console.warn(e)}
+ // A few cached soft-edged glints keep the cost of suspended dust
+ // proportional to the visible particles, even on the software path.
+ const motes=['#c8adff','#ff95dc','#98ceff','#fdeaff','#ffbd79'].map(tint=>{
+  const stamp=document.createElement('canvas');
+  stamp.width=stamp.height=28;
+  const g=stamp.getContext('2d'),light=g.createRadialGradient(14,14,0,14,14,14);
+  light.addColorStop(0,'#ffffff');light.addColorStop(.22,tint);
+  light.addColorStop(.39,tint+'d0');light.addColorStop(.48,tint+'24');
+  light.addColorStop(1,tint+'00');g.fillStyle=light;g.fillRect(0,0,28,28);
+  return stamp
+ });
  const head=new Image(),speaking=new Image(),tunnel=new Image();
- if(!render){speaking.src='rig/speaking.webp';tunnel.src='rig/tunnel.webp';head.src='rig/glass.webp'}
+ if(!render){speaking.src='rig/speaking.webp';tunnel.src='rig/tunnel.webp?v=23';head.src='rig/glass.webp'}
  function halo(u,v,r,color){
   const g=c.createRadialGradient(u,v,0,u,v,r);
   g.addColorStop(0,color);g.addColorStop(1,'transparent');c.fillStyle=g;
@@ -221,19 +232,22 @@ function spaceView(){
    // the rim remains fixed as the last edges leave the viewport.
    function chamber(){
     c.save();
-    const window=gate.exit?1:step(2.8,0,gate.scale);
+    const near=gate.exit||gate.open?1:step(.48,1.76,gate.scale);
     c.translate(.5*W+(gate.exit?0:X*u),.5*H-(gate.exit?0:Y*u));
-    c.rotate(roll*.22+t*.084+x*.59);
-    const span=Math.hypot(W,H)*(gate.exit||gate.open?1.2:1.2-.89*window);
-    if(tunnel.naturalWidth)c.drawImage(tunnel,-span/2,-span/2,span,span);
-    else halo(0,0,u,'#4879bb');
-    // The entry glow follows the aperture and recedes before the first card.
-    if(x<10.43){
-     c.globalCompositeOperation='lighter';
-     c.globalAlpha=step(10.43,9.81,x)*(.89+.11*S(2.7*t));
-     halo(0,0,.093*span,'#167ffb');
-     halo(0,0,.024*span,'#c3faff')
+    const span=a*.91*(1-near)+Math.max(W,H)*1.26*near;
+    const dx=.061*S(t*.092+.86*x),dy=.069*S(t*.079+1.22*x);
+    c.fillStyle='#281459';c.fillRect(-span/2,-span/2,span,span);
+    if(tunnel.naturalWidth)c.drawImage(tunnel,span*(dx-.5),span*(dy-.5),span,span);
+    const depth=step(9.82,10.68,x);
+    if(depth){
+     const tone=c.createLinearGradient(-W*.5,0,W*.5,0);
+     tone.addColorStop(0,'#100435b6');tone.addColorStop(.5,'#06031eea');tone.addColorStop(1,'#160437bd');
+     c.globalAlpha=depth;c.fillStyle=tone;c.fillRect(-W/2,-H/2,W,H)
     }
+    c.globalCompositeOperation='lighter';
+    c.globalAlpha=.57+.2*S(t*.85);
+    halo(-dx*span*2,-dy*span,.31*span,'#7027bd38');
+    halo(.22*span,dy*span*2,.21*span,'#ff9ce231');
     c.restore()
    }
    function sunrise(){
@@ -314,20 +328,48 @@ function spaceView(){
     c.fillRect(sx+(water.dx[k]||0),sy+(water.dy[k]||0),length,length)
    }
   }
-  if(inside>0&&!simple){
-   // Near luminous motes follow the pitch of the tunnel in both directions.
-   for(let j=0;j<420*detail;j++){
-    const k=32000+3*j,z=(random[k]+x*.58+t*.032)%1;
-    const a=6.283*random[k+1]+2.2*z+t*.057-.41*x,r=u*(.14+.66*random[k+2])/(1.19-z);
-    const sx=W*.5+Math.cos(a)*r,sy=H*.5+Math.sin(a)*r*.78;
+  // Small pockets of fluid follow the descent at different depths.
+  // Cluster around the column and keep the card/title layer unobstructed.
+  const depth=step(9.78,10.51,x)*step(14.39,13.57,x);
+  if(depth&&!simple){
+   const fall=clamp(pos)*1.83+.49*(rise+drop);
+   const budget=Math.round(2300*detail);
+   for(let j=0;j<budget;j++){
+    const i=32000+j*6,seed=(j%46)*4+47000;
+    const z=random[seed],phase=6.283*random[seed+1];
+    const local=random[i]+random[i+1]-1;
+    const drift=random[seed+2]+local*(.08+.22*z)-fall*(.56+.76*z)-t*(.008+.006*z);
+    const height=drift-Math.floor(drift);
+    const spread=j%5===0?.54*W:.29*u;
+    const wind=.38*S(5*height+phase+t*.23)+.16*S(9*height+t*.14+phase);
+    const sx=.5*W+spread*(wind+1.44*(random[seed+3]-.5)+(.35+z*.35)*(random[i+2]+random[i+3]-1));
+    const sy=H*(height*1.2-.1);
     if(sx<0||sx>W||sy<0||sy>H)continue;
-    c.globalAlpha=inside*.62*S(z*Math.PI);
-    c.fillStyle=j%3?'#9bf3ff':'#ffacda';
-    c.beginPath();c.arc(sx,sy,dpr*(.48+z*z*1.4),0,6.284);c.fill()
+    const k=water.at(sx,sy),r=dpr*(1.7+z*2.8+random[i+4]**5*8.6);
+    c.globalAlpha=depth*(.18+.52*random[i+5])*(.76+.24*S(1.12*t+phase+8*local));
+    c.drawImage(motes[(j%46+Math.floor(random[i]*1.6))%4],sx-r+(water.dx[k]||0),sy-r+(water.dy[k]||0),r*2,r*2)
    }
   }
   c.restore();
   renderGate(c,gate,t);
+  if(gate.scale>0&&gate.scale<3.6){
+   // Rising flecks catch the light of the two jambs.
+   c.save();c.translate(W*.5+X*u,H*.5-Y*u);c.rotate(-gate.roll);
+   c.scale(C(gate.yaw),1);c.globalCompositeOperation='lighter';
+   const size=gate.scale*u,gain=step(.05,.49,gate.scale)*step(3.6,1.39,gate.scale);
+   const tint=gate.exit?'#ff963b5a':'#8443ff70';
+   c.globalAlpha=gain*(.74+.2*S(t*.79));
+   halo(-.207*size,.13*S(t*.41)*size,.29*size,tint);
+   halo(.211*size,.22*C(t*.52)*size,.29*size,tint);
+   for(let j=0;j<160*detail;j++){
+    const k=48000+j*4,lift=(random[k]+t*(.037+.05*random[k+1]))%1;
+    const dx=(j%2?1:-1)*(.18+.26*random[k+2]**2+.035*S(6*lift+8*random[k+3]));
+    const r=dpr*(1+3.6*random[k+1]**3)*Math.min(2,gate.scale*1.6);
+    c.globalAlpha=gain*.79*S(Math.PI*lift);
+    c.drawImage(motes[gate.exit?4:j%4],dx*size-r,(.39-.94*lift)*size-r,r*2,r*2)
+   }
+   c.restore()
+  }
   if(wet)cutaway(c,face);
   if(wet||!clear){
    coat.clearRect(0,0,W,H);

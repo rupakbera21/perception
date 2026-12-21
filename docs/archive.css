@@ -14,7 +14,7 @@
 #wall .more{font-size:2.5cqw}
 #wall .more small{opacity:.75}
 #sight,#dial,#dossier{display:none}
-#archive.simple{background:#0e0e0f}
+#archive.simple{background:linear-gradient(100deg,#08051a92,#080611d9 50%,#10072398)}
 #archive.simple h2{font:500 clamp(16px,1.5vw,26px) Space;letter-spacing:-.05em;padding:0;text-transform:none}
 #archive.simple #indexNote{left:50%;bottom:5%;transform:translateX(-50%);text-align:center;letter-spacing:.01em;text-transform:none;z-index:7;line-height:1.1}
 #archive.simple #indexNote span{font:400 10px Mono,monospace;color:#aaa}

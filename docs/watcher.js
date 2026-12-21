@@ -70,33 +70,30 @@ vec3 visage(vec2 p,vec3 sky,float t){
  // The cutaway is composited over both the glass and the star field.
  return mix(sky,glass,1.-smoothstep(.953,1.006,l));
 }
-// The same caustics are visible through the threshold and from inside.
-// Use a continuous circular coordinate so a full orbit has no angular seam.
+// The doorway is a window into the same fluid volume as the archive.
+// Advect two noise fields through each other to get folding, backlit glass.
 vec3 chamber(vec2 q,float t,float x,float excursion){
- float phase=t*.16+x*2.1;
- float orbit=smoothstep(9.7,10.7,x)*(1.-smoothstep(13.,13.89,x));
- q+=vec2(.049*sin(phase*.34),.052*cos(phase*.4));
- float r=max(.009,length(q*vec2(.91,1.05)));
- float z=-log(r);
- vec2 dir=q/r;
- float theta=1.22*z+.39*phase+.58*orbit*sin(x*2.7);
- vec2 d=mat2(cos(theta),sin(theta),-sin(theta),cos(theta))*dir;
- float drift=z+.54*x+.09*t;
- float gas=cloud(1.58*d+vec2(drift,-drift*.82));
- float filaments=noise(7.*d+vec2(drift*2.,gas*3.));
- float ridge=sin(9.2*z+phase*1.57+2.6*d.x+4.1*gas+.41*filaments);
- float caustic=gaussian(ridge*(5.8+6.*gas));
- float sheen=gaussian((ridge-.26)*1.9);
- vec3 ink=mix(vec3(.022,.23,.53),vec3(.05,.81,1.),smoothstep(.25,.76,gas));
- ink=mix(ink,vec3(.37,.2,.93),smoothstep(-.34,.38,d.y+.35*d.x));
- ink=mix(ink,vec3(1.,.22,.41),smoothstep(.51,1.1,d.y+gas*.41));
- vec3 wisps=ink*(gas*gas+.08)*(.3+sheen*.52+caustic*.92)*(.52+filaments);
- wisps+=vec3(.36,.65,1.)*caustic*pow(gas,4.)*2.5;
- float heart=gaussian(r*8.);
- vec3 tube=vec3(.008,.013,.046)+wisps+vec3(.35,.73,1.)*(.84*heart+.71*gaussian(29.*r));
- // Leave a quiet central column for the spine and the original project cards.
- return tube*mix(1.35,.26+.63*smoothstep(.19,.87,r),orbit)+
-  excursion*(.14+.47*gas)*ink*gaussian((r-.52)*3.);
+ float within=smoothstep(9.82,10.68,x);
+ vec2 uv=q*mix(1.24,.87,within)+vec2(.31,.28-.37*(x-9.7));
+ vec2 drift=vec2(.033,-.027)*t;
+ vec2 current=vec2(cloud(uv+drift),cloud(uv.yx-drift+5.7))-.5;
+ vec2 fold=uv+current*.81;
+ float silk=cloud(2.1*fold-drift*.78);
+ float mist=cloud(3.8*fold+vec2(silk*.67,-silk*.93)+drift);
+ float edge=abs(silk-.49+.27*(mist-.5));
+ float shine=gaussian(41.*edge)+.37*gaussian(13.*edge);
+ float d=length(q*vec2(1.85,1.23)+current*.44);
+ float heat=.52*silk+.29*mist+.38*current.y+.283*gaussian(d*1.14);
+ vec3 col=mix(vec3(.035,.012,.16),vec3(.25,.06,.96),smoothstep(.08,.45,heat));
+ col=mix(col,vec3(.72,.39,1.0),smoothstep(.39,.66,heat));
+ col=mix(col,vec3(1.,.91,1.),smoothstep(.57,.88,heat));
+ col+=vec3(.15,.34,.22)*smoothstep(.5,.8,mist)*(.5+silk);
+ col+=vec3(.36,.21,.3)*shine*(.28+mist)+vec3(.148,.04,.09)*gaussian((mist-.41)*8.);
+ // Pool light at the sides of the spine, leaving type and covers in relief.
+ float side=smoothstep(.12,.74,abs(q.x+current.x*.35));
+ float light=.105+.19*side+.13*mist*mist;
+ vec3 deep=col*light+vec3(.035,.013,.079)*side+vec3(.07,.045,.14)*shine*mist;
+ return mix(col*vec3(.86,.88,.96),deep*vec3(.84,.64,1.),within)+vec3(.125,.07,.17)*excursion*(.35+silk);
 }
 void main(){
  vec2 aspect=viewport.xy/min(viewport.x,viewport.y);
@@ -168,14 +165,14 @@ void main(){
   float depth=eye.w>.5?1.-aperture:aperture;
   if(depth>0.){
    vec2 chamberUV=p;
-   if(portal.z<.5 && size>.0001)chamberUV=q/max(.14,min(1.,.36*size));
+   if(portal.z<.5 && size>.0001)chamberUV=q/clamp(.61*size,.015,1.);
    sky=mix(sky,chamber(chamberUV,t,x,portal.w),depth);
   }
   if(size>.0001){
-   vec3 light=mix(vec3(.19,.63,1.),vec3(.97,.24,.5),smoothstep(-.17,.17,frame.x));
+   vec3 light=mix(vec3(.37,.13,1.),vec3(.92,.29,1.),smoothstep(-.17,.17,frame.x));
    light=mix(light,vec3(1.,.54,.18),portal.z);
-   sky+=light*(1.-smoothstep(1.5,5.,size))*(.58*exp(-abs(sd)*18.)+.24*exp(-abs(sd)*5.))*(.68+.26*sin(t*1.63));
-   sky+=light*gaussian(length(frame)*3.8)*.25*(1.-smoothstep(.65,3.,size));
+   sky+=light*(1.-smoothstep(1.5,5.,size))*(.41*exp(-abs(sd)*18.)+.15*exp(-abs(sd)*5.))*(.68+.26*sin(t*1.63));
+   sky+=light*gaussian(length(frame)*3.8)*.095*(1.-smoothstep(.65,3.,size));
   }
  }
  if(portrait.z>.001)sky=visage((p-portrait.xy)/portrait.z,sky,t);

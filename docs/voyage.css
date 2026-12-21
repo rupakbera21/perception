@@ -256,24 +256,27 @@ dialog::backdrop{background:#0009;backdrop-filter:blur(8px)}
 #ask div{background:#06070bbf}
 #ask input:focus{outline:none}
 #ask div:focus-within{border-color:#fff}
-#prompts,#exchange{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-#prompts button,#ask #moreQuestions{
+#prompts,#exchange,#followUps{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+:is(#prompts,#followUps) button,#ask #moreQuestions{
  width:auto;min-height:32px;padding:6px 10px;white-space:nowrap;
  text-transform:none;letter-spacing:0;font:500 clamp(12px,.91vw,15px)/1.25 Space,sans-serif;
  color:#e5e5ea;background:#040507b8;border:1px solid #fff4;gap:4px;
  transition:color .2s,border-color .2s,background .2s
 }
-#prompts button:before,#moreQuestions:before,#asked:before{content:'/';content:'/' / '';color:#ff5365}
-#prompts button:after,#moreQuestions:after{display:none}
-#ask :is(#prompts button,#moreQuestions):is(:hover,:focus-visible){color:#fff;border-color:#ff6879;background:#230912}
+:is(#prompts,#followUps) button:before,#moreQuestions:before,#asked:before{content:'/';content:'/' / '';color:#ff5365}
+:is(#prompts,#followUps) button:after,#moreQuestions:after{display:none}
+#ask :is(#prompts button,#followUps button,#moreQuestions):is(:hover,:focus-visible){color:#fff;border-color:#ff6879;background:#230912}
+#followUps{margin:6px 0}
+#ask #nextSet{color:#ffa0af;border-color:#ff68795c;grid-column:1/-1}
+#ask #nextSet:before{content:'↻';content:'↻' / ''}
 #asked{flex:1;min-width:0;color:#e1e1e6;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 5px #000}
 #asked:before{margin-right:6px}
 #reply{background:#05060bd1;max-height:14vh;overflow:auto;padding:4px 8px;margin:0;touch-action:pan-y}
 #ask:has(#prompts:not([hidden])) #reply{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}
 @media(max-width:760px),(orientation:portrait){
  #ask{left:50%;width:90%;bottom:max(13%,72px)}
- #prompts{display:grid;grid-template-columns:1fr 1fr;gap:4px}
- #prompts button{min-height:36px;padding:5px 2px;font-size:clamp(11px,3.05vw,14px);white-space:normal}
+ #prompts,#followUps{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+ :is(#prompts,#followUps) button{min-height:36px;padding:5px 2px;font-size:clamp(11px,3.05vw,14px);white-space:normal}
  #reply{font-size:13px;max-height:16vh}
  #contact:has(#ask:not([hidden])) a{top:13%;left:auto;right:5%;font-size:min(7vw,4vh);bottom:auto}
  #toggleFace[aria-pressed=true]{left:50%;top:18%}
@@ -281,8 +284,9 @@ dialog::backdrop{background:#0009;backdrop-filter:blur(8px)}
 @media(max-height:540px) and (orientation:landscape){
  #contact:has(#ask:not([hidden])) a{top:28%;left:4%;right:auto;font-size:4vw}
  #ask{width:74%;left:50%;bottom:64px}
- #prompts{display:flex;flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x;scrollbar-width:thin}
- #prompts button{flex:none;min-height:30px;font-size:12px;padding:4px 6px}
+ #prompts{display:flex;gap:3px;flex-wrap:wrap}
+ #ask #nextSet{order:-1}
+ :is(#prompts,#followUps) button{flex:none;min-height:30px;font-size:12px;padding:4px 6px}
  #ask div button{min-height:34px}
  #reply{font-size:12px;max-height:20vh}
  #toggleFace[aria-pressed=true]{top:1%;left:59.5%}

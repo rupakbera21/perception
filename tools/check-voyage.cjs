@@ -220,14 +220,33 @@ sweep(150,true);veil.tick(tm+7100,.016,true);cut();
 assert.equal(opacityAt(400,150),0);
 console.log('Circuit layer is local to rubbing, clears on exit and settles after inactivity.');
 
-const questions=[...pages.split('id="prompts"')[1].split('</section>')[0].matchAll(/<button type="button">([^<]+)<\/button>/g)].map(m=>m[1]);
-const talk=read('lettering.js');
-const answer=vm.runInNewContext(talk.slice(talk.indexOf('function answer('),talk.indexOf('function ask('))+'\nanswer',{works});
-assert.equal(questions.length,6);
-assert.equal(new Set(questions.map(answer)).size,6);
-assert(questions.every(q=>answer(q)!==answer('???')));
-assert.equal(answer('What is Clearday?'),works.find(w=>w.art==='clear').brief);
-console.log('All six prompts and typed project lookup returned distinct, relevant replies.');
+const {answer,labelFor,topics,starters}=vm.runInNewContext(
+ read('lettering.js')+'\n({answer,labelFor,topics,starters})',{works});
+const questions=starters.flat();
+assert.equal(questions.length,12);
+assert.equal(new Set(questions.map(labelFor)).size,12);
+assert.equal(new Set(questions.map(id=>answer(labelFor(id),null,id).text)).size,12);
+function checkOptions(result){
+ assert(result.text&&result.text!==topics.unknown[1]);
+ assert.equal(new Set(result.next).size,2);
+ for(const id of result.next){
+  const next=answer(labelFor(id),result.work,id);
+  assert(next.text&&next.text!==result.text&&next.text!==topics.unknown[1],id);
+  assert.equal(answer(labelFor(id),result.work).text,next.text,labelFor(id))
+ }
+}
+for(const id of Object.keys(topics))if(id!=='unknown')checkOptions(answer(labelFor(id),null,id));
+for(const w of works){
+ const first=answer('What is '+w.name+'?');
+ assert.equal(first.text,w.brief,w.name);checkOptions(first);
+ const how=answer('How does it work?',first.work);
+ assert.equal(how.text,w.decision);checkOptions(how);
+ const why=answer('What inspired it?',how.work);
+ assert(why.text.includes(w.question));checkOptions(why);
+ assert.notEqual(answer('Any similar projects?',why.work).work,w);
+ assert.equal(answer('How does sound work?',why.work).text,topics.sound[1]);
+}
+console.log('Twelve starters, typed queries and contextual follow-ups for all projects passed.');
 
 const budget=vm.runInNewContext(input.slice(input.indexOf('function frameBudget()'),input.indexOf('const quality='))+'\nframeBudget()');
 const samples=(n,time)=>{for(let frame=0;frame<n;frame++)budget.sample(time)};
