@@ -165,13 +165,16 @@ for(const group of ['All',...groups]){
 console.log('Unique repository links, cover formats and desktop folder spacing passed.');
 
 // Simulate isolated 100px wheel notches and the subsequent idle snap.
-const input=read('scene.js'),wheel={goal:10.61,works,stage:2,$:()=>({open:false})};
+const input=read('scene.js'),wheel={catalogPending:true,goal:10.61,works,stage:2,$:()=>({open:false})};
 let clock=0;
 wheel.performance={now:()=>clock};
 wheel.voyage={position:10.61,go:x=>wheel.goal=x};
 vm.runInNewContext(input.slice(input.indexOf('function move(v)'),input.indexOf('hint.onclick='))+
  '\n'+js.slice(js.indexOf('function settleSlot')),wheel);
 const unit=2.55/(works.length-1);
+wheel.steer(100/810);
+assert.equal(wheel.goal,10.61);
+wheel.catalogPending=false;
 for(const sign of [1,-1]){
  for(let j=1;j<works.length;j++){
   clock+=500;
@@ -385,3 +388,4 @@ console.log('Gate mesh, full aperture coverage, forward/reverse cues and skipped
  }
  console.log('Mercury occlusion and visor reveal passed in both directions.');
 }
+
