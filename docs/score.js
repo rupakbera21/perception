@@ -79,7 +79,7 @@ async function queueSong(index,failures=0){
  }catch(e){
   track.bytes=null;
   loadingSong=false;
-  console.warn('Could not play '+track.slug);
+  console.warn('Playback unavailable.');
   if(prev&&failures+1>=playlist.length)prev.retry=audio.currentTime+5;
   else return queueSong((index+1)%playlist.length,failures+1)
  }

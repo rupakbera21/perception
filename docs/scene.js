@@ -38,7 +38,7 @@ let velocity=0,pour,ready=false;
 let molten=$('fluid');
 let voyage={position:0,rate:0},catalogPending=true,introQuote;
 publication.ready.then(data=>{
- try{publication.apply(data);introQuote=data?.settings?.quote}catch(e){console.warn('Using local portfolio',e)}
+ try{publication.apply(data);introQuote=data?.settings?.quote}catch(e){console.warn('Using local portfolio.')}
  voyage=journey();catalogPending=false;
  if(stage>=0){preloadPlaylist();if(enabled)schedule()}
  if(data?.settings?.metrics)observePortfolio()

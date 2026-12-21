@@ -216,7 +216,7 @@ function chromeSurface(canvas){
   compile(gl.VERTEX_SHADER,vertex);compile(gl.FRAGMENT_SHADER,metalShader);gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  }catch(err){
-  console.warn(err.message);const copy=canvas.cloneNode();canvas.replaceWith(copy);
+  console.warn('Using software rendering.');const copy=canvas.cloneNode();canvas.replaceWith(copy);
   return fluidSurface(copy);
  }
  gl.useProgram(program);

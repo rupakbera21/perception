@@ -56,7 +56,7 @@ function startLayers(){
    }
    if(name==='gel')wetPlayer=player(clip.buffer,wetFilter,1,true);
    if(name==='mercury')joinPour();
-  }).catch(()=>console.warn('Audio layer unavailable: '+name));
+  }).catch(()=>console.warn('Audio layer unavailable.'));
  }
 }
 // Measure travel per frame, independent of mouse polling frequency.

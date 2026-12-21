@@ -245,7 +245,7 @@ function spaceView(motion){
  const column=backbone($('axis')),renderGate=buildGate($('gate'));
  const step=(a,b,x)=>ease((x-a)/(b-a));
  let render,clear=true;
- try{render=cosmos(sky)}catch(e){console.warn(e)}
+ try{render=cosmos(sky)}catch(e){console.warn('Sky fallback active.')}
  // A few cached soft-edged glints keep the cost of suspended dust
  // proportional to the visible particles, even on the software path.
  const motes=['#c8adff','#ff95dc','#98ceff','#fdeaff','#ffbd79'].map(tint=>{

@@ -21,6 +21,7 @@ await p.route('**/*',async r=>{
  const respond=json=>r.fulfill({json,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Authorization, Content-Type, apikey, Prefer','Access-Control-Allow-Methods':'*'}});
  if(method==='OPTIONS')return respond({});
  if(url.host==='test.local'){
+  if(path==='')return r.fulfill({path:'docs/index.html',headers});
   if(path&&!path.includes('..')&&fs.existsSync('docs/'+path))return r.fulfill({path:'docs/'+path,headers});
 
 
@@ -55,7 +56,7 @@ async function login(code=false){
  await p.fill('#email','example@example.org');
  if(code){await p.click('#submit');await p.locator('#secret').fill('123456')}else{await p.click('#change');await p.fill('#secret','test')}
  await p.click('#submit');
- if(mfa){await p.locator('#secretLabel').getByText('Authenticator code',{exact:true}).waitFor();assert(await p.isHidden('#station'));await p.fill('#secret','123456');await p.click('#submit')}
+ if(mfa){await p.locator('#secretLabel span').filter({hasText:'Authenticator code'}).waitFor();assert(await p.isHidden('#station'));await p.fill('#secret','123456');await p.click('#submit')}
  await p.waitForSelector('.tiles')
 }
 await p.goto('https://test.local/core.html');await shot('lock');await login(true);await shot('desk');
@@ -80,7 +81,13 @@ console.log('Core OK',hist.length,files.size);
 await p.goto('https://test.local/index.html');await p.click('#silent');await p.click('#skip');await p.waitForTimeout(800);
 console.log('errors',errors);await p.waitForSelector('#selector button',{state:'attached'});
 assert.equal(await p.locator('#selector button').count(),seed.works.length+1);
+assert.equal(await p.evaluate(()=>typeof mercuryFlight),'function');
+assert.equal(await p.evaluate(()=>typeof skyMotion),'function');
 await p.click('#jump');await shot('menutest');await p.click('#north');await p.waitForURL('**/core.html');
+await login(true);
+await p.evaluate(()=>{Date.now=()=>new Date().getTime()+31*60000;document.dispatchEvent(new Event('visibilitychange'))});
+await p.waitForURL('https://test.local/');
+console.log('Idle sign-out OK');
 assert.equal(errors.length,0);console.log('Public OK');
 }catch(e){console.error(e,await p.locator('#warning').textContent({timeout:100}).catch(()=>''));await shot('err');process.exitCode=1}finally{await b.close()}
 })()
