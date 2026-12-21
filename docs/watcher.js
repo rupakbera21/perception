@@ -9,6 +9,7 @@ const skyFragment=`#version 300 es
 precision highp float;
 in vec2 uv;
 uniform vec4 viewport,eye,turn,portrait,portal;
+uniform vec2 driftOffset;
 uniform sampler2D current;
 uniform int layers;
 out vec4 outColor;
@@ -107,7 +108,7 @@ void main(){
  vec3 sky=vec3(0.);
  // Inside a closed chamber the outer sky never contributes to a pixel.
  if(eye.w<.5||size>.0001){
- vec2 warped=p;
+ vec2 warped=p-driftOffset;
  if(size>0.)warped+=q*.036*gaussian(length(q)/max(.01,size*.53));
  float c=cos(turn.x),s=sin(turn.x);
  vec2 st=mat2(c,s,-s,c)*warped;
@@ -176,7 +177,7 @@ void main(){
    float meniscus=length(offset*vec2(.93,1.27))-(phase*length(aspect)-.16);
    float pull=portal.w*gaussian(8.*meniscus);
    chamberUV-=offset*.36*pull;
-   vec3 liquid=chamber(chamberUV,t,x,portal.w);
+   vec3 liquid=chamber(chamberUV-driftOffset*.68,t,x,portal.w);
    liquid+=vec3(.64,.43,1.)*pull*(.22+.74*gaussian(120.*meniscus));
    sky=mix(sky,liquid,depth);
   }
@@ -212,7 +213,8 @@ function cosmos(canvas){
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
  const [viewport,eye,turn,portrait]=['viewport','eye','turn','portrait'].map(loc);
  const layers=loc('layers'),portal=loc('portal');
- return (t,x,lens,angle,deep,face,dt)=>{
+ const offset=loc('driftOffset');
+ return (t,x,lens,angle,deep,face,tiltX,tiltY)=>{
   const cap=[440000,920000,1640000][quality.level];
   gl.uniform1i(layers,[1,3,5][quality.level]);
   const factor=Math.min(1,Math.sqrt(cap/(W*H))),w=Math.round(W*factor),h=Math.round(H*factor);
@@ -220,6 +222,7 @@ function cosmos(canvas){
   gl.uniform4f(viewport,w,h,t,x);gl.uniform4f(eye,lens.dx,lens.dy,lens.scale,+lens.inner);
   gl.uniform4f(portal,lens.roll,lens.yaw,+lens.exit,lens.crossing);
   gl.uniform4f(turn,angle,deep,mx,my);gl.uniform4fv(portrait,face);
+  gl.uniform2f(offset,.031*tiltX,-.031*tiltY);
   water.upload(gl);
   gl.drawArrays(gl.TRIANGLES,0,3)
  }

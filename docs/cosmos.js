@@ -183,7 +183,61 @@ function circuitPortrait(){
  }
 }
 
-function spaceView(){
+// Relative gravity avoids compass drift and angle jumps near vertical.
+// Only the scenery reads this signal. Pointer and swipe state stay separate.
+function skyMotion(){
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const sensor=window.DeviceOrientationEvent;
+ const rad=Math.PI/180;
+ let enabled=false,asked=false,granted=false,base=null;
+ let x=0,y=0,tx=0,ty=0;
+ function reset(){base=null;x=y=tx=ty=0}
+ function response(value){
+  // Ignore hand tremor and progressively limit extreme tilts.
+  return Math.sign(value)*Math.tanh(Math.max(0,Math.abs(value)-.012)*3.35)
+ }
+ function sample({beta,gamma}){
+  if(!Number.isFinite(beta)||!Number.isFinite(gamma))return;
+  const b=beta*rad,g=gamma*rad,angle=screen.orientation?.angle??window.orientation??0;
+  const c=Math.cos(angle*rad),s=Math.sin(angle*rad);
+  const right=Math.cos(b)*Math.sin(g),down=Math.sin(b);
+  const h=c*right+s*down,v=c*down-s*right,z=Math.cos(b)*Math.cos(g);
+  if(!base||base.angle!==angle){
+   reset();base={h,v,z,angle};return
+  }
+  tx=response(h-base.h);
+  ty=response(v*base.z-z*base.v)
+ }
+ function sync(){
+  reset();
+  if(enabled&&granted&&!document.hidden&&!reduced.matches)
+   window.addEventListener('deviceorientation',sample);
+  else window.removeEventListener('deviceorientation',sample)
+ }
+ async function start(){
+  if(!sensor||!window.isSecureContext||!navigator.maxTouchPoints||
+     !matchMedia('(pointer: coarse)').matches||reduced.matches)return;
+  enabled=true;
+  if(!asked){
+   asked=true;
+   document.addEventListener('visibilitychange',sync);
+   reduced.addEventListener?.('change',sync);
+   try{
+    granted=typeof sensor.requestPermission!=='function'||await sensor.requestPermission()==='granted'
+   }catch{granted=false}
+  }
+  sync()
+ }
+ return {
+  start,stop(){enabled=false;sync()},
+  tick(dt){
+   const ease=1-Math.exp(-dt*8);
+   x+=(tx-x)*ease;y+=(ty-y)*ease
+  },
+  get x(){return x},get y(){return y}
+ }
+}
+function spaceView(motion){
  const cutaway=circuitPortrait();
  let velocity=0,detail=1;
  const S=Math.sin,C=Math.cos,stars=$('stars'),wake=$('wake'),sky=$('sky');
@@ -229,10 +283,14 @@ function spaceView(){
   const orbit=step(2.85,5.25,x),bank=step(5.36,6.94,x);
   const rush=velocity*(step(7.78,8.7,x)*step(10.17,9.36,x)+step(13.58,14.46,x)*step(16,15,x));
   const roll=angle*.22+(calm?0:.28*S(orbit*6.283)+.24*S(bank*6.283)+.13*S(fly*6.283));
-  if(render)render(t,x,gate,roll,inside,face,dt);
+  motion.tick(dt);
+  const tiltX=motion.x,tiltY=motion.y,banked=roll+.065*tiltX;
+  const panX=tiltX*u,panY=tiltY*u;
+  if(render)render(t,x,gate,banked,inside,face,tiltX,tiltY);
   c.clearRect(0,0,W,H);
   if(!render){
-   halo(.3*W,H*.24,u*.95,'#40152d99');halo(W*.86,H*.5,u*.85,'#102e5066');
+   halo(.3*W+.03*panX,H*.24+.03*panY,u*.95,'#40152d99');
+   halo(W*.86+.03*panX,H*.5+.03*panY,u*.85,'#102e5066');
    const a=gate.scale*u;
    // Reuse projected coordinates on the software path. The image under
    // the rim remains fixed as the last edges leave the viewport.
@@ -296,11 +354,13 @@ function spaceView(){
    (calm?0:1.36*step(8.41,9.76,x)+.93*step(13.84,15.48,x));
   const lean=.09*S(angle)*u;
   c.save();c.globalCompositeOperation='lighter';
-  const cs=C(roll),sn=S(roll);
+  const cs=C(banked),sn=S(banked);
   for(let i=0;i<1150;i++){
    const j=i*5,z=(random[j]+travel)%1;
    const k=(.61+.14*rush)/(1.058-z),a=(random[j+1]-.5)*W,b=(random[j+2]-.5)*H;
    let dx=(a*cs-b*sn)*k+lean+mx*(16-28*k),dy=(b*cs+a*sn)*k+my*(16-28*k);
+   const parallax=.025+.038*Math.min(k,3);
+   dx+=panX*parallax;dy+=panY*parallax;
    // Draw the near dust in front of the passage. Distant stars belong to the sky.
    dx+=gate.crossing*dx*.36;dy+=gate.crossing*dy*.36;
    const sx=W*.5+dx,sy=H*.5+dy;
@@ -323,10 +383,12 @@ function spaceView(){
 
    const end=6000+23800*detail;
    for(let i=6000;i<end;i+=5){
-    const a=random[i]*6.283+.013*t+roll;
-    const r=Math.sqrt(-2*Math.log(.001+random[i+1]));
+    const a=random[i]*6.283+.013*t+banked;
+    const sample=.001+random[i+1];
+    if(sample>1)continue;
+    const r=Math.sqrt(-2*Math.log(sample));
     const X=C(a)*r*.251*W,Y=S(a)*r*.106*u+S(a*2+1.5)*.03*u;
-    const sx=W*.5+X,sy=H*.433+Y-X*.13;
+    const sx=W*.5+X+panX*.043,sy=H*.433+Y-X*.13+panY*.043;
     if(sx<0||sx>W||sy<0||sy>H)continue;
 
     const k=water.at(sx,sy);
@@ -349,8 +411,9 @@ function spaceView(){
     const height=drift-Math.floor(drift);
     const spread=j%5===0?.54*W:.29*u;
     const wind=.38*S(5*height+phase+t*.23)+.16*S(9*height+t*.14+phase);
-    const sx=.5*W+spread*(wind+1.44*(random[seed+3]-.5)+(.35+z*.35)*(random[i+2]+random[i+3]-1));
-    const sy=H*(height*1.2-.1);
+    const parallax=.022+.062*z;
+    const sx=.5*W+panX*parallax+spread*(wind+1.44*(random[seed+3]-.5)+(.35+z*.35)*(random[i+2]+random[i+3]-1));
+    const sy=H*(height*1.2-.1)+panY*parallax;
     if(sx<0||sx>W||sy<0||sy>H)continue;
     const k=water.at(sx,sy),r=dpr*(1.7+z*2.8+random[i+4]**5*8.6);
     c.globalAlpha=depth*(.18+.52*random[i+5])*(.76+.24*S(1.12*t+phase+8*local));

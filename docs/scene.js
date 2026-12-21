@@ -32,7 +32,8 @@ function fit(){
  scale=Math.min(W*(W<H?.253:.191),H*.32);
 }
 fit();addEventListener('resize',fit);
-const conversation=communicator(),universe=spaceView();
+const motion=skyMotion();
+const conversation=communicator(),universe=spaceView(motion);
 let velocity=0,pour,ready=false;
 let molten=$('fluid');
 const voyage=journey();
@@ -152,6 +153,7 @@ function begin(music){
  stage=0;start=performance.now();enter.classList.remove('waiting');
  $('audio').hidden=$('silent').hidden=true;
  sound(music);
+ motion.start();
  if(enabled){startSceneSound();openingScore()}
 }
 $('skip').onclick=()=>{
@@ -188,6 +190,7 @@ expand.onclick=async()=>{
 $('back').onclick=()=>{
  syncScreen();
  if(voyage.position>=voyage.end-.1){voyage.go(0,true);return}
+ motion.stop();
  $('skip').hidden=true;stopIntro();voyage.reset();sound(false);resetPour();stage=-1;goal=progress=velocity=mx=my=px=py=0;
  ready=false;enter.className="waiting";$("audio").hidden=$("silent").hidden=false;percent=loaderFrame=-1;solid.reset();
  field.hidden=true;
