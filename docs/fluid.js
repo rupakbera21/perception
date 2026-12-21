@@ -65,14 +65,6 @@ function fluidSurface(canvas){
   if(flow){
    inGate=true;canvas.hidden=false;canvas.style.width=canvas.style.height="100%";
    gate(t,flow);
-   const iris=flow.path[1];
-   if(flow.likeness&&iris<.67){
-    const size=canvas.height*(1.49+.96*ease((iris-.04)/.56));
-    c.save();c.globalCompositeOperation='source-atop';
-    c.translate(canvas.width*.5-(1-ease(iris/.106)-.97*ease((iris-.155)/.115))*(.86*canvas.width+canvas.height),.452*canvas.height);c.scale(-1,1);
-    c.globalAlpha=.72;
-    c.drawImage(flow.likeness,-size/2,-size/2,size,size);c.restore()
-   }
    return;
   }
   if(inGate){

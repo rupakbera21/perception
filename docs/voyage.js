@@ -61,26 +61,16 @@ function journey(){
   if(x<4.18||!bind)return [-.06,base,.06,base];
   return tracked(x,t,cx-W*.5,cy,size,[49,53]).flat().map(v=>v/u)
  }
- // Bake one environment sample from the portrait atlas. Refract that
- // sample on the metal instead of copying a live GL buffer between contexts.
- let likeness;
- const still=new Image();
- still.onload=()=>{
-  const n=still.naturalWidth/4;
-  likeness=document.createElement('canvas');likeness.width=likeness.height=n;
-  likeness.getContext('2d').drawImage(still,2*n,n,n,n,0,0,n,n);
-  still.onload=null;still.removeAttribute('src')
- };
- still.src=poseAtlas(2);
  function aperture(x,t,u,cx,cy,size){
   if(x>=5.18){if(x<=14.91)molten.hidden=true;return}
   const rise=step(1.04,1.72,x),radius=1.62*Math.max(W,H);
   const zoom=mix(1,radius/scale,rise*rise);
   const anchor=boots(x,t,cx,cy,size,u);
+  // Only the opening in the metal reveals the actor underneath.
   const flow=x<1.72?null:{
    path:[radius/u,step(1.72,2.95,x)**1.52,step(3.92,4.93,x),step(4.79,5.17,x)],
    frame:[W/u,H/u,0,H*mix(.218,.405,step(2.27,2.91,x))/u],
-   contact:anchor,likeness
+   contact:anchor
   };
   pour(t,1,0,mx*(1-rise),my*(1-rise),1,0,flow);
   molten.style.transform=flow?'translate(-50%,-47.5%)':'translate(-50%,-50%) scale('+zoom+')';

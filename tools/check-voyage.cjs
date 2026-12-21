@@ -360,3 +360,28 @@ console.log('Gate mesh, full aperture coverage, forward/reverse cues and skipped
  }
  console.log('Story stops, FPV handoff and camera values passed forward and backward on desktop, mobile and reduced motion.');
 }
+
+// The portrait belongs behind the liquid. Sampling it on the metal too
+// produces a second, translucent face just before the aperture opens.
+{
+ assert.doesNotMatch(js,/poseAtlas\(/);
+ assert.doesNotMatch(read('chrome.js'),/sampler2D\s+reflection/);
+ assert.doesNotMatch(read('fluid.js'),/drawImage\(flow\.likeness/);
+ const W=96,H=188;
+ let pixels;
+ const surface={canvas:{},createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+  putImageData:image=>{pixels=image.data}};
+ const render=vm.runInNewContext(read('fluid.js')+'\nsoftwareGate(surface,map)',
+  {W,H,clamp:clamp21,ease:ease21,surface,map:new Uint32Array(512*512)});
+ const alpha=(x,y)=>pixels[4*(y*W+x)+3];
+ for(const x of [1.72,1.94,2.05,2.14,2.19,2.32,2.52,2.32,2.14,1.94,1.72]){
+  const iris=ease21((x-1.72)/1.23)**1.52;
+  const aim=.218+.187*ease21((x-2.27)/.64);
+  render(6+x,{path:[1.62*H/W,iris,0,0],frame:[1,H/W,0,H*aim/W],contact:[-.06,1.65,.06,1.65]});
+  if(x<=2.14){
+   for(let j=0;j<H*.67;j++)for(let i=0;i<W;i++)assert.equal(alpha(i,j),255);
+  }
+  if(x>=2.32)assert.equal(alpha(W/2,Math.floor(.218*H)),0);
+ }
+ console.log('Mercury occlusion and visor reveal passed in both directions.');
+}
