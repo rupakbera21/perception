@@ -1,0 +1,86 @@
+const {chromium}=require('playwright-core'),fs=require('fs'),assert=require('node:assert/strict');
+(async()=>{
+const b=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--enable-unsafe-swiftshader']});
+let p=await b.newPage({viewport:{width:1180,height:780},reducedMotion:'reduce'});p.setDefaultTimeout(18000);
+// Production assets and security headers, isolated fake auth/storage. No credentials or live writes.
+const read=name=>fs.readFileSync('docs/'+name+'.js','utf8');
+function fixture(name,key,end){
+ const src=read(name);
+ return require('node:vm').runInNewContext(src.slice(0,src.indexOf(end)+end.length)+';'+key,{works:[]})
+}
+const seed={works:fixture('archive','works','];'),playlist:fixture('score','playlist','];'),topics:fixture('lettering','topics','};'),settings:{title:'Portfolio',contact:'https://github.com/',metrics:true}};
+const files=new Map(),events=[],errors=[],hist=[{revision:1,saved:new Date(),payload:seed}];
+const live=()=>{let r=structuredClone(hist.at(-1));for(let k of ['works','playlist'])r.payload[k]=r.payload[k].filter(v=>!v.hidden);return r};
+p.on('console',msg=>{if(/violates|Content Security Policy|Refused to/i.test(msg.text()))errors.push(msg.text().slice(0,140))});
+const headers=Object.fromEntries(JSON.parse(fs.readFileSync('docs/vercel.json')).headers[0].headers.map(h=>[h.key,h.value]));
+let mfa=false;
+p.on('pageerror',e=>{errors.push(e);console.log(e.message,e.stack?.slice(0,240))});
+p.on('dialog',d=>d.accept());
+await p.route('**/*',async r=>{
+ const req=r.request(),url=new URL(req.url()),path=url.pathname.slice(1),method=req.method();
+ const respond=json=>r.fulfill({json,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Authorization, Content-Type, apikey, Prefer','Access-Control-Allow-Methods':'*'}});
+ if(method==='OPTIONS')return respond({});
+ if(url.host==='test.local'){
+  if(path&&!path.includes('..')&&fs.existsSync('docs/'+path))return r.fulfill({path:'docs/'+path,headers});
+
+
+  return r.fulfill({status:404})
+ }
+ if(path==='rest/v1/core_live')return respond([live()]);
+ if(path==='rest/v1/rpc/security_overview')return respond({sessions:1,blocked:0,saves:2,factors:mfa?1:0});
+ if(path==='auth/v1/factors')return respond({id:'factor',totp:{secret:'offline-test'}});
+ if(path==='auth/v1/factors/factor/challenge')return respond({id:'challenge'});
+ if(path==='auth/v1/factors/factor/verify'){
+  assert.equal(req.postDataJSON().challenge_id,'challenge');mfa=true;return respond({access_token:'test',refresh_token:'refreshed',expires_at:Date.now()/1000+3600})
+ }
+ if(path==='auth/v1/user')return respond({factors:mfa?[{id:'factor',factor_type:'totp',status:'verified'}]:[]});
+ if(path.startsWith('auth/'))return respond({access_token:'test',expires_at:Date.now()/1000+3600});
+ if(path==='rest/v1/core_history'){
+  assert.equal(req.headers().authorization,'Bearer test');
+  if(method==='POST'){let row=req.postDataJSON();assert.equal(row.revision,hist.length+1);hist.push({...row,saved:new Date()});return respond([hist.at(-1)])}
+  if(url.searchParams.has('revision'))return respond([hist[Number(url.searchParams.get('revision').slice(3))-1]]);
+  return respond([...hist].reverse())
+ }
+ if(path==='rest/v1/rpc/core_metrics')return respond({live:0,visitors:0,views:0,duration:0,errors:0});
+ if(path.startsWith('storage/v1/object/sign/'))return respond({});
+ if(method==='POST'&&path.startsWith('functions/v1/media/')){files.set(path.split('/').pop(),req.postDataBuffer());return respond({})}
+ if(path.startsWith('functions/v1/media/'))return r.fulfill({path:path.endsWith('mp3')?'docs/audio/digitaldeath.mp3':'docs/art/covers/notice.webp',headers:{'Access-Control-Allow-Origin':'*'}});
+ if(path==='functions/v1/collect'){events.push(JSON.parse(req.postData()));return respond({})}
+ if(url.host==='api.github.com')return respond({name:'Test',description:'Full description',language:'JS'});
+ return r.abort()
+});
+const button=name=>p.getByRole('button',{name,exact:true}).first().click(),label=name=>p.getByLabel(name).first(),shot=async n=>{await p.waitForTimeout(200);};
+try{
+async function login(code=false){
+ await p.fill('#email','example@example.org');
+ if(code){await p.click('#submit');await p.locator('#secret').fill('123456')}else{await p.click('#change');await p.fill('#secret','test')}
+ await p.click('#submit');
+ if(mfa){await p.locator('#secretLabel').getByText('Authenticator code',{exact:true}).waitFor();assert(await p.isHidden('#station'));await p.fill('#secret','123456');await p.click('#submit')}
+ await p.waitForSelector('.tiles')
+}
+await p.goto('https://test.local/core.html');await shot('lock');await login(true);await shot('desk');
+await button('Projects');assert.equal(await p.locator('.row').count(),seed.works.length);
+await button('+ Add project');await label('GitHub repository').fill('https://github.com/test/test');
+await button('Fill from GitHub');await label('Drop a cover').setInputFiles('docs/art/covers/notice.webp');
+await label('What problem').fill('Question?');await label('How it works').fill('Details');
+const save=async()=>{await p.click('#save');await p.locator('#drawer').waitFor({state:'hidden'});await p.waitForTimeout(150)};
+await save();assert.equal(live().payload.works.length,seed.works.length+1);
+await button('Hide');await p.waitForTimeout(250);assert.equal(live().payload.works.length,seed.works.length);await button('Show');await p.waitForTimeout(200);
+await p.setViewportSize({width:390,height:844});await shot('works');
+await button('Soundscape');await button('+ Add track');
+await label('Track title').fill('Audio sample');await label('Artist').fill('Artist');
+await label('Credit or mention').fill('Used with permission');await label('Drop audio').setInputFiles('docs/audio/digitaldeath.mp3');
+await p.waitForSelector('.drop canvas:visible');await shot('audio');await save();
+assert.equal(live().payload.playlist.length,4);assert.equal(files.size,2);
+await button('Q&A');await button('Edit');await label('Reply').fill('Test reply');await save();
+await button('Settings');await button('Edit settings');await label('Page title').fill('New portfolio');await save();
+await button('Set up authenticator');await p.locator('#fields input[autocomplete=one-time-code]').fill('123456');await save();assert(mfa);console.log('MFA enrollment OK');
+await p.reload();await login();console.log('password + second factor OK');await button('System');await button('Restore');await p.waitForTimeout(300);assert.equal(live().payload.settings.title,seed.settings.title);
+console.log('Core OK',hist.length,files.size);
+await p.goto('https://test.local/index.html');await p.click('#silent');await p.click('#skip');await p.waitForTimeout(800);
+console.log('errors',errors);await p.waitForSelector('#selector button',{state:'attached'});
+assert.equal(await p.locator('#selector button').count(),seed.works.length+1);
+await p.click('#jump');await shot('menutest');await p.click('#north');await p.waitForURL('**/core.html');
+assert.equal(errors.length,0);console.log('Public OK');
+}catch(e){console.error(e,await p.locator('#warning').textContent({timeout:100}).catch(()=>''));await shot('err');process.exitCode=1}finally{await b.close()}
+})()

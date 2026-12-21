@@ -61,3 +61,13 @@ The music belongs to the respective rights holders. The space ambience uses Spac
 Run `node tools/check-voyage.cjs` to check the rig, poses, media and playlist. Test both sound choices, reverse travel, the archive shortcut, project entry and Back with a keyboard, touch and pointer. Check reduced motion and the software fallback too.
 
 For replacement matching 55-joint character models, install NumPy, SciPy and Pillow. Run `python tools/takeover.py rupak-character.glb mercury-transformed.glb` followed by `python tools/visor.py`. The visor fit is specific to these models. Keep original GLBs outside the site and render new fallback atlases when the camera or geometry changes.
+
+## Core security
+
+The public page stays static. The dashboard uses Supabase Auth and checks live sessions and verified factors in Postgres. Under **Core → Settings → Set up authenticator**, save the time-based setup key securely and enter the first code from your device. Once verified, email and password sign-ins both require the second step. Keep an independent backup of your authenticator and access to the Supabase project. Never paste keys, OTPs or sign-in links into support chats. Sign out other sessions from Settings if needed. An idle dashboard locks after 30 minutes.
+
+New files go into private storage through the media function. Removing or hiding a listing keeps its upload for restoration. If no live item uses it, the public media route stops serving it. A short-lived private preview can still be valid for two minutes. Files originally bundled in Git and downloaded copies remain public. Never upload confidential content to publish it.
+
+For a fresh installation adapt the origin and project settings, populate the private owner allowlist, provision the confirmed Auth account, and apply the schema before the hardening and traffic migrations. Deploy the collect and media handlers before applying the cutover migration. Both handlers accept public requests. Uploads require a verified owner token, and reads require a published reference. No service credentials belong in the browser or Git.
+
+Run the tests on Node 24 with `node --test tools/*.test.mjs`. The browser smoke test uses Chrome and Playwright Core with stubbed remote services. CI checks code, history and application behaviour with read-only GitHub permissions. The pattern scan does not cover every possible credential or binary file.

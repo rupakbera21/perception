@@ -1,20 +1,26 @@
 const publication=(()=>{
  const controller=new AbortController();
  const cache='perception:published:v1';
- function cached(){try{return JSON.parse(localStorage.getItem(cache))?.payload}catch{}}
+ function cached(){try{
+  const row=JSON.parse(localStorage.getItem(cache));
+  if(row?.cachedAt>Date.now()-300000)return row.payload;
+  localStorage.removeItem(cache)
+ }catch{}}
  const pending=coreCloud.live(controller.signal).then(row=>{
   if(!row?.payload?.works?.length||!row.payload.playlist?.length)throw Error('Empty release');
-  try{localStorage.setItem(cache,JSON.stringify(row))}catch{}
+  try{localStorage.setItem(cache,JSON.stringify({...row,cachedAt:Date.now()}))}catch{}
   return row.payload
  }).catch(cached);
  const ready=Promise.race([pending,new Promise(resolve=>setTimeout(()=>{controller.abort();resolve(cached())},3000))]);
  function apply(data){
   if(!data?.works?.length||!data.playlist?.length)return;
-  const safe=url=>{try{return new URL(url).protocol==='https:'}catch{return false}};
-  const valid=data.works.filter(w=>/^[a-z0-9-]+$/.test(w.art)&&w.name&&w.brief&&(!w.cover||w.cover.startsWith(coreCloud.media)));
-  const music=data.playlist.filter(t=>/^[a-z0-9-]+$/.test(t.slug)&&(!t.file||t.file.startsWith(coreCloud.media)));
+  const safe=url=>{try{const u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password}catch{return false}};
+  const asset=(url,pattern)=>typeof url==='string'&&url.startsWith(coreCloud.media)&&pattern.test(url.slice(coreCloud.media.length));
+  const valid=data.works.filter(w=>/^[a-z0-9-]+$/.test(w.art)&&w.name&&w.brief&&(!w.cover||asset(w.cover,/^[a-z0-9-]+[.](png|webp|jpg)$/)));
+  const music=data.playlist.filter(t=>/^[a-z0-9-]+$/.test(t.slug)&&(!t.file||asset(t.file,/^[a-z0-9-]+[.](mp3|wav)$/)));
   if(!valid.length||!music.length)return;
-  valid.forEach(w=>{if(!safe(w.live))delete w.live});
+  valid.forEach(w=>{if(!safe(w.live))delete w.live;
+   if(w.media)w.media=Array.isArray(w.media)?w.media.filter(m=>typeof m?.file==="string"&&/^art\/[a-z0-9_-]+[.](webp|mp4)$/i.test(m.file)):[]});
   works.splice(0,works.length,...valid);
   playlist.splice(0,playlist.length,...music);
   for(const [key,values] of Object.entries(data.topics||{})){
@@ -66,7 +72,7 @@ function observePortfolio(){
   if(old&&Date.now()-old.time<90*86400000)visitor=old.id;
   else localStorage.setItem('perception:visitor',JSON.stringify({id:sid,time:Date.now()}))
  }catch{}
- let active=0,since=document.hidden?null:performance.now(),peak=0,errors=0;
+ let lastSent='',active=0,since=document.hidden?null:performance.now(),peak=0,errors=0;
  const ua=navigator.userAgent;
  const browser=/Edg/.test(ua)?'Edge':/Firefox|FxiOS/.test(ua)?'Firefox':/Chrome|CriOS/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'Other';
  const device=matchMedia('(pointer: coarse)').matches?(Math.min(screen.width,screen.height)>700?'Tablet':'Mobile'):'Desktop';
@@ -81,6 +87,8 @@ function observePortfolio(){
   record();
   const body=JSON.stringify({sid,visitor,device,browser,seconds:Math.round(active/1000),load:Math.round(performance.getEntriesByType('navigation')[0]?.loadEventEnd||0),
    progress:Math.round(100*peak),errors,sound:enabled,projects:[...projects],links:[...links]});
+  if(body===lastSent)return;
+  lastSent=body;
   fetch(coreCloud.root+'/functions/v1/collect',{method:'POST',body,keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{})
  }
  addEventListener('error',()=>errors++);

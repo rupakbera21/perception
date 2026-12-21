@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 
 const read=name=>readFileSync(new URL('../docs/'+name,import.meta.url),'utf8');
 const core=read('core.js');
-const media='https://demo.supabase.co/storage/v1/object/public/portfolio/';
+const media='https://demo.supabase.co/functions/v1/media/';
 const seed=()=>({works:[{art:'old',name:'Old',brief:'Details'}],playlist:[{slug:'old'}],topics:{projects:['Count?','{count} projects']},settings:{}});
 
 test('GitHub field accepts repository links only',()=>{
@@ -62,7 +62,7 @@ test('storage upload uses a new path and records the duration and join point',as
  input.files=[new Blob(['stub'],{type:'audio/mpeg'})];input.onchange();
  await upload(item);
  assert.equal(item.join,135);assert.equal(item.duration,140);
- assert.match(calls[0].path,/^\/storage\/v1\/object\/portfolio\/[a-f0-9-]+\.mp3$/);
+ assert.match(calls[0].path,/^\/functions\/v1\/media\/[a-f0-9-]+\.mp3$/);
  assert.equal(item.file,media+calls[0].path.split('/').pop());
  assert.equal(calls[0].body,input.files[0]);
 });

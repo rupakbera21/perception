@@ -38,59 +38,103 @@ function sky(){
 sky();
 if(window.top!==window.self){document.body.replaceChildren();return}
 let mode='email';
+let pendingFactor,expires=0,ending=false;
 function loginMode(next){
  mode=next;$('issue').textContent='';$('secret').value='';
- $('email').readOnly=next==='code';
+ $('email').readOnly=next==='code'||next==='factor';
  $('secretLabel').hidden=next==='email';$('secret').required=next!=='email';
- $('secretLabel').firstElementChild.textContent=next==='code'?'One-time code or sign-in link':'Access key';
- $('secret').autocomplete=next==='code'?'one-time-code':'current-password';
+ $('secretLabel').firstElementChild.textContent=next==='factor'?'Authenticator code':next==='code'?'One-time code or sign-in link':'Access key';
+ $('secret').type=next==='factor'?'text':'password';
+ $('secret').inputMode=next==='factor'?'numeric':'text';
+ $('secret').autocomplete=next==='password'?'current-password':'one-time-code';
  $('submit').textContent=next==='email'?'Send sign-in email ↗':'Unlock ↗';
  $('change').textContent=next==='password'?'Use email verification':next==='email'?'Use an access key':'Start again';
- $('help').textContent=next==='code'?'Copy the link from your Supabase email without opening it, or enter the one-time code.':next==='email'?'Use the email linked to this portfolio.':'Use the private key you set in Core settings.';
+ $('help').textContent=next==='factor'?'Enter the six digits from your authenticator app.':next==='code'?'Enter the one-time code or paste the sign-in link from your email.':next==='email'?'Use the email linked to this portfolio.':'Use the private key you set in Core settings.';
  if(next!=='email')$('secret').focus()
 }
-$('change').onclick=()=>loginMode(mode==='email'?'password':'email');
+function touch(){
+ if(session&&!ending)expires=Date.now()+30*60000
+}
+function checkIdle(){
+ if(session&&expires&&Date.now()>=expires){void logout();return true}
+ return false
+}
+for(const event of ['pointerdown','keydown','input','wheel'])addEventListener(event,e=>{
+ if(e.isTrusted&&!checkIdle())touch()
+},{passive:true,capture:true});
+setInterval(()=>{
+ if(!checkIdle()&&session&&expires-Date.now()<=60000)tell('Session locks in under a minute. Press a key to stay signed in.')
+},20000);
+document.addEventListener('visibilitychange',checkIdle);
+function verified(user){return user.factors?.find(f=>f.factor_type==='totp'&&f.status==='verified')}
+async function verifyFactor(id,code){
+ if(!/^\d{6}$/.test(code.trim()))throw Error('Enter the six-digit code.');
+ const path='/auth/v1/factors/'+encodeURIComponent(id);
+ const challenge=await db(path+'/challenge',{body:{}});
+ const next=await db(path+'/verify',{body:{challenge_id:challenge.id,code:code.trim()}});
+ if(!next?.access_token||!next.refresh_token)throw Error('Sign in again to finish verification.');
+ session=next;touch()
+}
+$('change').onclick=()=>{
+ if(mode==='factor'){void logout();return}
+ loginMode(mode==='email'?'password':'email')
+};
 $('auth').onsubmit=async e=>{
  e.preventDefault();$('issue').textContent='';
  $('submit').disabled=$('change').disabled=true;
  const email=$('email').value.trim(),value=$('secret').value;
+ $('secret').value='';
  try{
   if(mode==='email'){
-   await api('/auth/v1/otp',{body:{email,create_user:true}});
+   await api('/auth/v1/otp',{body:{email,create_user:false}});
    loginMode('code');return
   }
-  if(mode==='password'){
-   session=await api('/auth/v1/token?grant_type=password',{body:{email,password:value}})
+  if(mode==='factor'){
+   await verifyFactor(pendingFactor,value);
+   pendingFactor=null
   }else{
-   let body={email,type:'email',token:value.trim()};
-   if(!/^\d{6,10}$/.test(body.token)){
-    const url=new URL(body.token);
-    if(url.origin!==coreCloud.root||url.pathname!=='/auth/v1/verify'||!url.searchParams.get('token'))throw Error('Use the verification link from this project.');
-    body={token_hash:url.searchParams.get('token'),type:'email'}
+   if(mode==='password'){
+    session=await api('/auth/v1/token?grant_type=password',{body:{email,password:value}})
+   }else{
+    let body={email,type:'email',token:value.trim()};
+    if(!/^\d{6,10}$/.test(body.token)){
+     const url=new URL(body.token);
+     if(url.origin!==coreCloud.root||url.pathname!=='/auth/v1/verify'||!url.searchParams.get('token'))throw Error('Invalid link');
+     body={token_hash:url.searchParams.get('token'),type:'email'}
+    }
+    session=await api('/auth/v1/verify',{body});
    }
-   session=await api('/auth/v1/verify',{body});
+   touch();
+   const factor=verified(session.user?.factors?.length?session.user:await db('/auth/v1/user'));
+   if(factor){pendingFactor=factor.id;loginMode('factor');return}
   }
-  $('secret').value='';
   const [record]=await db(historyPath+'?select=*&order=revision.desc&limit=1');
-  if(!record)throw Error('This account does not have owner access.');
+  if(!record)throw Error('Sign in again.');
   release=record;
   $('lock').hidden=true;$('station').hidden=false;document.body.classList.add('signed');
   await render()
  }catch(err){
-  session=null;$('issue').textContent=err.message||'Sign-in failed.'
+  if(!pendingFactor){session=null;if(mode==='factor')loginMode('email')}
+  $('issue').textContent=err.status===429?'Please wait before trying again.':'Could not verify your sign-in. Check the details or start again.'
  }finally{$('submit').disabled=$('change').disabled=false}
 };
 async function db(path,opts={}){
- if(!session?.access_token)throw Error('Sign in again.');
+ if(ending||checkIdle()||!session?.access_token)throw Error('Sign in again.');
  if(session.expires_at<Date.now()/1000+90){
   refreshing??=api('/auth/v1/token?grant_type=refresh_token',{body:{refresh_token:session.refresh_token}})
    .finally(()=>{refreshing=null});
-  session=await refreshing
+  const next=await refreshing;
+  if(ending||!session)throw Error("Session closed.");
+  session=next
  }
  return api(path,{...opts,token:session.access_token})
 }
 async function logout(){
- try{await db('/auth/v1/logout?scope=local',{method:'POST'})}finally{session=release=null;location.replace('./')}
+ if(ending)return;
+ ending=true;document.body.hidden=true;
+ const token=session?.access_token;session=release=null;clearInterval(poll);
+ try{if(token)await api('/auth/v1/logout?scope=local',{token,method:'POST',signal:AbortSignal.timeout(4000)})}
+ catch{}finally{location.replace('./')}
 }
 addEventListener('pagehide',()=>{session=release=null;document.body.hidden=true});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
@@ -260,6 +304,47 @@ function field(label,value='',type='text',required=true,parent=fields){
  if(type==='text'||type==='textarea')x.oninput=()=>x.setCustomValidity(required&&!x.value.trim()?'Enter text.':'');
  return x
 }
+async function securityCards(grid,v){
+ const info=await db('/rest/v1/rpc/security_overview',{body:{}});
+ if(v!==version)return;
+ const warnings=[];
+ if(info.sessions>=4)warnings.push('Multiple recent sign-ins');
+ if(info.blocked)warnings.push('Traffic limit reached');
+ if(info.saves>=20)warnings.push('High publishing activity');
+ const alerts=card(grid,warnings.length?'Check activity':'Account activity',
+  info.sessions+' recent sessions · '+info.saves+' saves in the last hour · '+info.blocked+' requests limited in 24h');
+ if(warnings.length)el('p',alerts,warnings.join(' · ')+'. Review your Supabase logs if unexpected.');
+ btn(alerts,'Sign out other devices',async()=>{
+  if(confirm('End other sessions on this account?')){
+   await db('/auth/v1/logout?scope=others',{method:'POST'});tell('Other sessions signed out.')
+  }
+ });
+ const auth=card(grid,'Two-step verification',info.factors?'Authenticator enabled. Keep a secure backup of your authenticator.':'Optional extra protection after email or access key sign-in.');
+ if(!info.factors)btn(auth,'Set up authenticator',async()=>{
+  const enrolled=await db('/auth/v1/factors',{body:{factor_type:'totp',friendly_name:'Perception '+Date.now(),issuer:'Perception'}});
+  let finished=false;
+  editor('Connect authenticator',async()=>{
+   await verifyFactor(enrolled.id,code.value);
+   finished=true;drawer.close();tell('Authenticator connected.');await render()
+  },'Verify & enable');
+  drawer.addEventListener('close',()=>{
+   if(!finished)db('/auth/v1/factors/'+encodeURIComponent(enrolled.id),{method:'DELETE'}).catch(()=>{})
+  },{once:true});
+  el('p',fields,'Choose Enter setup key in your authenticator. Select time-based codes. Back up the setup key securely before continuing. Email alone will no longer unlock Core.');
+  const key=field('Setup key',enrolled.totp.secret);key.readOnly=true;key.autocomplete='off';
+  const code=field('Authenticator code');code.inputMode='numeric';code.pattern='[0-9]{6}';code.autocomplete='one-time-code'
+ })
+}
+async function mediaPreview(node,item,url){
+ if(!item.hidden||!url.startsWith(coreCloud.media)){node.src=url;return}
+ try{
+  const name=url.slice(coreCloud.media.length);
+  if(!/^[a-f0-9-]{36}[.](webp|jpg|png|wav|mp3)$/.test(name))return;
+  const data=await db('/storage/v1/object/sign/core-vault/'+name,{body:{expiresIn:120}});
+  if(data.signedURL?.startsWith('/object/sign/core-vault/')&&node.isConnected)
+   node.src=coreCloud.root+'/storage/v1'+data.signedURL
+ }catch{node.title='Preview unavailable. Reopen this view to retry.'}
+}
 function settings(){
  const s=release.payload.settings;
  const grid=el('div',panel,undefined,'grid');
@@ -276,11 +361,14 @@ function settings(){
   const metrics=field('Collect visit metrics',s.metrics,'checkbox',false);
   el('p',fields,'Changes apply to new visits.')
  });
+ securityCards(grid,version).catch(()=>tell('Security status unavailable. Reload to retry.'));
  const auth=card(grid,'Owner access','Use email verification for each session or set a private access key for future sign-ins.');
  btn(auth,'Set access key',()=>{
   editor('Set access key',async()=>{
    if(key.value!==again.value)throw Error('The keys do not match.');
    const value=key.value;
+   if(value.trim().length<14||new TextEncoder().encode(value).length>72||new Set(value).size<6)
+    throw Error('Choose a unique passphrase with 14 or more characters, up to 72 bytes.');
    await db('/auth/v1/user',{method:'PUT',body:{password:value}});
    drawer.close();tell('Key submitted. Check your email for any confirmation steps.')
   },'Update key');
@@ -324,11 +412,11 @@ function collection(key){
   row.ondragleave=row.ondragend=()=>row.classList.remove('over');
   row.ondragend=()=>{from=null;panel.querySelectorAll('.over').forEach(n=>n.classList.remove('over'))};
   row.ondrop=e=>{e.preventDefault();row.classList.remove('over');move(from,i)?.catch(err=>tell(err.message));from=null};
-  if(!music){const img=el('img',row);img.alt='';img.draggable=false;img.src=cover(item)}
+  if(!music){const img=el('img',row);img.alt='';img.draggable=false;mediaPreview(img,item,cover(item))}
   const meta=el('div',row);
   el('small',meta,String(i+1).padStart(2,'0')+' / '+(item.hidden?'Hidden':music?item.artist:item.group));
   el('h3',meta,item.name);el('p',meta,music?item.credit:item.kind);
-  if(music){const audio=el('audio',row);audio.controls=true;audio.preload='none';audio.src=track(item)}
+  if(music){const audio=el('audio',row);audio.controls=true;audio.preload='none';mediaPreview(audio,item,track(item))}
   const buttons=el('div',row,undefined,'actions');
   if(i)btn(buttons,'↑',()=>move(i,i-1)).ariaLabel='Move up';
   if(i+1<items.length)btn(buttons,'↓',()=>move(i,i+1)).ariaLabel='Move down';
@@ -342,14 +430,14 @@ function getRepo(url){
  if(!match||/^\.*$/.test(match[2].replace(/\.git$/i,'')))throw Error('Use a GitHub repository URL such as https://github.com/owner/repo');
  return match[1]+'/'+match[2].replace(/\.git$/i,'')
 }
-function mediaField(music,existing){
+function mediaField(music,existing,record){
  const box=el('div',fields,undefined,'drop');
  const pick=field(music?'Drop audio or choose a file':'Drop a cover or choose an image','','file',false,box);
  const types=music?{'audio/mpeg':'mp3','audio/wav':'wav','audio/x-wav':'wav'}:{'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
  pick.accept=Object.keys(types).join(',');
  const preview=el(music?'audio':'img',box);
  if(music){preview.controls=true;preview.preload='metadata'}else preview.alt='Cover preview';
- if(existing)preview.src=existing;else preview.hidden=true;
+ if(existing)mediaPreview(preview,record||{},existing);else preview.hidden=true;
  const hint=el('p',box,(music?'MP3 or WAV':'WebP, JPG or PNG · 16∶10 recommended')+' · Up to 40 MB');
  const graph=music?el('canvas',box):null;if(graph)graph.hidden=true;
  let pending;
@@ -388,7 +476,7 @@ function mediaField(music,existing){
    item.duration=duration;item.join=duration-item.fade
   }
   const name=crypto.randomUUID()+'.'+types[file.type];
-  await db('/storage/v1/object/portfolio/'+name,{body:file});
+  await db('/functions/v1/media/'+name,{body:file});
   item[music?'file':'cover']=coreCloud.media+name;item.bytesStored=file.size
  }
 }
@@ -435,7 +523,7 @@ function editItem(key,index){
  }
  add('name',music?'Track title':'Project title').maxLength=72;
  if(music)add('artist','Artist');
- const upload=mediaField(music,item&&(music?track(w):cover(w)));
+ const upload=mediaField(music,item&&(music?track(w):cover(w)),item);
  if(music){
   add('credit','Credit or mention','textarea');
   add('link','Stream URL (optional)','url',false);add('watch','Video URL (optional)','url',false);
@@ -455,6 +543,6 @@ function editItem(key,index){
   add('alt','Image description (optional)','text',false);
   add('live','Live site (optional)','url',false)
  }
- el('p',fields,'Uploaded files have public URLs and remain available for revision restores.')
+ el('p',fields,'New uploads are private until published. Hiding an item withdraws its upload unless another live item uses it. Bundled assets remain public.')
 }
 })();
