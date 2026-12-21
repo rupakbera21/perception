@@ -12,7 +12,7 @@ const topics={
  gate:['What’s inside the gate?', 'The violet light in the doorway fills the space around the archive. The little particles drifting past the spine help you feel how far you’ve moved.', 'spine','thread'],
  thread:['Why the red thread?', 'It gives you a landmark in open space. You can see the next bend light up before the camera reaches it.', 'space','metal'],
  face:['What’s under the glass?', 'Rub the portrait to reveal the machinery behind it. Stop moving and the glass slowly seals itself. With sound enabled, your browser can read these answers aloud.', 'sound','contact'],
- simple:['How do I browse faster?', 'Open the archive and choose Enter simple view. Tap a category or drag the center dot to it. Back to spine returns you to the project you selected.', 'projects','spine'],
+ simple:['How do I browse faster?', 'Select Category view in the gallery. Tap a category or drag the center dot to it. Select 3D gallery to continue from the same project.', 'projects','spine'],
  projects:['How many projects are there?', 'There are '+works.length+' public projects in the archive. Ask about any one by name, or choose a starting point below.', 'apps','data'],
  apps:['Which apps can I try?', 'NoticeSaathi helps unpack GST notices. ElectED walks you through the Indian electoral process. Both have live versions linked from their projects.', 'notice','elected'],
  data:['Any data projects?', 'I’ve explored how daily activity varies in Fitbit records and how purchase patterns differ between groups of bike buyers.', 'fitbit','bike-buyers'],
@@ -44,7 +44,7 @@ function answer(text,previous=null,selected=null){
   else if(/mercury|metal|monogram/.test(q))id='metal';
   else if(/portrait|glass|face/.test(q))id='face';
   else if(/portal|gate/.test(q))id='gate';
-  else if(/simple view|browse|filter/.test(q))id='simple';
+  else if(/simple view|category view|3d gallery|browse|filter/.test(q))id='simple';
   else if(/spine|backbone/.test(q))id='spine';
   else if(/space|theme/.test(q))id='space';
   else if(/educat|study|college|university|background|student|degree/.test(q))id='study';
@@ -91,7 +91,7 @@ function communicator(){
  }
  function showTopics(){
   choices(prompts,starters[page]);
-  nextSet.textContent=page?'First topics':'More topics';
+  nextSet.textContent=page?'Previous topics':'More topics';
   prompts.scrollLeft=0
  }
  nextSet.onclick=()=>{
@@ -100,7 +100,7 @@ function communicator(){
  };
  showTopics();
  function listen(){
-  exchange.hidden=true;prompts.hidden=false;reply.textContent='Ask away.';
+  exchange.hidden=true;prompts.hidden=false;reply.textContent='Select a topic or enter a question.';
   asked.textContent='';follow.hidden=true;context=null;
  }
  more.onclick=()=>{stop();listen();prompts.querySelector('button').focus({preventScroll:true})};
@@ -113,7 +113,7 @@ function communicator(){
   field.value='';page=0;showTopics();listen();
   $('faceSurface').hidden=value;
   toggle.setAttribute('aria-pressed',String(value));
-  toggle.textContent=value?'Return to RB':'Ask Rupak';
+  toggle.textContent=value?'Close Q&A':'Ask a question';
   form.hidden=!value;
   if(value&&matchMedia("(pointer:fine)").matches)field.focus({preventScroll:true});
   else if(document.activeElement===field)field.blur();

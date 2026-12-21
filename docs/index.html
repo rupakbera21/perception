@@ -29,9 +29,7 @@ button:hover svg{color:#ff334a}
 svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.55;fill:none}
 #count,#back{margin-right:auto}
 #count{font-size:clamp(28px,3.1vw,58px);font-weight:400;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
-#progress{position:absolute;left:0;right:0;bottom:-1.35vh;height:1px;background:#222}
-#progress i{display:block;height:100%;background:#fa3047;transform:scaleX(0);transform-origin:left}
-#count small{color:#ff3149;font-size:.58em;vertical-align:top;display:inline-block;margin:3px}
+#count small{color:#c6cbd6;font-size:.58em;vertical-align:top;display:inline-block;margin:3px}
 #audio svg,#sound[aria-pressed=true] svg{color:#ff2a44}
 #sound[aria-pressed=false] svg{display:none}
 #hint{position:absolute;bottom:max(4.7vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);color:#ccc}
@@ -46,7 +44,7 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
 @keyframes appear{from{clip-path:inset(0 0 100%);translate:0 1em}to{clip-path:inset(0);translate:0 0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="voyage.css?v=24">
+<link rel="stylesheet" href="voyage.css?v=26">
 <link rel="stylesheet" href="archive.css?v=23">
 <link rel="stylesheet" href="type.css?v=24">
 </head>
@@ -72,7 +70,7 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
 <h1 id="intro" aria-label="Rupak Bera, creative designer" hidden><span aria-hidden="true"></span></h1>
 <button id="jump" hidden aria-label="Selected work"><span>Selected work</span></button>
 <div id="trail" hidden aria-hidden="true"><i></i></div>
-<section id="archive" hidden aria-label="The archive">
+<section id="archive" hidden aria-label="Project index">
  <div id="wall"></div>
  <h2>Rupak Bera</h2>
  <div id="sight" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -81,12 +79,12 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
   <button id="viewWork">View project</button>
   <button id="nextWork" aria-label="Next project">→</button>
  </div>
- <div id="indexNote">Selected work <span>Scroll to descend</span></div>
+ <div id="indexNote">Selected work <span>Browse projects</span></div>
 </section>
-<div id="portal" hidden><button id="mode">Enter simple view</button><button id="exit">Exit ↗</button></div>
+<div id="portal" hidden><button id="mode">Category view</button><button id="exit">Exit gallery</button></div>
 <section id="contact" hidden>
  <button id="faceSurface" aria-hidden="true" tabindex="-1" type="button"></button>
- <button id="toggleFace" aria-pressed="false">Ask Rupak</button>
+ <button id="toggleFace" aria-pressed="false">Ask a question</button>
  <a href="https://github.com/rupakbera21" target="_blank" rel="noopener">Let’s talk ↗</a>
  <form id="ask" hidden>
   <section id="prompts" aria-label="Suggested questions">
@@ -96,12 +94,12 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
    <span id="asked"></span>
    <button type="button" id="moreQuestions">More questions</button>
   </section>
-  <output id="reply" aria-live="polite">Ask away.</output>
+  <output id="reply" aria-live="polite">Select a topic or enter a question.</output>
   <section id="followUps" aria-label="Follow-up questions" hidden></section>
-  <div><input aria-label="Question for Rupak" id="question" placeholder="Ask a question" autocomplete="off" maxlength="180" required><button aria-label="Send question">↗</button></div>
+  <div><input aria-label="Question for Rupak" id="question" placeholder="Type your question" autocomplete="off" maxlength="180" required><button aria-label="Send question">↗</button></div>
  </form>
 </section>
-<dialog id="menu" aria-label="Work index"><button id="dismiss">Close ×</button><h2>The archive</h2><div id="selector"></div>
+<dialog id="menu" aria-label="Project index"><button id="dismiss">Close ×</button><h2>Project index</h2><div id="selector"></div>
  <button id="ending">Contact ↗</button>
  <details id="credits"><summary>Music credits</summary>
  <p>Song: Kim - digital death<br>Music provided by NoCopyrightSounds<br>Free Download/Stream: <a href="https://ncs.io/digitaldeath">https://ncs.io/digitaldeath</a></p>
@@ -110,7 +108,7 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
  <p>Space ambience · Spaceship hum (deep) · <a href="https://tunetank.com/">TuneTank</a></p>
  </details></dialog>
 <dialog id="detail" aria-labelledby="projectTitle">
- <header><button id="closeSheet" aria-label="Back to archive">← Back</button><span class="byline">Rupak Bera</span><button id="hush">Sound off</button></header>
+ <header><button id="closeSheet" aria-label="Back to projects">← Projects</button><span class="byline">Rupak Bera</span><button id="hush">Sound off</button></header>
  <article>
   <section><small id="medium"></small><p id="brief"></p>
   <a id="demo" target="_blank" rel="noopener">Visit site ↗</a><a id="source" target="_blank" rel="noopener">GitHub ↗</a></section>
@@ -124,7 +122,6 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
 <button id="skip" hidden>Skip intro <span aria-hidden="true">↗</span></button>
 <nav id="enter" class="waiting" aria-label="Enter Perception by Rupak Bera">
 <div id="opening" aria-hidden="true">Perception</div>
-<div id="progress" aria-hidden="true"><i id="line"></i></div>
 <div id="count" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="value">0</span><small>%</small></div>
 <button id="audio"><svg viewBox="0 0 24 24"><path d="M2 10v4M6 6v12M10 2v20M14 8v8M18 5v14M22 10v4"/></svg>Enter with sound</button>
 <button id="silent"><svg viewBox="0 0 24 24"><path d="M2 9h4l5-5v16l-5-5H2ZM16 9l6 6m0-6-6 6"/></svg>Enter without sound</button>
@@ -133,7 +130,7 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
 <button id="back"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></svg>Replay</button>
 <button id="sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 10v4M6 6v12M10 2v20M14 8v8M18 5v14M22 10v4"/></svg><span>Sound off</span></button>
 </nav>
-<button id="hint" hidden><svg viewBox="0 0 24 24"><path d="M12 2v19m-7-7 7 7 7-7"/></svg><span>Scroll to merge</span></button>
+<button id="hint" hidden><svg viewBox="0 0 24 24"><path d="M12 2v19m-7-7 7 7 7-7"/></svg><span>Scroll to explore</span></button>
 <button type="button" id="expand" hidden aria-label="Enter fullscreen" title="Enter fullscreen">
  <svg viewBox="0 0 24 24" aria-hidden="true">
   <path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/>
@@ -141,6 +138,6 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
  </svg>
 </button>
 </main>
-<script src="fluid.js?v=25"></script><script src="flight.js?v=21"></script><script src="water.js?v=21"></script><script src="watcher.js?v=24"></script><script src="sound.js?v=24"></script><script src="chrome.js?v=25"></script><script src="icosahedron.js?v=24"></script><script src="actor.js?v=24"></script><script src="score.js?v=24"></script><script src="directory.js?v=21"></script><script src="archive.js?v=21"></script><script src="lettering.js?v=24"></script><script src="gate.js?v=23"></script><script src="cosmos.js?v=24"></script><script src="voyage.js?v=25"></script><script src="scene.js?v=24"></script>
+<script src="fluid.js?v=25"></script><script src="flight.js?v=21"></script><script src="water.js?v=21"></script><script src="watcher.js?v=24"></script><script src="sound.js?v=24"></script><script src="chrome.js?v=25"></script><script src="icosahedron.js?v=26"></script><script src="actor.js?v=24"></script><script src="score.js?v=24"></script><script src="directory.js?v=26"></script><script src="archive.js?v=26"></script><script src="lettering.js?v=26"></script><script src="gate.js?v=23"></script><script src="cosmos.js?v=24"></script><script src="voyage.js?v=26"></script><script src="scene.js?v=26"></script>
 </body>
 </html>

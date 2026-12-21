@@ -10,9 +10,9 @@ The camera follows the mercury as the monogram opens to reveal Rupak, then orbit
 
 - Scroll, swipe vertically, use the arrow keys or press the chapter button to travel. The upper-left button toggles fullscreen or hides the controls if fullscreen is unavailable. **M** toggles audio.
 - Follow the crimson thread through the floating gate. The violet light in the doorway surrounds the archive, with drifting pockets of particles along the spine. In first person, descend the spine or drag horizontally to rotate between projects. Use the previous and next buttons for one project at a time. Click the centered artwork or **View project** to open its case study. Related projects keep you in the archive.
-- **Enter simple view** is available inside the portal. Drag the central dot to Work for all projects or to a category to filter. You can also tap labels directly. On desktop the other three spokes open the character, contact scene and spine. Hover to preview a project, or tap a folder to open it. Next steps through the active group. **Back to spine** restores the spiral at the selected project. **Exit** takes the return gate to the sunrise, as does continuing past the last project.
+- **Category view** is available inside the portal. Drag the central dot to All for every project or to a category to filter. You can also tap labels directly. On desktop the other three spokes open the character, contact scene and spine. Hover to preview a project, or tap a folder to open it. Next steps through the active group. **3D gallery** restores the spiral at the selected project. **Exit gallery** takes the return gate to the sunrise, as does continuing past the last project.
 - **///** opens project shortcuts, contact and music credits. **Home** and **End** jump to the monogram and the contact scene.
-- In the final scene click the monogram or **Ask Rupak**. Rub across the glass and nearby stars to uncover a mechanical face and circuit board. Choose from two sets of six questions with **More topics**, or type a question. Answers stay visible with two suggested follow-ups. Ask about any public project by name, then try “How does it work?” or “What inspired it?” **More questions** returns to the topic list. **Return to RB** closes the portrait. The portrait answers from a local set of portfolio facts and reads replies with browser speech synthesis when available and enabled. **Let’s talk** opens GitHub.
+- In the final scene click the monogram or **Ask a question**. Rub across the glass and nearby stars to uncover a mechanical face and circuit board. Choose from two sets of six questions with **More topics**, or type a question. Answers stay visible with two suggested follow-ups. Ask about any public project by name, then try “How does it work?” or “What inspired it?” **More questions** returns to the topic list. **Return to RB** closes the portrait. The portrait answers from a local set of portfolio facts and reads replies with browser speech synthesis when available and enabled. **Let’s talk** opens GitHub.
 
 ## Run locally
 
@@ -31,7 +31,7 @@ The `docs/` directory contains the complete static site and can be served direct
 | Files in docs/ | Purpose |
 | --- | --- |
 | index.html, scene.js, voyage.css, type.css | Input, adaptive quality, opening sequence and typography (Space Grotesk, Geist and Geist Mono) |
-| icosahedron.js | Canvas adaptation of the [Framer AsciiHero](https://framer.com/m/AsciiHero-pvQb7d.js@KNfGpIgfyzZLwQmuoUMn) icosahedron with dot shading |
+| icosahedron.js | Canvas adaptation of the [Framer AsciiHero](https://framer.com/m/AsciiHero-pvQb7d.js@KNfGpIgfyzZLwQmuoUMn) icosahedron with opaque silver facets |
 | chrome.js, fluid.js, flight.js, stream.js | Mercury shaders, flyby and worker |
 | water.js, watcher.js, cosmos.js, gate.js | Fluid displacement, orbital sky, portal camera, gate mesh, tunnel, glass portrait and spine |
 | voyage.js, actor.js | Camera and character choreography, joint animation and visor |

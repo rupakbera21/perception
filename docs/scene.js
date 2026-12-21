@@ -42,14 +42,12 @@ let quoteDuration,introClock;
 let quoteText='',quoteCount=-1,percent=-1,loaderFrame=-1;
 function loading(now,elapsed,dt){
  const p=clamp(elapsed/(calm?1.6:loaderSeconds));
- // Update the thin line continuously, independently of the integer readout.
  const ratio=p-Math.sin(2*Math.PI*p)*.28/(2*Math.PI);
  const value=p===1?100:Math.min(99,Math.floor(ratio*100));
  if(percent!==value){
   percent=value;$('value').textContent=value;
   $('count').setAttribute('aria-valuenow',String(value));
  }
- $('line').style.transform='scaleX('+ratio+')';
  if(loaderFrame<0||frame!==W+H||(!calm&&now-loaderFrame>=1000/60-1)){
   solid.paint(ctx,W,H,dpr,elapsed,dt,calm,calm?0:clamp((elapsed-loaderSeconds)/sweepSeconds));
   field.hidden=false;
@@ -192,7 +190,7 @@ $('back').onclick=()=>{
  if(voyage.position>=voyage.end-.1){voyage.go(0,true);return}
  $('skip').hidden=true;stopIntro();voyage.reset();sound(false);resetPour();stage=-1;goal=progress=velocity=mx=my=px=py=0;
  ready=false;enter.className="waiting";$("audio").hidden=$("silent").hidden=false;percent=loaderFrame=-1;solid.reset();
- field.hidden=true;$('line').style.transform='scaleX(0)';
+ field.hidden=true;
  $('quote').hidden=$('flight').hidden=true;
  $('value').textContent='0';$('count').setAttribute('aria-valuenow','0');
  molten.hidden=true;water.resize(W,H,dpr);start=performance.now();controls.hidden=hint.hidden=true;

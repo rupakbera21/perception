@@ -42,8 +42,8 @@ function archiveView(go,enter,depart){
   if(value)go(Math.min(13.16,Math.max(10.61,voyage.position)));
   else if(simple&&voyage.position>10&&voyage.position<13.6)go(10.61+2.55*wrap(target)/Math.max(1,n-1),true);
   simple=value;room.classList.toggle('simple',simple);
-  mode.textContent=simple?'← Back to spine':'Enter simple view';
-  note.querySelector('span').textContent=simple?'Filter projects':'Scroll to descend';
+  mode.textContent=simple?'3D gallery':'Category view';
+  note.querySelector('span').textContent=simple?'Filter projects':'Browse projects';
   highlight(-1);dial.reset();
   if(!calm&&simple){
    room.animate([{opacity:.1},{opacity:1}],{duration:320});

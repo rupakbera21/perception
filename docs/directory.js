@@ -8,7 +8,7 @@ function directory(room,panes,notify,create,navigate){
  const pop=create('div',room);pop.id='dossier';pop.hidden=true;
  let active='All',held=null,choice=-1,phase=0,points=[],indices=[];
  const groups=[...new Set(works.map(w=>w.group))];
- const labels=['Work',...groups,'Contact','About','Archive'];
+ const labels=['All',...groups,'Contact','About','3D gallery'];
  const compact=()=>innerWidth<830||innerHeight<540;
  const buttons=labels.map((label,i)=>{
   const b=create('button',root);create('span',b,label);b.onclick=()=>apply(i);
@@ -19,7 +19,7 @@ function directory(room,panes,notify,create,navigate){
  function preview(i){
   choice=i;
   buttons.forEach((el,k)=>el.classList.toggle('near',k===i));
-  legend.textContent=i===-1?(held?'Choose':'Hold & drag'):labels[i];
+  legend.textContent=i===-1?(held?'Select':'Drag to filter'):labels[i];
   if(i>=0&&i<=groups.length){
    const count=i===0?works.length:works.filter(w=>w.group===labels[i]).length;
    create('small',legend,count+' projects')

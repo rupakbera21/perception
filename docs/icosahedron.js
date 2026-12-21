@@ -1,7 +1,6 @@
 // Local canvas adaptation of the Icosahedron setting from Framer AsciiHero.
 // https://framer.com/m/AsciiHero-pvQb7d.js@KNfGpIgfyzZLwQmuoUMn
-// Use the same perspective, spin axes and directional lights with a dot
-// screen in place of text. No React, Framer runtime or GPU readback needed.
+// Opaque silver facets with a moving studio reflection.
 function icosahedron(){
  const phi=(1+Math.sqrt(5))/2;
  const unit=1.5/Math.hypot(1,phi);
@@ -17,10 +16,8 @@ function icosahedron(){
    if(adjacent(points[i],points[k])&&adjacent(points[j],points[k]))faces.push([i,j,k]);
   }
  }
- const dotTile=document.createElement('canvas');
- const tile=dotTile.getContext('2d');
  const camera=4.6;
- let lastSize=0,aimX=.2,aimY=.05,x=.2,y=.05;
+ let aimX=.2,aimY=.05,x=.2,y=.05;
  function steer(u,v){aimX=u-.5;aimY=v-.5}
  function reset(){aimX=x=.2;aimY=y=.05}
  function paint(context,w,h,density,time,dt,still,q=0){
@@ -34,17 +31,6 @@ function icosahedron(){
   const X0=w*(.5+.28*arc-.28*sweep)-(w*.6+base*6.2)*sweep**3;
   const Y0=h*(.455-.24*arc+.26*sweep)+(h*.5+base*4.7)*sweep**3;
   const focal=span/(2*Math.tan(Math.PI/9));
-  const size=Math.max(3,Math.round(Math.min(5.5*density,Math.max(3*density,span/129))));
-  if(lastSize!==size){
-   lastSize=size;dotTile.width=size;dotTile.height=size;
-   tile.fillStyle='#f1f4ff';tile.beginPath();
-   tile.arc(size/2,size/2,size*.419,0,2*Math.PI);tile.fill();
-  }
-  // Sweep a strip of reflected starlight across the faces as the lens passes.
-  const foil=context.createLinearGradient(0,0,w*.38,h);
-  const offset=.87*sweep-.19;
-  for(const [at,color] of [[0,'#0b1020'],[.07,'#424861'],[.12,'#fafbff'],[.14,'#abc3e9'],[.20,'#060818'],[.30,'#37091e'],[.32,'#ff3859'],[.34,'#310821'],[.45,'#030611']])
-   foil.addColorStop(clamp(offset+at),color);
   const projection=points.map(([a,b,c])=>{
    const X=unit*(cy*a+sy*c),Z=unit*(cy*c-sy*a);
    const Y=unit*b*cx-Z*sx,z=Z*cx+unit*b*sx;
@@ -52,8 +38,9 @@ function icosahedron(){
    return {X,Y,z,u:X0+X*q,v:Y0-Y*q};
   });
   context.clearRect(0,0,w,h);
-  const pattern=context.createPattern(dotTile,'repeat');
-  context.fillStyle=pattern;
+  context.save();
+  context.globalAlpha=1;
+  context.lineJoin='round';
   for(const [i,j,k] of faces){
    const a=projection[i],b=projection[j],c=projection[k];
    // Each face centre is parallel to the outward normal on a regular solid.
@@ -61,20 +48,38 @@ function icosahedron(){
    const len=Math.hypot(nx,ny,nz);
    nx/=len;ny/=len;nz/=len;
    if(camera*nz<=len/3)continue;
-   const key=Math.max(0,(2*nx+2*ny+3*nz)/Math.sqrt(17));
-   const rim=Math.max(0,(-3*nx-ny-2*nz)/Math.sqrt(14));
-   const glint=Math.pow(Math.max(0,.261*nx+.261*ny+.929*nz),28);
-   context.globalAlpha=Math.min(1,.105+.68*key+.44*rim+.32*glint);
+   // Project a strip light onto each plane. Changing the viewing angle
+   // moves the highlight continuously as the solid passes the camera.
+   const key=Math.max(0,-.5*nx+.72*ny+.48*nz);
+   const rim=Math.max(0,.92*nx-.38*ny);
+   const edge=1-nz;
+   const light=.055+.47*key+.19*rim+.12*edge*edge;
+   const center=(a.u+b.u+c.u)/3,mid=(a.v+b.v+c.v)/3;
+   const rx=2*nx*nz,ry=2*ny*nz;
+   const shift=ry*.64+rx*.32+.13*nz;
+   const dx=span*(.28-.42*nx),dy=span*(.75+.24*ny);
+   const metal=context.createLinearGradient(center-dx*(.5+shift),mid-dy*(.5+shift),
+     center+dx*(.5-shift),mid+dy*(.5-shift));
+   function shade(intensity){
+    const v=Math.min(1,intensity);
+    return 'rgb('+Math.round(247*v)+','+Math.round(252*v+2)+','+Math.min(255,Math.round(260*v+9))+')';
+   }
+   metal.addColorStop(0,shade(.64*light));
+   metal.addColorStop(.24,shade(1.18*light));
+   metal.addColorStop(.43,shade(.73*light));
+   metal.addColorStop(.59,shade(light+.38+.17*key));
+   metal.addColorStop(.66,shade(light+.16));
+   metal.addColorStop(.84,shade(.5*light));
+   metal.addColorStop(1,shade(.82*light));
    context.beginPath();context.moveTo(a.u,a.v);context.lineTo(b.u,b.v);
    context.lineTo(c.u,c.v);context.closePath();
-   if(arc>0){
-    const light=context.globalAlpha;
-    context.fillStyle=foil;context.globalAlpha=arc*(.46+.52*light);context.fill();
-    context.fillStyle=pattern;context.globalAlpha=light*(1-.78*arc)
-   }
-   context.fill();context.strokeStyle="#a9c5fa";context.lineWidth=density*.64;context.stroke();
+   // Overlap shared edges by a device pixel to seal antialiased seams.
+   context.fillStyle=metal;context.fill();
+   context.strokeStyle=metal;context.lineWidth=1.6;context.stroke();
+   context.lineWidth=Math.max(.65,density*(.46+1.3*sweep));
+   context.strokeStyle=shade(.37+.52*light+.2*edge);context.stroke();
   }
-  context.globalAlpha=1;
+  context.restore();
  }
  return {paint,steer,reset};
 }

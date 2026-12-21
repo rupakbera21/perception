@@ -259,7 +259,7 @@ function journey(){
   if(!hint.hidden){
    jump.hidden=release>.01||(x>10.2&&x<13.59);trail.hidden=false;
    trail.firstElementChild.style.transform='scaleX('+x/end+')';
-   const msg=x<.68?(mobile?'Swipe to merge':'Scroll to merge'):x<2.46?'Reveal':x<2.75?'Meet Rupak':x<4.65?'Orbit':x<5.7?'Transform':x<6.58?'Fuse':x<7.12?'Step back':x<8.28?'Launch':x<9.38?'Approach gate':x<10?'Cross the threshold':x<10.4?'Explore work':x<13.12?'Descend':x<14.68?'Return to space':x>=end-.1?'Back to start':x<15.5?'Follow the thread':x<16.4?'Meet me':'Let’s talk';
+   const msg=x<.68?(mobile?'Swipe to explore':'Scroll to explore'):x<2.46?'Reveal':x<2.75?'Meet Rupak':x<4.65?'Orbit':x<5.7?'Transform':x<6.58?'Continue':x<7.12?'Step back':x<8.28?'Launch':x<9.38?'Approach the portal':x<10?'Enter portal':x<10.4?'View projects':x<13.12?'Continue browsing':x<14.68?'Leave the portal':x>=end-.1?'Start over':x<15.5?'Follow the thread':x<16.4?'Continue':'Let’s talk';
    if(hint.querySelector('span').textContent!==msg)hint.querySelector('span').textContent=msg;
    hint.querySelector('svg').style.transform=x>=end-.1?'rotate(180deg)':'';
    hint.style.visibility=release>.01||gallery.simple?'hidden':'';
