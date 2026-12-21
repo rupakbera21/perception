@@ -6,6 +6,7 @@
 <meta name="description" content="Rupak Bera’s interactive design portfolio. Explore a collection of web apps, data tools and experiments in a journey through space.">
 <link rel="preload" href="fonts/space-grotesk.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
+<script src="cloud.js?v=1"></script><script src="catalog.js?v=1"></script>
 <title>PERCEPTION — Rupak Bera</title>
 <meta name="theme-color" content="#000000">
 <style>
@@ -47,7 +48,14 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
 <link rel="stylesheet" href="voyage.css?v=26">
 <link rel="stylesheet" href="archive.css?v=23">
 <link rel="stylesheet" href="type.css?v=24">
-</head>
+<style>
+#privacy{margin-top:16px;font:12px/1.6 Space,sans-serif;color:#ddd}#privacy summary{cursor:pointer}#privacy button{color:#ff8592;font-size:12px}
+#north{position:absolute;top:5vh;left:clamp(16px,3vw,40px);width:46px;justify-content:center;color:#d4deff}
+#north svg{width:15px;height:15px;filter:drop-shadow(0 0 6px #acbeff)}
+#north:after{display:none}
+#menu.unlock:after{content:"";pointer-events:none;position:fixed;inset:0;background:radial-gradient(ellipse at center,#030408 0 26%,#343a4b 29%,#fff 30%,#54546d 31%,#140811 33%,transparent 36%);animation:open-core .72s both}
+@keyframes open-core{from{transform:translate(-42%,-42%) scale(.012)}to{transform:scale(5)}}
+</style></head>
 <body>
 <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
  <defs><filter id="fluidLens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB" primitiveUnits="userSpaceOnUse">
@@ -99,14 +107,17 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
   <div><input aria-label="Question for Rupak" id="question" placeholder="Type your question" autocomplete="off" maxlength="180" required><button aria-label="Send question">↗</button></div>
  </form>
 </section>
-<dialog id="menu" aria-label="Project index"><button id="dismiss">Close ×</button><h2>Project index</h2><div id="selector"></div>
+<dialog id="menu" aria-label="Project index"><button id="north" aria-label="Owner access"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 0 13.4 10.6 24 12 13.4 13.4 12 24 10.6 13.4 0 12 10.6 10.6Z"/></svg></button><button id="dismiss">Close ×</button><h2>Project index</h2><div id="selector"></div>
  <button id="ending">Contact ↗</button>
  <details id="credits"><summary>Music credits</summary>
  <p>Song: Kim - digital death<br>Music provided by NoCopyrightSounds<br>Free Download/Stream: <a href="https://ncs.io/digitaldeath">https://ncs.io/digitaldeath</a></p>
  <p>Song: Cartoon, JOZELS &amp; KAZHI - Like A Melody<br>Music provided by NoCopyrightSounds<br>Free Download/Stream: <a href="https://ncs.io/likeamelody">https://ncs.io/likeamelody</a></p>
  <p>Song: LANCELOT, ACIGODE, SXYGX - Loop<br>Music provided by NoCopyrightSounds<br>Free Download/Stream: <a href="https://ncs.io/loop">https://ncs.io/loop</a><br>Watch: <a href="https://ncs.lnk.to/loopAT/youtube">YouTube</a></p>
  <p>Space ambience · Spaceship hum (deep) · <a href="https://tunetank.com/">TuneTank</a></p>
- </details></dialog>
+ </details>
+ <details id="privacy" hidden><summary>Visit metrics</summary>
+ <p>This site measures visits, active time, project opens, sound use and errors. A random browser ID lasts up to 90 days. Reports include device, browser and country when available. Your questions stay on this device.</p>
+ <button id="optOut" type="button">Turn off visit metrics</button></details></dialog>
 <dialog id="detail" aria-labelledby="projectTitle">
  <header><button id="closeSheet" aria-label="Back to projects">← Projects</button><span class="byline">Rupak Bera</span><button id="hush">Sound off</button></header>
  <article>
@@ -138,6 +149,6 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
  </svg>
 </button>
 </main>
-<script src="fluid.js?v=25"></script><script src="flight.js?v=21"></script><script src="water.js?v=21"></script><script src="watcher.js?v=27"></script><script src="sound.js?v=24"></script><script src="chrome.js?v=25"></script><script src="icosahedron.js?v=26"></script><script src="actor.js?v=24"></script><script src="score.js?v=28"></script><script src="directory.js?v=26"></script><script src="archive.js?v=26"></script><script src="lettering.js?v=26"></script><script src="gate.js?v=23"></script><script src="cosmos.js?v=27"></script><script src="voyage.js?v=26"></script><script src="scene.js?v=28"></script>
+<script src="fluid.js?v=25"></script><script src="flight.js?v=21"></script><script src="water.js?v=21"></script><script src="watcher.js?v=27"></script><script src="sound.js?v=24"></script><script src="chrome.js?v=25"></script><script src="icosahedron.js?v=26"></script><script src="actor.js?v=24"></script><script src="score.js?v=29"></script><script src="directory.js?v=26"></script><script src="archive.js?v=29"></script><script src="lettering.js?v=29"></script><script src="gate.js?v=23"></script><script src="cosmos.js?v=27"></script><script src="voyage.js?v=26"></script><script src="scene.js?v=29"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@ const playlist=[
 function songBytes(track){
  if(!track.bytes){
   const priority=track===playlist[0]?'high':'low';
-  track.bytes=fetch('audio/'+track.slug+'.mp3',{priority})
+  track.bytes=fetch(track.file||'audio/'+track.slug+'.mp3',{priority})
    .then(response=>{
     if(!response.ok)throw Error(track.slug);
     return response.arrayBuffer()
@@ -19,6 +19,7 @@ function songBytes(track){
  return track.bytes
 }
 function preloadPlaylist(){
+ if(typeof catalogPending!=='undefined'&&catalogPending)return;
  // A failed background request can be retried when its turn comes.
  return Promise.allSettled(playlist.map(songBytes))
 }
@@ -71,7 +72,7 @@ async function queueSong(index,failures=0){
    for(let i=1;i<=28;i++)prev.g.gain.linearRampToValueAtTime(prev.track.level*Math.cos(i*Math.PI/56),start+overlap*i/28);
    prev.source.stop(start+overlap+.06)
   }
-  const current=deck={source,g,track,index,start,join:start+track.join,ended:false};
+  const current=deck={source,g,track,index,start,join:start+Math.min(track.join,Math.max(1,(data.duration||Infinity)-track.fade)),ended:false};
   source.onended=()=>{current.ended=true;source.disconnect();g.disconnect()};
   source.start(start);
   loadingSong=false
@@ -79,11 +80,12 @@ async function queueSong(index,failures=0){
   track.bytes=null;
   loadingSong=false;
   console.warn('Could not play '+track.slug);
-  if(prev)prev.retry=audio.currentTime+5;
+  if(prev&&failures+1>=playlist.length)prev.retry=audio.currentTime+5;
   else return queueSong((index+1)%playlist.length,failures+1)
  }
 }
 function schedule(){
+ if(typeof catalogPending!=='undefined'&&catalogPending)return;
  if(!enabled||document.hidden||loadingSong)return;
  if(!deck)queueSong(0);
  else if(audio.currentTime>=Math.max(deck.join-34,deck.retry||0))queueSong((deck.index+1)%playlist.length);

@@ -57,7 +57,7 @@ function archiveView(go,enter,depart){
  $('exit').onclick=()=>{setMode(false);depart()};
  const n=works.length,wrap=i=>((i%n)+n)%n,pad=i=>String(i).padStart(2,'0');
  let target=0,position=0,drag=null,block=0,canOpen=false,hover=-1;
- const cover=w=>'art/covers/'+w.art+'.webp';
+ const cover=w=>w.cover||'art/covers/'+w.art+'.webp';
  const src=w=>w.demo?'art/'+w.art+'.webp':cover(w);
  const create=(tag,parent,label)=>{
   const el=document.createElement(tag);parent.append(el);if(label)el.textContent=label;return el;
@@ -119,6 +119,12 @@ function archiveView(go,enter,depart){
  dial.pop.onpointerdown=e=>e.preventDefault();
  dial.pop.onclick=()=>{if(hover>=0)open(hover)};
  $('jump').onclick=()=>{if(!menu.open){menu.showModal();menu.scrollTop=0}};
+ $('north').onclick=()=>{
+  if(menu.classList.contains('unlock'))return;
+  menu.classList.add('unlock');cue('enter');
+  setTimeout(()=>location.assign('core.html'),calm?0:670)
+ };
+ addEventListener('pageshow',()=>menu.classList.remove('unlock'));
  $('dismiss').onclick=()=>menu.close();
  $('ending').onclick=()=>{menu.close();go(endStop,true)};
  $('nextSheet').hidden=n<2;
@@ -209,10 +215,11 @@ function archiveView(go,enter,depart){
  dialog.addEventListener('close',()=>$('clip').pause());
  function show(){
   const i=wrap(target),w=works[i];
+  window.dispatchEvent(new CustomEvent('projectview',{detail:w.art}));
   dialog.style.setProperty('--heading',Math.min(9,113/w.name.length)+'vw');
   $('medium').textContent=pad(i+1)+'  /  '+w.kind;$('projectTitle').textContent=w.name;
   $('brief').textContent=w.brief;$('decision').textContent=w.contribution||w.decision||'';
-  $('source').hidden=!w.repo;$('source').href='https://github.com/rupakbera21/'+w.repo;
+  $('source').hidden=!w.repo;$('source').href='https://github.com/'+(w.repo?.includes('/')?w.repo:'rupakbera21/'+w.repo);
   $('demo').hidden=!w.live;if(w.live)$('demo').href=w.live;
   $('caseQuestion').textContent=w.question;
   const context={

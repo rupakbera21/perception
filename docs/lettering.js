@@ -24,10 +24,11 @@ const starters=[
 ];
 const details={decision:'How does it work?',question:'What inspired it?',related:'Any similar projects?'};
 function labelFor(id){
- return topics[id]?.[0]||details[id]||'What’s '+works.find(w=>w.art===id).name+'?'
+ return topics[id]?.[0]||details[id]||'What’s '+(works.find(w=>w.art===id)?.name||'available')+'?'
 }
 function answer(text,previous=null,selected=null){
  const q=text.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+ if(!selected&&q)selected=Object.keys(topics).find(k=>topics[k][0].toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim()===q);
  const compact=q.replaceAll(' ','');
  const find=art=>works.find(w=>w.art===art);
  let work=selected?find(selected):works.find(w=>compact.includes(w.name.toLowerCase().replace(/[^a-z0-9]/g,'')));
@@ -61,14 +62,14 @@ function answer(text,previous=null,selected=null){
   const mode=selected||(/similar|another|related|what else/.test(q)?'related':/why|idea|problem|inspir/.test(q)?'question':/how|feature|design|tell me more/.test(q)?'decision':'brief');
   if(mode==='related'){
    const others=works.slice(works.indexOf(work)+1).concat(works.slice(0,works.indexOf(work)));
-   work=others.find(w=>w.kind===work.kind)||others.find(w=>w.group===work.group)||others[0];
+   work=others.find(w=>w.kind===work.kind)||others.find(w=>w.group===work.group)||others[0]||work;
    return {text:work.name+' — '+work.brief,work,next:['decision','question']}
   }
   if(mode==='question')return {text:'The question behind '+work.name+' was “'+work.question+'”',work,next:['decision','related']};
   if(mode==='decision')return {text:work.decision,work,next:['question','related']};
   return {text:work.brief,work,next:['decision','question']}
  }
- const [,reply,...next]=topics[id];
+ const [,reply,...next]=topics[id]||topics.unknown;
  return {text:reply,work:null,next}
 }
 // The static site answers from its public project data. No microphone or remote requests.
@@ -80,7 +81,7 @@ function communicator(){
  const nextSet=$('nextSet'),follow=$('followUps');
  let current=null,context=null,page=0;
  function choices(container,ids){
-  const buttons=ids.map(id=>{
+  const buttons=ids.filter(id=>topics[id]||details[id]||works.some(w=>w.art===id)).map(id=>{
    const button=document.createElement('button');
    button.type='button';button.textContent=labelFor(id);
    button.onclick=()=>ask(button.textContent,id);
@@ -128,7 +129,7 @@ function communicator(){
   asked.textContent=question;prompts.hidden=true;exchange.hidden=false;
   field.value='';reply.textContent=text;reply.scrollTop=0;
   choices(follow,result.next);follow.hidden=false;
-  if(selection)follow.firstElementChild.focus({preventScroll:true});
+  if(selection)follow.firstElementChild?.focus({preventScroll:true});
   if(matchMedia('(pointer:coarse)').matches)field.blur();
   until=performance.now()+Math.max(2200,text.length*57);
   if(enabled&&synth&&window.SpeechSynthesisUtterance){

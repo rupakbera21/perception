@@ -36,7 +36,13 @@ const motion=skyMotion();
 const conversation=communicator(),universe=spaceView(motion);
 let velocity=0,pour,ready=false;
 let molten=$('fluid');
-const voyage=journey();
+let voyage={position:0,rate:0},catalogPending=true,introQuote;
+publication.ready.then(data=>{
+ try{publication.apply(data);introQuote=data?.settings?.quote}catch(e){console.warn('Using local portfolio',e)}
+ voyage=journey();catalogPending=false;
+ if(stage>=0){preloadPlaylist();if(enabled)schedule()}
+ if(data?.settings?.metrics)observePortfolio()
+});
 const solid=icosahedron(),quote=$('quote');
 const loaderSeconds=3.65,sweepSeconds=1.55,quoteStep=.053;
 let quoteDuration,introClock;
@@ -63,7 +69,7 @@ function loading(now,elapsed,dt){
 }
 function launch(now){
  stage=1;start=now;quoteCount=-1;
- quoteText='PERCEPTION\nCHANGES WITH\nDISTANCE.';
+ quoteText=introQuote||'PERCEPTION\nCHANGES WITH\nDISTANCE.';
  quoteDuration=calm?2.25:quoteText.length*quoteStep+1.52;
  introClock=enabled&&!calm?audio.currentTime:null;
  if(introClock!==null){
@@ -125,7 +131,7 @@ function draw(now){
  let elapsed=Math.max(0,(now-start)/1000), t=calm?1:now/1000;
  const wet=water.tick(now,dt,voyage.position>15.75);
  jellySound(dt);
- const inFlight=stage===2&&voyage.paint(now,Math.min(.22,interval));
+ const inFlight=!catalogPending&&stage===2&&voyage.paint(now,Math.min(.22,interval));
  universe(t,voyage.position,dt,wet);
  lens.frame(now,dt,voyage.position>15.75,voyage.simple||voyage.inDetail);
  if(stage<0)return;
@@ -133,7 +139,8 @@ function draw(now){
  if(stage===1){introduction(now,elapsed);return}
  if(inFlight){progress=1;velocity=0;return;}
  const fill=calm?1:clamp((elapsed-1.77)/3.86);
- if(!calm)fly(elapsed*1.286,t,scale/W,scale/H);
+ if(!calm&&fly)fly(elapsed*1.286,t,scale/W,scale/H);
+ if(catalogPending)return;
  if(fill===1&&hint.hidden){$('skip').hidden=true;hint.hidden=false;move(0)}
  // Damped spring maintains continuity when scrolling changes direction.
  const merge=Math.min(1,voyage.position);
@@ -190,6 +197,7 @@ expand.onclick=async()=>{
 };
 $('back').onclick=()=>{
  syncScreen();
+ if(catalogPending)return;
  if(voyage.position>=voyage.end-.1){voyage.go(0,true);return}
  motion.stop();
  $('skip').hidden=true;stopIntro();voyage.reset();sound(false);resetPour();stage=-1;goal=progress=velocity=mx=my=px=py=0;
@@ -206,7 +214,7 @@ function move(v){voyage.go(v)}
 let lastGesture=-Infinity,latched=false;
 let scrollDir=0;
 function steer(distance){
- if(stage!==2||voyage.simple||!distance||$("menu").open||voyage.inDetail)return;
+ if(catalogPending||stage!==2||voyage.simple||!distance||$("menu").open||voyage.inDetail)return;
  const now=performance.now(),at=voyage.position;
  if(now-lastGesture>210||Math.sign(distance)!==scrollDir)latched=false;
  scrollDir=Math.sign(distance);lastGesture=now;
@@ -225,7 +233,7 @@ function steer(distance){
  if(here>13.16&&next<=13.16){latched=true;move(13.16);return}
  move(next);
 }
-hint.onclick=()=>{if(voyage.position>=voyage.end-.1)voyage.go(0,true);else voyage.advance(1)};
+hint.onclick=()=>{if(catalogPending)return;if(voyage.position>=voyage.end-.1)voyage.go(0,true);else voyage.advance(1)};
 addEventListener('wheel',e=>{
  if(!e.ctrlKey&&!voyage.inDetail)steer(Math.max(-.68,Math.min(.68,e.deltaY*(e.deltaMode===1?28:e.deltaMode===2?500:1)/810)))
 },{passive:true});
@@ -245,7 +253,7 @@ addEventListener('pointermove',e=>{
  dragSound(e.clientX,e.clientY,now);
  if(!calm){px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1}});
 addEventListener('keydown',e=>{
- if(stage!==2||e.target.matches('input,textarea'))return;
+ if(catalogPending||stage!==2||e.target.matches('input,textarea'))return;
  if(e.key.toLowerCase()==='m'){sound(!enabled);$('hush').textContent=enabled?'Sound on':'Sound off';return}
  if($("menu").open)return;
  if(voyage.inDetail){

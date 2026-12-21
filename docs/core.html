@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'self' https://azukjaaylynlctwogust.supabase.co https://api.github.com; img-src 'self' blob: https://azukjaaylynlctwogust.supabase.co; media-src 'self' blob: https://azukjaaylynlctwogust.supabase.co">
+<title>Perception / Core</title><link rel="stylesheet" href="core.css?v=1">
+</head><body>
+<canvas id="cosmic" aria-hidden="true"></canvas>
+<header>
+<svg viewBox="0 0 324 100" width="52" aria-label="RB"><defs><linearGradient id="foil" x2=".24" y2="1"><stop stop-color="#fffbfd"/><stop offset=".42" stop-color="#858999"/><stop offset=".58" stop-color="#fff"/><stop offset=".94" stop-color="#afb7c3"/><stop offset="1" stop-color="#f54a62"/></linearGradient></defs><path fill="url(#foil)" d="M0 0H142V50H48L142 100H0ZM199 0H324L263 50L324 100H199Z"/></svg>
+<strong>PERCEPTION <i>/</i> CORE</strong><a href="./">Exit ↗</a></header>
+<main id="lock">
+<form id="auth">
+<small><i>✦</i> &nbsp;Private access</small><h1>Mission control</h1>
+<label>Owner email<input type="email" autocomplete="username" id="email" required></label>
+<label hidden id="secretLabel"><span>Access key</span><input type="password" id="secret" autocomplete="current-password"></label>
+<p id="help">Use the email linked to this portfolio.</p>
+<button class="primary" id="submit">Send sign-in email ↗</button>
+<button type="button" id="change">Use an access key</button>
+<p id="issue" role="alert"></p>
+</form>
+</main>
+<div id="station" hidden>
+<nav id="nav"></nav>
+<main id="desk"><div class="toolbar"><div><small id="version"></small><h1 id="title"></h1></div><div class="actions" id="actions"></div></div>
+<div id="panel"></div></main>
+</div>
+<dialog id="drawer"><form id="edit"><div class="toolbar"><h2 id="heading"></h2><button type="button" id="cancel" aria-label="Cancel">×</button></div>
+<div id="fields"></div><p id="warning" role="alert"></p><button class="primary" id="save">Save & publish ↗</button></form></dialog>
+<output id="status" role="status" hidden></output>
+<script src="cloud.js?v=1"></script><script src="core.js?v=1"></script>
+</body></html>
