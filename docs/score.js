@@ -4,6 +4,24 @@ const playlist=[
  {slug:'likeamelody',join:190,fade:6,level:.415},
  {slug:'loop',join:110.25,fade:3.4,level:.43}
 ];
+// Share in-flight requests and keep only compressed MP3s between plays.
+// The scheduler still decodes just the current track and its next overlap.
+function songBytes(track){
+ if(!track.bytes){
+  const priority=track===playlist[0]?'high':'low';
+  track.bytes=fetch('audio/'+track.slug+'.mp3',{priority})
+   .then(response=>{
+    if(!response.ok)throw Error(track.slug);
+    return response.arrayBuffer()
+   })
+   .catch(error=>{track.bytes=null;throw error});
+ }
+ return track.bytes
+}
+function preloadPlaylist(){
+ // A failed background request can be retried when its turn comes.
+ return Promise.allSettled(playlist.map(songBytes))
+}
 let delaySend,pressureLfo,pressureTone,beatLevel;
 let introBus;
 function stopIntro(){
@@ -37,9 +55,9 @@ async function queueSong(index,failures=0){
  loadingSong=true;
  const track=playlist[index],prev=deck;
  try{
-  const response=await fetch('audio/'+track.slug+'.mp3');
-  if(!response.ok)throw Error(track.slug);
-  const data=await audio.decodeAudioData(await response.arrayBuffer());
+  const bytes=await songBytes(track);
+  // decodeAudioData takes ownership of its input. Preserve the cached original.
+  const data=await audio.decodeAudioData(bytes.slice(0));
   const start=Math.max(audio.currentTime+.055,prev?.join||0);
   const g=audio.createGain(),source=audio.createBufferSource();
   const overlap=prev?prev.track.fade:2.2;
@@ -58,6 +76,7 @@ async function queueSong(index,failures=0){
   source.start(start);
   loadingSong=false
  }catch(e){
+  track.bytes=null;
   loadingSong=false;
   console.warn('Could not play '+track.slug);
   if(prev)prev.retry=audio.currentTime+5;

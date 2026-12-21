@@ -152,6 +152,7 @@ function begin(music){
  $('skip').hidden=false;
  stage=0;start=performance.now();enter.classList.remove('waiting');
  $('audio').hidden=$('silent').hidden=true;
+ preloadPlaylist();
  sound(music);
  motion.start();
  if(enabled){startSceneSound();openingScore()}
