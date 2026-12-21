@@ -177,6 +177,7 @@ function circuitPortrait(){
 
 function spaceView(){
  const cutaway=circuitPortrait();
+ let velocity=0,detail=1;
  const S=Math.sin,C=Math.cos,stars=$('stars'),wake=$('wake'),sky=$('sky');
  const c=stars.getContext('2d'),coat=wake.getContext('2d');
  const column=backbone($('axis'));
@@ -203,7 +204,11 @@ function spaceView(){
   const simple=$('archive').classList.contains('simple');
   const pos=(x-10.61)/(13.16-10.61);
   column(pos,simple?0:step(9.88,10.43,x)*step(13.97,13.34,x),t);
-  const roll=angle*.22;
+  velocity+=((calm?0:clamp(Math.abs(voyage.rate)*1.19))-velocity)*(1-Math.exp(-dt*5));
+  detail+=(quality.density-detail)*(1-Math.exp(-dt*2));
+  const orbit=step(2.85,5.25,x),bank=step(5.36,6.94,x);
+  const rush=velocity*(step(7.78,8.7,x)*step(10.17,9.36,x)+step(13.58,14.46,x)*step(16,15,x));
+  const roll=angle*.22+(calm?0:.28*S(orbit*6.283)+.24*S(bank*6.283)+.13*S(fly*6.283));
   if(render)render(t,x,[X,Y,radius,inside],roll,inside,face,dt);
   c.clearRect(0,0,W,H);
   if(!render){
@@ -224,13 +229,14 @@ function spaceView(){
    }
   }
   // Layered perspective, never extruded speed ticks.
-  const travel=.057*x+1.22*arc+3.86*fly+.008*t;
+  const travel=.057*x+1.22*arc+3.86*fly+.008*t+
+   (calm?0:1.36*step(8.41,9.76,x)+.93*step(13.84,15.48,x));
   const lean=.09*S(angle)*u;
   c.save();c.globalCompositeOperation='lighter';
   const cs=C(roll),sn=S(roll);
   for(let i=0;i<1150;i++){
    const j=i*5,z=(random[j]+travel)%1;
-   const k=.61/(1.058-z),a=(random[j+1]-.5)*W,b=(random[j+2]-.5)*H;
+   const k=(.61+.14*rush)/(1.058-z),a=(random[j+1]-.5)*W,b=(random[j+2]-.5)*H;
    let dx=(a*cs-b*sn)*k+lean+mx*(16-28*k),dy=(b*cs+a*sn)*k+my*(16-28*k);
    let dist=Math.hypot(dx-X*u,dy+Y*u);
    if(radius>0&&inside<1&&dist<radius*u)continue;
@@ -238,8 +244,10 @@ function spaceView(){
    const sx=W*.5+dx,sy=H*.5+dy;
    if(sx<0||sy<0||sx>W||sy>H)continue;
    const bend=water.at(sx,sy);
-   const r=dpr*(.27+.64*random[j+3]**4)*Math.min(3,k+.45);
+   const defocus=step(.78,.99,z)*(.36+rush);
+   const r=dpr*(.27+.64*random[j+3]**4)*Math.min(3,k+.45)*(1+defocus);
    c.globalAlpha=clamp(S(z*Math.PI)*(.27+.6*random[j+4])*(1-.63*inside)*(simple?.23:1));
+   c.globalAlpha/=1+1.36*defocus;
    c.fillStyle=i%9===0?'#ffa58c':i%4===0?'#a2bcff':'#fbf8f5';
    const ex=sx+(water.dx[bend]||0),ey=sy+(water.dy[bend]||0);
    if(face[2]&&Math.hypot((ex-W*.5-face[0]*u)*1.4,ey-H*.5+face[1]*u)<face[2]*u)continue;
@@ -250,11 +258,15 @@ function spaceView(){
   if(!simple){
    c.fillStyle='#ccd9f7';
    const envelope=(1-.65*inside)*(.92-.83*step(1,2.54,x)*step(16.6,14,x));
-   for(let i=6000;i<29800;i+=5){
+   const Xoffset=X*u,Yoffset=Y*u;
+   const end=6000+23800*detail;
+   for(let i=6000;i<end;i+=5){
     const a=random[i]*6.283+.013*t+roll;
     const r=Math.sqrt(-2*Math.log(.001+random[i+1]));
     const X=C(a)*r*.251*W,Y=S(a)*r*.106*u+S(a*2+1.5)*.03*u;
     const sx=W*.5+X,sy=H*.433+Y-X*.13;
+    if(sx<0||sx>W||sy<0||sy>H)continue;
+    if(radius>0&&inside<1&&Math.hypot(sx-W*.5-Xoffset,sy-H*.5+Yoffset)<radius*u)continue;
     const k=water.at(sx,sy);
     c.globalAlpha=envelope*(.13+.49*random[i+2]);
     const length=dpr*(.45+.74*random[i+3]);

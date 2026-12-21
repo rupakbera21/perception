@@ -7,6 +7,22 @@ let W,H,dpr,scale,px=0,py=0,mx=0,my=0,frame=0,stage=-1,start=performance.now(),l
 let seed=95;
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const random=Float32Array.from({length:65536},rand);
+// Reduce shading work first. The DOM and input grid retain their resolution.
+function frameBudget(){
+ let level=2,elapsed=0,count=0,recovery=0;
+ function sample(seconds){
+  if(seconds<=0||seconds>1)return;
+  elapsed+=Math.min(.25,seconds);count++;
+  if(elapsed<1.5)return;
+  const fps=count/elapsed;
+  if(fps<43){level=Math.max(0,level-1);recovery=0}
+  else if(fps>56){if(++recovery>=4){level=Math.min(2,level+1);recovery=0}}
+  else recovery=0;
+  elapsed=count=0
+ }
+ return {sample,get level(){return level},get density(){return [.53,.77,1][level]}}
+}
+const quality=frameBudget();
 const water=waterSurface();
 function fit(){
  dpr=Math.min(2,devicePixelRatio,Math.sqrt(2450000/(innerWidth*innerHeight)));
@@ -99,6 +115,9 @@ function draw(now){
  requestAnimationFrame(draw);
  if(now-last<(calm?80:12))return;
  const interval=(now-last)/1000,dt=Math.min(.1,interval);last=now;
+ if(!calm&&!document.hidden&&!voyage.inDetail)quality.sample(interval);
+ // A modal case study fully occludes the scene. Leave the audio clock running.
+ if(voyage.modal){voyage.paint(now,dt);return}
  const lag=1-Math.exp(-dt*6.8);mx+=(px-mx)*lag;my+=(py-my)*lag;
  let elapsed=Math.max(0,(now-start)/1000), t=calm?1:now/1000;
  const wet=water.tick(now,dt,voyage.position>15.75);
@@ -112,7 +131,7 @@ function draw(now){
  const fill=calm?1:clamp((elapsed-1.77)/3.86);
  if(!calm)fly(elapsed*1.286,t,scale/W,scale/H);
  if(fill===1&&!hint.hidden)hint.style.opacity=1;
- if(fill===1&&hint.hidden){hint.hidden=false;move(0)}
+ if(fill===1&&hint.hidden){$('skip').hidden=true;hint.hidden=false;move(0)}
  // Damped spring maintains continuity when scrolling changes direction.
  const merge=Math.min(1,voyage.position);
  if(calm||voyage.position>1){progress=merge;velocity=0}
@@ -127,11 +146,19 @@ function draw(now){
 }
 function begin(music){
  if(stage!==-1)return;
+ $('skip').hidden=false;
  stage=0;start=performance.now();enter.classList.remove('waiting');
  $('audio').hidden=$('silent').hidden=true;
  sound(music);
  if(enabled){startSceneSound();openingScore()}
 }
+$('skip').onclick=()=>{
+  stopIntro();resetPour();
+  enter.hidden=quote.hidden=$('flight').hidden=$('skip').hidden=true;
+  field.style.opacity=0;stage=2;start=performance.now()-6200;
+  controls.hidden=hint.hidden=false;hint.style.opacity=1;
+  startSceneSound();hint.focus({preventScroll:true})
+};
 $('audio').onclick=()=>begin(true);$('silent').onclick=()=>begin(false);
 $('sound').onclick=()=>sound(!enabled);
 // A webview can expose the Fullscreen API but decline a request. In
@@ -159,7 +186,7 @@ expand.onclick=async()=>{
 $('back').onclick=()=>{
  syncScreen();
  if(voyage.position>=voyage.end-.1){voyage.go(0,true);return}
- voyage.reset();sound(false);resetPour();stage=-1;goal=progress=velocity=mx=my=px=py=0;
+ $('skip').hidden=true;stopIntro();voyage.reset();sound(false);resetPour();stage=-1;goal=progress=velocity=mx=my=px=py=0;
  ready=false;enter.className="waiting";$("audio").hidden=$("silent").hidden=false;percent=loaderFrame=-1;solid.reset();
  field.style.opacity=0;$('line').style.transform='scaleX(0)';
  $('quote').hidden=$('flight').hidden=true;

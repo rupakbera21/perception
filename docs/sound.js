@@ -83,7 +83,7 @@ function jellySound(dt){
 
  if(!wetPlayer||(pressure<.004&&!lastWet))return;
  const at=audio.currentTime;
- const amount=pressure<.004?0:Math.pow(pressure,.58)*(.33+.17*water.volume);
+ const amount=pressure<.004?0:Math.pow(pressure,.58)*(.29+.17*water.volume)*(conversation.speaking?.34:1);
  // Smooth the touch but leave a short wet release after the pointer stops.
  wetGain.gain.setTargetAtTime(amount,at,amount>lastWet?.016:.048);
  wetPlayer.playbackRate.setTargetAtTime(.59+.42*pressure-.09*water.volume,at,.063);
@@ -113,10 +113,10 @@ function typing(ch,at){
  const code=ch.charCodeAt(0);
  const click=audio.createBufferSource(),gain=audio.createGain();
  click.buffer=clickBuffer;click.playbackRate.value=.81+code%10*.04;
- gain.gain.value=.08;click.connect(gain).connect(mix);click.start(at);
+ gain.gain.value=.08;click.connect(gain).connect(introBus||mix);click.start(at);
  const f=680+(code%7)*81;
- voice(mix,f,at,.045,.039,f*.66,.002,'triangle');
- voice(mix,2.31*f,at,.028,.012,1.95*f,.002);
+ voice(introBus||mix,f,at,.045,.039,f*.66,.002,'triangle');
+ voice(introBus||mix,2.31*f,at,.028,.012,1.95*f,.002);
 }
 function startSceneSound(){
  if(!enabled)return;

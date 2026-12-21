@@ -2,12 +2,12 @@
 
 [Explore Rupak Bera’s portfolio](https://rupakbera21.github.io/perception/)
 
-Choose whether to use sound before the countdown. As the icosahedron passes the camera, the opening line gives way to the mercury RB. Scroll down to bring the letters together and pull back up to separate them.
+Choose whether to use sound before the countdown. **Skip intro** goes straight to the mercury monogram and keeps your audio choice. As the icosahedron passes the camera, the opening line gives way to the mercury RB. Scroll down to bring the letters together and pull back up to separate them.
 
 ## Navigation
 
 - Scroll, swipe vertically, use the arrow keys or press the chapter button to travel. The upper-left button toggles fullscreen or hides the controls if fullscreen is unavailable. **M** toggles audio.
-- Follow the crimson thread through the black hole. In first person, descend the spine or drag horizontally to rotate between projects. Click a project to open its case study.
+- Follow the crimson thread through the black hole. In first person, descend the spine or drag horizontally to rotate between projects. Use the previous and next buttons for one project at a time. Click the centered artwork or **View project** to open its case study. Related projects keep you in the archive.
 - **Enter simple view** is available inside the portal. Drag the central dot to Work for all projects or to a category to filter. You can also tap labels directly. On desktop the other three spokes open the character, contact scene and spine. Hover to preview a project, or tap a folder to open it. Next steps through the active group. **Back to spine** restores the spiral at the selected project. **Exit** rejoins the flight in space.
 - **///** opens project shortcuts, contact and music credits. **Home** and **End** jump to the monogram and the contact scene.
 - In the final scene click the monogram or **Ask Rupak**. Rub across the glass and nearby stars to uncover a mechanical face and circuit board. Choose a suggested question or type your own. **More questions** brings the suggestions back immediately. **Return to RB** closes the portrait. The portrait answers from a local set of portfolio facts and reads replies with browser speech synthesis when available and enabled. **Let’s talk** opens GitHub.
@@ -28,7 +28,7 @@ The `docs/` directory contains the complete static site and can be served direct
 
 | Files in docs/ | Purpose |
 | --- | --- |
-| index.html, scene.js, voyage.css | Controls, input, Space Grotesk typography and the opening sequence |
+| index.html, scene.js, voyage.css, type.css | Input, adaptive quality, opening sequence and typography (Space Grotesk, Geist and Geist Mono) |
 | icosahedron.js | Canvas adaptation of the [Framer AsciiHero](https://framer.com/m/AsciiHero-pvQb7d.js@KNfGpIgfyzZLwQmuoUMn) icosahedron with dot shading |
 | chrome.js, fluid.js, flight.js, stream.js | Mercury shaders, flyby and worker |
 | water.js, watcher.js, cosmos.js | Fluid displacement, stars, black hole, glass portrait and spine |

@@ -12,7 +12,7 @@ function choreography(data,x,time,release=0,still=false,look=0){
  const orbit=step(2.85,5.25),full=step(3.46,5.07),turn=step(5.36,6.94),takeoff=step(7.67,8.56),fly=step(7.78,8.63);
  const t=step(5.12,7.66);
  const winding=step(4.42,6.48)*(1-release),cruise=step(8.55,9.7);
- const clock=still?0:time,breath=S(clock*1.92),reach=S(turn*PI),lift=step(3.84,5.38);
+ const clock=still?0:time,breath=.84*S(clock*1.63)+.16*S(clock*3.26-.54),reach=S(turn*PI),lift=step(3.84,5.38);
  // The first contraction starts at the ankle. The ribs open as the wave hits
  // the shoulders, then the body coils for a dive and extends on launch.
  const course=step(8.2,9.11),air=course*(1-hover);
@@ -27,6 +27,8 @@ function choreography(data,x,time,release=0,still=false,look=0){
  // Broad, offset recovery strokes keep the figure weightless after flight.
  const drift=step(10,10.93),returning=step(14.86,16.89);
  const pulse=clock*1.27;
+ const inhale=.5+.5*breath,settle=1-step(7.35,8.02);
+ const follow=still?0:settle*(.03*S(clock*.92)+.017*S(clock*1.66+.65));
  let l=[];
  data.joints.forEach(([x,y,z],j)=>{
  let s=j<28?1:-1,a=rot();
@@ -72,6 +74,13 @@ function choreography(data,x,time,release=0,still=false,look=0){
   if(j===48||j===52)a=mul(a,rot(.13*drift-.12*kick));
   if(j===49||j===53)a=mul(a,rot(-.29*drift+.12*kick));
  }
+ // Stagger the clavicle, forearm and fingers as the breath releases.
+ if(!still){
+  if(j===9||j===28)a=mul(a,rot(.031*inhale*settle,follow,s*.028*breath*settle));
+  if(j===11||j===30)a=mul(a,rot(follow,.052*S(clock*1.63-.62+s*.3)*settle));
+  if(j===12||j===31)a=mul(a,rot(.055*S(clock*1.63-1.1+s*.3)*settle,follow*1.3));
+  if(j===6)a=mul(a,rot(-follow*.53,.037*breath*settle,.03*follow));
+ }
  a[12]=x-a[0]*x-a[4]*y-a[8]*z;a[13]=y-a[1]*x-a[5]*y-a[9]*z;a[14]=z-a[2]*x-a[6]*y-a[10]*z;
  l.push(j?mul(l[data.parent[j]],a):a)
  });
@@ -81,7 +90,7 @@ function choreography(data,x,time,release=0,still=false,look=0){
  let o=mul(rot(pitch,yaw,.077*S(orbit*2*PI)+.11*S(turn*2*PI)-.078*fly+.082*lean+drift*.055*S(pulse-.4)),rot((still?0:1.32)*fly-(.16*course+1.13*hover)*(still?0:1),0,.12*fly-.1*roll+.27*lean-.12*course+.37*yawBank+.08*air*flutter+.08*hover));
  let a=l[6],head=[0,.906,.002,1],focus=[0,1,2].map(i=>head.reduce((v,n,j)=>v+n*a[i+4*j],0));
  let framing=(1-full)*(1-step(2.99,4.1)*.23);
- let scale=1.56+framing*(3.6+1.05*bow)+.037*turn-.07*fly+.065*reach;
+ let scale=1.56+(still?0:.012*breath*(1-fly))+framing*(3.6+1.05*bow)+.037*turn-.07*fly+.065*reach;
  let camera=[focus[0]*(1-full),.49+(.854-.49)*(1-full)-.01*lift,.001+focus[2]*(1-full),scale];
 
  return {bones:l.flat(),orbit:[0,1,2,4,5,6,8,9,10].map(i=>o[i]),camera,t,clock,winding};
@@ -119,7 +128,9 @@ void main(){
  if(mask<.5){
   float hair=smoothstep(.938,1.,p.y);
   p.xz+=hair*vec2(.006*sin(clock*3.+p.x*75.+p.z*23.),-.009*(1.+.7*cos(clock*2.5+p.x*40.)));
-  p.y+=hair*.004*sin(p.x*135.+clock*3.);
+  float sway=sin(clock*1.73+pos.x*13.+pos.z*8.);
+  p.y+=hair*(.0028*sin(p.x*135.+clock*3.)+.004*sway);
+  p.x+=hair*hair*.007*sway;
   p=mix(p,goal/30000.,smoothstep(-.012,.112,d));
  }
  if(mask>.5&&mask<1.5){
@@ -236,13 +247,17 @@ void main(){
  float flash=ridge(h-.024-sat(t*1.25)*1.06,.078)*smoothstep(0.,.18,t)*(1.-smoothstep(.79,1.,t));
  c+=vec3(.44,.47,.51)*spec*(.13+.63*flash)*(1.-smoothstep(.84,.9,h));
  c+=vec3(.93,.041,.08)*flash*(.17+rim);
- vec3 sn=normalize(n+.027*sin(P.yzx*52.+clock*1.83));
+ vec3 sn=normalize(n+.017*sin(P.yzx*42.+clock*1.42));
+ sn.x+=.039*sin(7.*P.y+P.z*2.-clock*1.14)*ridge(edge,.085);
+ sn=normalize(sn);
  vec3 metal=steel(sn,V);
  if(mask>.5){
   float ruby=smoothstep(.11,.48,ink.r-max(ink.g,ink.b));
   float gloss=smoothstep(.16,.85,ink.g);
   metal=metal*(.46+.62*gloss)+ink*.19+spec*.14;
   metal+=flash*vec3(.24,.19,.17);
+  metal+=vec3(.43,.50,.68)*rim*ridge(W.y-.29*sin(clock*.79+W.x*4.),.15);
+  metal+=vec3(.92,.94,1.)*ridge(edge-.017,.008)*(.13+.47*spec);
   metal=mix(metal,vec3(1.,.018,.064)+ink.g*.91,ruby);
  }
  c=mix(c,metal,mask>.5?1.:smoothstep(-.014,.008,edge));
@@ -296,7 +311,7 @@ function cast(canvas){
   });
   const u={};for(const k of ['camera','bones[0]','orbit','t','clock','mask','winding'])u[k]=gl.getUniformLocation(pg,k);
   return (x,time,release,look,span)=>{
-   const size=Math.min(x<10?1280:span<330?448:span<625?800:1280,Math.round(Math.min(W*1.72,H*1.12)));
+   const size=Math.min([760,1024,1440][quality.level],x<10?1440:span<330?448:span<625?800:1280,Math.round(Math.min(W*1.72,H*1.12)));
    if(canvas.width!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size)}
    const p=choreography(data,x,time,release,calm,look);
    if(release<0)p.camera=[.78,look,0,-1];
@@ -326,7 +341,7 @@ function cast(canvas){
   function next(){if(warm.length)get(warm.shift()).decode().catch(()=>{}).then(next)}
   next();
   // Prime the HTTP cache in order, without retaining decoded RGBA for the whole film.
-  (async()=>{
+  if(!navigator.connection?.saveData)(async()=>{
    for(let k=2;k<lastFilm;k++){
     try{const r=await fetch(poseAtlas(k),{priority:'low'});await r.blob()}catch{}
    }

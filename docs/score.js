@@ -5,20 +5,29 @@ const playlist=[
  {slug:'loop',join:110.25,fade:3.4,level:.43}
 ];
 let delaySend,pressureLfo,pressureTone,beatLevel;
+let introBus;
+function stopIntro(){
+ if(!introBus)return;
+ const old=introBus;introBus=null;
+ old.gain.setTargetAtTime(0,audio.currentTime,.012);
+ setTimeout(()=>old.disconnect(),120)
+}
 function openingScore(){
+ stopIntro();
+ introBus=audio.createGain();introBus.connect(mix);
  const a=audio.currentTime;
  for(const gain of [delaySend,pressureTone,beatLevel])gain.gain.setTargetAtTime(0,a,.04);
  scoreFilter.Q.setTargetAtTime(.35,a,.06);
  hum.gain.setTargetAtTime(.34,a,.57);
  scoreFilter.frequency.setTargetAtTime(880,a,.28);
  scoreBus.gain.setTargetAtTime(.31,a,1.3);
- voice(mix,105,a,.76,.13,39,.03);
+ voice(introBus,105,a,.76,.13,39,.03);
  if(!calm){
   for(let j=0;j<18;j++){
    const at=a+6.72*(1-Math.pow(1-j/18,1.28));
-   voice(mix,165+8*j,at,.093,.026,60+5*j,.006,'triangle',Math.sin(j*.52)*.68)
+   voice(introBus,165+8*j,at,.093,.026,60+5*j,.006,'triangle',Math.sin(j*.52)*.68)
   }
-  voice(mix,44,a+6.8,1.63,.16,93,.68)
+  voice(introBus,44,a+6.8,1.63,.16,93,.68)
  }
 }
 let voices={},cueBank={},musicStarted=false,priorDistance=0,lastCue=-10;
@@ -81,16 +90,29 @@ function travelScore(){
    if(name!=='air'){cueBank[name]=buffer;return}
    const g=audio.createGain(),lp=audio.createBiquadFilter(),pan=audio.createStereoPanner?.()||audio.createGain();
    lp.type='lowpass';g.gain.value=0;g.connect(lp).connect(pan).connect(mix);
-   voices.air={g,lp,pan,source:player(buffer,g,1,true)}
+   voices.air={g,lp,pan,space:earlyReflections(g),source:player(buffer,g,1,true)}
   }).catch(()=>{})
  }
 }
 // No pitched chimes. Use the liquid recording, dry clicks and moving air.
 let lastTexture=-1,lateDucking=0;
+// Short unequal reflections keep the source local while the cavity opens up.
+function earlyReflections(input){
+ const send=audio.createGain();send.gain.value=0;input.connect(send);
+ for(const side of [-1,1]){
+  const time=audio.createDelay(),lp=audio.createBiquadFilter();
+  const ear=audio.createStereoPanner?.()||audio.createGain();
+  if(ear.pan)ear.pan.value=.78*side;
+  time.delayTime.value=side>0?.083:.047;
+  lp.frequency.value=side>0?1260:1710;
+  send.connect(time).connect(lp).connect(ear).connect(mix)
+ }
+ return send
+}
 function cue(type,side=0){
  if(!enabled||!audio||document.hidden)return;
  const a=audio.currentTime;
- if(type==='focus'&&a-lastCue<.09)return;
+ if(type==='focus'&&a-lastCue<.105)return;
  lastCue=a;
  const bus=audio.createStereoPanner?.()||audio.createGain();
  bus.connect(mix);
@@ -115,7 +137,10 @@ function cue(type,side=0){
  if(!data){bus.disconnect();return}
  const s=player(data,bus,gain,false,offset);
  s.playbackRate.value=rate;
- if(bus.pan){bus.pan.value=pan;bus.pan.linearRampToValueAtTime(-pan,a+.88/rate)}
+ if(bus.pan){
+  bus.pan.setValueAtTime(pan,a);
+  bus.pan.linearRampToValueAtTime(-pan,a+.88/rate)
+ }
  s.onended=()=>bus.disconnect();
  lateDucking=a+(type==='launch'?.96:.47)
 }
@@ -128,33 +153,45 @@ function journeyAudio(x,speed,zoom,skip=false){
  if(!skip&&!calm&&x>priorDistance&&x-priorDistance<.65){
   for(const [mark,id] of accents)if(priorDistance<mark&&x>=mark){cue(id);break}
  }
+ if(!skip&&!calm&&priorDistance>x&&priorDistance-x<.65&&a-lastCue>.36){
+  for(const [mark,id] of accents)if(priorDistance>=mark&&x<mark&&['launch','seal','archive','reform'].includes(id)){
+   cue('return');break
+  }
+ }
  priorDistance=x;
  const pass=fade(7.65,8.74)*fade(9.74,9.03),moving=calm?0:clamp(Math.abs(speed)/.68);
  const depth=fade(7.9,10.06)*fade(15.45,13.38);
  const transit=pass+fade(13.58,14.48)*fade(15.87,14.8);
- const duck=conversation.speaking?.21:1;
- const level=(.56+.18*fade(1.75,3.16)-.35*depth)*(1-.39*zoom)*(a<lateDucking?.65:1)*duck;
+ const duck=conversation.speaking?.19:1;
+ const orbit=fade(2.85,5.25)+fade(5.36,6.94);
+ const rotation=Math.abs(Math.sin(Math.PI*orbit))*moving;
+ const thrust=transit*moving;
+ const submerge=depth*(.84+.16*moving);
+ pressureLfo.frequency.setTargetAtTime(1.23+.54*submerge+.38*thrust,a,.24);
+ const level=(.56+.18*fade(1.75,3.16)-.35*depth)*(1-.39*zoom)*(1-.11*rotation-.13*thrust)*(a<lateDucking?.65:1)*duck;
  // Logarithmic sweep preserves bass while the upper harmonics submerge.
- const cutoff=(11000+5200*fade(1.9,3.02))*Math.pow(.025,depth)*(1-.33*zoom);
+ const cutoff=(11000+5200*fade(1.9,3.02))*Math.pow(.023,depth)*(1-.33*zoom);
  if(Math.abs(lastGain-level)>.003||Math.abs(lastTexture-cutoff)>4){
   lastGain=level;lastTexture=cutoff;
   scoreBus.gain.setTargetAtTime(level,a,a<lateDucking?.055:.24);
   scoreFilter.frequency.setTargetAtTime(cutoff,a,.19);
   scoreFilter.Q.setTargetAtTime(.32+3.8*depth,a,.22);
   pressureTone.gain.setTargetAtTime(138*depth,a,.23);
-  delaySend.gain.setTargetAtTime(.035+.38*depth,a,.22);
+  delaySend.gain.setTargetAtTime((.032+.28*depth)*duck,a,.22);
   hum.gain.setTargetAtTime((.165+.44*depth)*duck,a,.39);
-  beatLevel.gain.setTargetAtTime(.24*depth,a,.21)
+  beatLevel.gain.setTargetAtTime(.21*depth*duck,a,.21)
  }
  if(depth>.06&&a>nextBeat){
-  nextBeat=a+.84;
+  nextBeat=a+.89-.14*moving;
   for(const offset of [0,.164])voice(beatLevel,offset?76:84,a+offset,.32,offset?.32:.44,39,.028)
  }
  const v=voices.air;
  if(!v)return;
- v.g.gain.setTargetAtTime(fade(.15,1.83)*(.19*moving+.44*transit)*(1-zoom),a,.128);
- v.lp.frequency.setTargetAtTime(290+2280*moving+5200*transit,a,.15);
- if(v.pan.pan)v.pan.pan.setTargetAtTime(.66*Math.sin((x-2.86)*2.72)*Math.sign(speed),a,.12);
- v.source.playbackRate.setTargetAtTime(.57+.52*moving+transit*.67,a,.11)
+ const wind=fade(.15,1.83)*(.16*moving+.19*rotation+.46*thrust+.039*transit);
+ v.g.gain.setTargetAtTime(wind*(1-zoom)*duck,a,wind>.24?.071:.22);
+ v.space.gain.setTargetAtTime(.035+.21*depth+.078*rotation,a,.12);
+ v.lp.frequency.setTargetAtTime((290+2280*moving+5200*thrust)*(1-.73*depth),a,.15);
+ if(v.pan.pan)v.pan.pan.setTargetAtTime((.74*Math.sin(orbit*Math.PI*2)+.62*Math.sin((x-8.3)*3.1)*transit)*Math.sign(speed),a,.12);
+ v.source.playbackRate.setTargetAtTime(.57+.52*moving+thrust*.67+.18*rotation,a,.11)
 }
 let nextBeat=0;

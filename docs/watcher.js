@@ -10,6 +10,7 @@ precision highp float;
 in vec2 uv;
 uniform vec4 viewport,eye,turn,portrait;
 uniform sampler2D current;
+uniform int layers;
 out vec4 outColor;
 float hash(vec2 p){
  vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973));
@@ -24,6 +25,14 @@ float cloud(vec2 p){
  float f=.0,a=.53;
  for(int i=0;i<5;i++){f+=a*noise(p);p=mat2(1.62,1.21,-1.21,1.62)*p+1.1;a*=.51;}
  return f;
+}
+// Interpolate adjacent noise planes and integrate backlit dust along a ray.
+float dust(vec3 ray,float distance,float time){
+ vec3 p=ray*(2.65+distance*.64)+vec3(distance*.28,time*.012,distance*.48);
+ float z=floor(p.z),f=fract(p.z);
+ vec2 xy=p.xy+z*vec2(11.,19.);
+ float density=mix(noise(xy),noise(xy+vec2(11.,19.)),f*f*(3.-2.*f));
+ return smoothstep(.33,.87,density)*(.34+.66*noise(p.xy*2.6+z*.07));
 }
 float gaussian(float x){return exp(-x*x);}
 float oval(vec2 p,vec2 wh){return gaussian(length(p/wh));}
@@ -83,6 +92,20 @@ void main(){
  float knots=pow(max(.0,mist-.31),2.)*(.35+.78*cloud(coord*9.));
  vec3 sky=vec3(.005,.007,.015)+tint*knots*1.55;
  sky+=vec3(.03,.032,.052)*smoothstep(.54,.83,mist);
+ vec3 ray=normalize(vec3(st+turn.zw*.029,1.3));
+ float transmission=1.;
+ vec3 gasLight=vec3(0.);
+ for(int i=0;i<5;i++){
+  if(i>=layers)break;
+  float z=(float(i)+.5)/float(layers);
+  float v=dust(ray,1.+3.*z+x*.36,t);
+  float a=v*2.6/float(layers);
+  gasLight+=transmission*a*mix(vec3(.18,.21,.39),vec3(.39,.096,.082),z);
+  transmission*=1.-a;
+ }
+ float band=gaussian((st.y-.23*st.x+.14*sin(4.*st.x+.4*x)+.36*(mist-.5))*3.3);
+ sky+=gasLight*(.14+band*.91)*(.48+knots)*(1.-turn.y*.85);
+ sky*=1.-.52*smoothstep(.34,1.1,length(uv-.5)*1.48);
  vec2 grain=gl_FragCoord.xy;
  for(int i=0;i<3;i++){
   float k=float(i);
@@ -104,6 +127,8 @@ void main(){
   vec3 fire=vec3(1.,.162,.054)*(.98+.32*b.x/(1.+abs(b.x)));
   sky+=fire*(gas+.071/(.062+edge))*smoothstep(.98,1.04,radius);
   sky+=vec3(1.,.7,.43)*(gaussian(edge*51.)+.47*gas*gas)*smoothstep(.974,1.,radius);
+  float ring=gaussian((radius-1.018)*94.);
+  sky+=ring*(.5+.5*rings)*vec3(1.,.76,.52);
   sky+=front*(fire+vec3(.51,.44,.32)*front);
   sky*=1.-.99*smoothstep(.0,.96,eye.w);
  }
@@ -132,15 +157,10 @@ function cosmos(canvas){
  for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
  const [viewport,eye,turn,portrait]=['viewport','eye','turn','portrait'].map(loc);
- let cap=1550000,avg=.018,n=0;
+ const layers=loc('layers');
  return (t,x,lens,angle,deep,face,dt)=>{
-  if(!calm&&dt<.09){
-   avg+=.07*(dt-avg);
-   if(++n%68===0){
-    if(avg>.025)cap=Math.max(460000,cap*.72);
-    if(avg<.018)cap=Math.min(1550000,cap*1.13)
-   }
-  }
+  const cap=[440000,920000,1640000][quality.level];
+  gl.uniform1i(layers,[1,3,5][quality.level]);
   const factor=Math.min(1,Math.sqrt(cap/(W*H))),w=Math.round(W*factor),h=Math.round(H*factor);
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
   gl.uniform4f(viewport,w,h,t,x);gl.uniform4fv(eye,lens);

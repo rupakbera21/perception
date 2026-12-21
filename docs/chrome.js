@@ -14,6 +14,11 @@ vec3 studio(vec3 normal,vec3 ray){
  white=white/(.92+.22*white);
  float red=.71*lobe(h-.79,.062)+.17*lobe(h-.85,.18)+.33*lobe(u+.97,.078);
  vec3 color=white*vec3(.963,.994,1.047)+red*vec3(1.,.044,.115);
+ // Both the monogram and suit reflect the same cool horizon and red edge.
+ float arc=h+.58-.16*cos(u*4.8+z);
+ color+=vec3(.24,.31,.47)*lobe(arc,.083)*(.53+.42*z);
+ color+=vec3(.76,.84,1.)*lobe(arc-.028,.014)*(.61+.34*u);
+ color+=vec3(.43,.025,.035)*lobe(v-.63+.09*sin(4.*u),.024);
  return min(vec3(1.),color);
 }`;
 // Continuous signed fields, evaluated directly at display resolution.
@@ -69,7 +74,9 @@ float surface(vec2 p,vec2 wave,float bevel){
   }
   f=joinMetal(l,r,.045+push*.21+body*.30);
   float pull=smoothstep(.075,.325,m)*(1.-smoothstep(.26,.61,m));
-  f-=.155*pull/((1.+75.*square(p.y+.164+.048*sin(t*2.6+p.x*4.)))*(1.+8.*p.x*p.x));
+  float neck=p.x*5.+t*2.2;
+ f-=.022*pull*sin(2.*neck+3.*p.y)/(1.+9.*p.x*p.x);
+ f-=.155*pull/((1.+75.*square(p.y+.164+.048*sin(t*2.6+p.x*4.)))*(1.+8.*p.x*p.x));
  }
  float contained=1.-smoothstep(0.,.2,m);
  f+=contained*(.003+.16*wave.y+.143*wave.x);
@@ -137,7 +144,7 @@ float reservoir(vec2 q){
  if(collect<.28)return curtain;
  float wind=time*2.2+collect*5.;
  float a1=feed(q,contact.xy,1.,wind,drain);
- float a2=feed(q,contact.zw,-1.,wind,drain);
+ float a2=feed(q,contact.zw,-1.,wind+.67,drain*drain);
  float streams=min(a1,a2)+.31*(1.-smoothstep(.28,.78,collect));
  return joinMetal(curtain,streams,.046);
 }
@@ -224,9 +231,9 @@ function chromeSurface(canvas){
   gl.uniform1f(opening,hole);
   canvas.hidden=fill<=0;
   if(fill<=0)return;
-  const box=scale/dpr,r=Math.min(640,Math.ceil(box*Math.min(2.4,devicePixelRatio*1.44)));
+  const box=scale/dpr,r=Math.min([400,528,688][quality.level],Math.ceil(box*Math.min(2.4,devicePixelRatio*1.44)));
   if(flow){
-   const k=Math.min(1,Math.sqrt(2000000/(W*H)));
+   const k=Math.min(1,Math.sqrt(2100000*quality.density/(W*H)));
    const w=Math.round(W*k),h=Math.round(H*k);
    if(canvas.width!==w||canvas.height!==h){
     canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);

@@ -137,10 +137,10 @@ function journey(){
   const turn=elapsed<1.08?0:elapsed<2.46?1:2;
   const text=turn===1?'CREATIVE DESIGNER':'RUPAK BERA';
   const local=elapsed-[0,1.08,2.46][turn];
-  const read=step(.02,.52,local),spread=step(2.87,3.98,elapsed);
+  const read=step(.02,.42,local)*(turn===2?1:step(turn===0?1.08:1.38,turn===0?.86:1.16,local)),spread=step(2.87,3.98,elapsed);
   const maxTrack=Math.min(1.64,innerWidth*.00165);
   heading.style.setProperty('--track',mix(.19,maxTrack,spread)+'em');
-  heading.textContent=text;
+  if(heading.textContent!==text)heading.textContent=text;
   heading.style.transform='translateY('+((1-read)*.72)+'em)';
   heading.style.filter='blur('+((1-read)*6)+'px)';
   intro.style.opacity=step(4.5,4.13,x)*read;
@@ -164,7 +164,7 @@ function journey(){
     goal=10.61+step*settleSlot((goal-10.61)/step,forward);
    }
    const before=at,diff=goal-at;
-   const limit=shortcutMode?9:at>=10.61&&at<=13.16?.62:goal<at?1.77:at<1.17?.69:at<3.1?.44:at<5.22?.56:at<7.72?.46:
+   const limit=shortcutMode?9:at>=10.61&&at<=13.16?.62:goal<at?1.77:at<1.17?.69:at<3.1?.44:at<5.22?.46+.40*step(3.28,4.15,at)*step(5.14,4.25,at):at<7.72?.44+.32*step(5.52,6.08,at)*step(6.94,6.24,at):
      at<9.22?.66+.56*step(7.97,8.87,at):at<10.83?.46:at<11.55?.32:at<12.68?.63:at<15.61?.38:.49;
    at=calm?goal:at+Math.sign(diff)*Math.min(Math.abs(diff)*(1-Math.exp(-(6+5*step(7.9,8.53,at)*step(9.6,9.16,at))*dt)),dt*limit);
    if(Math.abs(at-goal)<.0006)at=goal;
@@ -203,7 +203,9 @@ function journey(){
    +u*(.104*S(pi*launch)+.071*S(2*pi*rise)-.095*dip+.104*cross+.008*cruise*S(t*1.19)+.062*cruise*shot.bank);
   let cy=H*(.475+.052*step(2.8,2.19,x)+.072*portrait-.093*dip-.082*cross+(mobile?.208:.107)*cruise)
    +u*(.012*S(t*1.67)-.034*rise+.065*coil-.038*S(pi*launch)+.049*cruise*shot.bank);
-  const zoom=1-.308*launch+.23*pursuit-.075*cruise+.076*shot.hover;
+  const compression=step(7.23,7.75,x)*step(8.51,7.75,x);
+  const zoom=1-.308*launch+.23*pursuit-.075*cruise+.076*shot.hover+
+    (calm?0:.078*compression-.061*step(3.36,4.09,x)*step(4.95,4.09,x));
   const bodySize=Math.min(H*.89,W*1.14);
   const framed=mobile?mix(bodySize,Math.min(H*.57,W*1.14),cruise):bodySize;
   let size=mix(framed,H*.98,portrait)*zoom*(1+1.55*step(2.87,1.86,x));
@@ -239,7 +241,7 @@ function journey(){
   signature(x,now);
   return true
  }
- return {paint,reset,advance,go,end,get simple(){return gallery.simple},browse:gallery.browse,get position(){return at},get inDetail(){return direction!==0||details.open||menu.open},get modal(){return details.open},cancel:close}
+ return {paint,reset,advance,go,end,get simple(){return gallery.simple},browse:gallery.browse,get position(){return at},get rate(){return speed},get inDetail(){return direction!==0||details.open||menu.open},get modal(){return details.open},cancel:close}
 }
 
 // A single mouse-wheel notch often covers only a third of a stop.

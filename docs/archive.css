@@ -1,4 +1,4 @@
-@font-face{font-family:Mono;src:url(fonts/dm-mono.ttf);font-display:swap}
+@font-face{font-family:Mono;src:url(fonts/geist-mono.woff2) format("woff2");font-weight:100 900;font-display:swap}
 #selector button{display:flex;align-items:center;gap:16px;font-size:clamp(17px,1.75vw,24px);letter-spacing:-.035em;text-align:left}
 #selector img{width:59px;aspect-ratio:1.52;border-radius:3px}
 #detail h2{font-size:var(--heading);overflow-wrap:anywhere}

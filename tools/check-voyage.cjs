@@ -228,3 +228,21 @@ assert.equal(new Set(questions.map(answer)).size,6);
 assert(questions.every(q=>answer(q)!==answer('???')));
 assert.equal(answer('What is Clearday?'),works.find(w=>w.art==='clear').brief);
 console.log('All six prompts and typed project lookup returned distinct, relevant replies.');
+
+const budget=vm.runInNewContext(input.slice(input.indexOf('function frameBudget()'),input.indexOf('const quality='))+'\nframeBudget()');
+const samples=(n,time)=>{for(let frame=0;frame<n;frame++)budget.sample(time)};
+samples(10,3); // Ignore time spent in a background tab.
+assert.equal(budget.level,2);
+samples(45,1/29);assert.equal(budget.level,1);
+samples(6,.3);assert.equal(budget.level,0);
+samples(310,1/60);assert.equal(budget.level,0);
+samples(85,1/60);assert.equal(budget.level,1);
+samples(380,1/60);assert.equal(budget.level,2);
+for(const id of ['skip','browseWork','prevWork','nextWork','viewWork','related']){
+ assert.equal(pages.split('id="'+id+'"').length,2);
+}
+for(const font of ['geist','geist-mono']){
+ assert.equal(fs.readFileSync(root+'fonts/'+font+'.woff2').toString('ascii',0,4),'wOF2');
+ assert.match(read('fonts/'+font+'-OFL.txt'),/SIL OPEN FONT LICENSE/i);
+}
+console.log('Adaptive quality, navigation controls and local font files passed.');

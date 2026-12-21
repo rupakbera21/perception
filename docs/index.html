@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Rupak Bera’s interactive design portfolio. Explore a collection of web apps, data tools and experiments in a journey through space.">
+<link rel="preload" href="fonts/space-grotesk.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
 <title>PERCEPTION — Rupak Bera</title>
 <meta name="theme-color" content="#000000">
 <style>
@@ -43,8 +46,9 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
 @keyframes appear{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="voyage.css?v=19">
-<link rel="stylesheet" href="archive.css?v=18">
+<link rel="stylesheet" href="voyage.css?v=20">
+<link rel="stylesheet" href="archive.css?v=20">
+<link rel="stylesheet" href="type.css?v=20">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
@@ -71,6 +75,11 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
  <div id="wall"></div>
  <h2>Rupak Bera</h2>
  <div id="sight" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+ <div id="browseWork" hidden>
+  <button id="prevWork" aria-label="Previous project">←</button>
+  <button id="viewWork">View project</button>
+  <button id="nextWork" aria-label="Next project">→</button>
+ </div>
  <div id="indexNote">Selected work <span>Scroll to descend</span></div>
 </section>
 <div id="portal" hidden><button id="mode">Enter simple view</button><button id="exit">Exit ↗</button></div>
@@ -109,12 +118,13 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
   <section><small id="medium"></small><p id="brief"></p>
   <a id="demo" target="_blank" rel="noopener">Visit site ↗</a><a id="source" target="_blank" rel="noopener">GitHub ↗</a></section>
   <figure><h2 id="projectTitle"></h2><div class="zoomBox"><button id="enlarge"><img id="preview" alt=""></button></div><video id="clip" controls playsinline muted hidden></video><div id="reel"></div>
-  <figcaption><div id="caseQuestion"></div><div class="caseRow"><small>01 / Approach</small><p id="decision"></p></div>
-  <div id="studies" aria-hidden="true"></div><div class="caseRow"><small>02 / Try it</small><div id="inspect"></div></div>
-  <small id="caseKind"></small><button id="nextSheet">Next project</button></figcaption></figure>
+  <figcaption><div id="caseQuestion"></div><div class="caseRow" id="challenge" hidden><small>Context</small><p></p></div><div class="caseRow"><small>Approach</small><p id="decision"></p></div>
+  <div id="studies" aria-hidden="true"></div><div class="caseRow"><small>Try it</small><div id="inspect"></div></div>
+  <small id="caseKind"></small><div id="related"></div><button id="nextSheet">Next project</button></figcaption></figure>
  </article>
 </dialog>
 <blockquote id="quote" hidden aria-label="Perception changes with distance."><em style="font-style:normal" id="typed"></em></blockquote>
+<button id="skip" hidden>Skip intro <span aria-hidden="true">↗</span></button>
 <nav id="enter" class="waiting" aria-label="Enter Perception by Rupak Bera">
 <div id="opening" aria-hidden="true">Perception</div>
 <div id="progress" aria-hidden="true"><i id="line"></i></div>
@@ -134,6 +144,6 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
  </svg>
 </button>
 </main>
-<script src="fluid.js?v=17"></script><script src="flight.js?v=17"></script><script src="water.js?v=19"></script><script src="watcher.js?v=19"></script><script src="sound.js?v=17"></script><script src="chrome.js?v=17"></script><script src="icosahedron.js?v=17"></script><script src="actor.js?v=17"></script><script src="score.js?v=17"></script><script src="directory.js?v=18"></script><script src="archive.js?v=18"></script><script src="lettering.js?v=19"></script><script src="cosmos.js?v=19"></script><script src="voyage.js?v=18"></script><script src="scene.js?v=19"></script>
+<script src="fluid.js?v=20"></script><script src="flight.js?v=20"></script><script src="water.js?v=20"></script><script src="watcher.js?v=20"></script><script src="sound.js?v=20"></script><script src="chrome.js?v=20"></script><script src="icosahedron.js?v=20"></script><script src="actor.js?v=20"></script><script src="score.js?v=20"></script><script src="directory.js?v=20"></script><script src="archive.js?v=20"></script><script src="lettering.js?v=20"></script><script src="cosmos.js?v=20"></script><script src="voyage.js?v=20"></script><script src="scene.js?v=20"></script>
 </body>
 </html>

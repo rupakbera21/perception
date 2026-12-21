@@ -34,7 +34,9 @@ function makeMetal(){
     +.52*light(horizon+.423,.029)*(.58+.4*depth)+.24*light(u+.33*v-.47,.028);
   const shine=255*white/(.92+.22*white);
   const red=158*light(horizon-.79,.062)+44*light(horizon-.85,.18)+75*light(u+.97,.078);
-  const r=Math.min(255,shine*.985+red)|0,g=Math.min(255,shine+red*.035)|0,b=Math.min(255,shine*1.045+red*.11)|0;
+  const arc=horizon+.58-.16*Math.cos(u*4.8+depth);
+  const sky=light(arc,.083)*(.53+.42*depth)*95+light(arc-.028,.014)*(.61+.34*u)*241;
+  const r=Math.min(255,shine*.985+red+sky*.69)|0,g=Math.min(255,shine+red*.035+sky*.83)|0,b=Math.min(255,shine*1.045+red*.11+sky)|0;
   map[i]=(255<<24)|(b<<16)|(g<<8)|r;
  }
  return map;
