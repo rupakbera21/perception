@@ -8,7 +8,7 @@ function fixture(name,key,end){
  const src=read(name);
  return require('node:vm').runInNewContext(src.slice(0,src.indexOf(end)+end.length)+';'+key,{works:[]})
 }
-const seed={works:fixture('archive','works','];'),playlist:fixture('score','playlist','];'),topics:fixture('lettering','topics','};'),settings:{title:'Portfolio',contact:'https://github.com/',metrics:true}};
+const seed={works:fixture('archive','works','];'),playlist:fixture('score','playlist','];'),topics:fixture('lettering','topics','};'),settings:{title:'Portfolio',quote:'Test introduction',contact:'https://github.com/',metrics:true}};
 const files=new Map(),events=[],errors=[],hist=[{revision:1,saved:new Date(),payload:seed}];
 const live=()=>{let r=structuredClone(hist.at(-1));for(let k of ['works','playlist'])r.payload[k]=r.payload[k].filter(v=>!v.hidden);return r};
 p.on('console',msg=>{if(/violates|Content Security Policy|Refused to/i.test(msg.text()))errors.push(msg.text().slice(0,140))});
@@ -64,7 +64,7 @@ await button('Projects');assert.equal(await p.locator('.row').count(),seed.works
 await button('+ Add project');await label('GitHub repository').fill('https://github.com/test/test');
 await button('Fill from GitHub');await label('Drop a cover').setInputFiles('docs/art/covers/notice.webp');
 await label('What problem').fill('Question?');await label('How it works').fill('Details');
-const save=async()=>{await p.click('#save');await p.locator('#drawer').waitFor({state:'hidden'});await p.waitForTimeout(150)};
+const save=async()=>{assert.deepEqual(await p.locator('#fields :invalid').evaluateAll(els=>els.map(e=>e.labels?.[0]?.firstChild?.textContent)),[]);await p.click('#save');await p.locator('#drawer').waitFor({state:'hidden'});await p.waitForTimeout(150)};
 await save();assert.equal(live().payload.works.length,seed.works.length+1);
 await button('Hide');await p.waitForTimeout(250);assert.equal(live().payload.works.length,seed.works.length);await button('Show');await p.waitForTimeout(200);
 await p.setViewportSize({width:390,height:844});await shot('works');
