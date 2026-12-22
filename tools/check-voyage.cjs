@@ -208,7 +208,7 @@ function sweep(y,deep){
  }
  cut()
 }
-const opacityAt=(x,y)=>surfaces[1].last[4*veil.at(x,y)+3];
+const opacityAt=(x,y)=>surfaces[0].last[4*veil.at(x,y)+3];
 sweep(150,false);
 assert.equal(veil.volume,0);
 veil.seal();

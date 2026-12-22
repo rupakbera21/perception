@@ -122,10 +122,9 @@ dialog::backdrop{background:#0009;backdrop-filter:blur(8px)}
 .quiet :is(#controls,#hint,#jump):focus-within{opacity:1!important}
 .quiet #expand{opacity:.44}
 .quiet #expand:is(:hover,:focus-visible){opacity:1}
-#sky,#stars,#axis,#wake,#field{pointer-events:none}
+#sky,#stars,#axis,#field{pointer-events:none}
 #sky{background:radial-gradient(ellipse at 45% 48%,#151827,transparent 69%),#030406}
 #axis{width:96vh;left:50%;transform:translateX(-50%)}
-#wake{z-index:5;mix-blend-mode:screen}
 #enter.waiting{bottom:50%;transform:translateY(50%);justify-content:center;gap:3.7vw}
 #enter.waiting #count,#enter:not(.waiting) #opening{display:none}
 #opening{position:absolute;bottom:calc(50% + 6.7vh);letter-spacing:-.075em;text-transform:uppercase;font-size:min(11vw,18vh);line-height:1;font-weight:500;text-shadow:0 0 .13em #fff4,0 0 .8em #cbdcff50}
