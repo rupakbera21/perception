@@ -1,0 +1,9 @@
+/* Keep the two live views separated by the exposed charcoal pixel band. */
+::view-transition{background:#242424;pointer-events:none}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-old(root){clip-path:url(#outgoing)}
+::view-transition-new(root){clip-path:url(#incoming)}
+/* Keep snapshots available until the mask finishes, with a safety timeout. */
+::view-transition-group(root){animation:pixel-hold 2.4s linear}
+@keyframes pixel-hold{from,to{opacity:1}}
+html:has(#north)::view-transition-group(root){animation-duration:6s}

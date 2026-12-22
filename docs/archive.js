@@ -119,20 +119,13 @@ function archiveView(go,enter,depart){
  dial.pop.onpointerdown=e=>e.preventDefault();
  dial.pop.onclick=()=>{if(hover>=0)open(hover)};
  $('jump').onclick=()=>{if(!menu.open){menu.showModal();menu.scrollTop=0}};
- // Opt in to a cross-document snapshot only for the owner shortcut.
- let ownerSheet;
  $('north').onclick=()=>{
   if($('north').disabled)return;
   $('north').disabled=true;cue('enter');
-  const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(animate&&'onpagereveal' in window){
-   ownerSheet=document.createElement('style');
-   ownerSheet.textContent='@view-transition{navigation:auto}';
-   document.head.append(ownerSheet)
-  }
-  location.assign(animate?'core.html#north':'core.html')
+  pixelWave.enable();
+  location.assign(pixelWave.reduced.matches?'core.html':'core.html#north')
  };
- addEventListener('pageshow',()=>{ownerSheet?.remove();$('north').disabled=false});
+ addEventListener('pageshow',()=>{$('north').disabled=false});
  $('dismiss').onclick=()=>menu.close();
  $('ending').onclick=()=>{menu.close();go(endStop,true)};
  $('nextSheet').hidden=n<2;

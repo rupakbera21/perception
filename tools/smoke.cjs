@@ -109,6 +109,24 @@ console.log('Owner reveal OK');
 await p.evaluate(()=>{Date.now=()=>new Date().getTime()+31*60000;document.dispatchEvent(new Event('visibilitychange'))});
 await p.waitForURL('https://test.local/');
 console.log('Idle sign-out OK');
+// Capture direction as the mask advances, even if the software GPU is slow.
+await p.addInitScript(()=>{
+ if(location.pathname!=='/')return;
+ document.addEventListener('DOMContentLoaded',()=>{
+  const path=document.getElementById('newPixels');
+  const watcher=new MutationObserver(()=>{
+   if(path.getAttribute('d')?.startsWith('M0 0h'+innerWidth+'v')){
+    window.returnedFromTop=true;watcher.disconnect()
+   }
+  });
+  watcher.observe(path,{attributes:true})
+ })
+});
+await p.goto('https://test.local/core.html');await login();
+await p.emulateMedia({reducedMotion:'no-preference'});
+await p.click('header a');await p.waitForURL('https://test.local/');
+await p.waitForFunction(()=>window.returnedFromTop);await settled();
+console.log('Reverse owner exit OK');
 assert.equal(errors.length,0);console.log('Public OK');
 }catch(e){console.error(e,await p.locator('#warning').textContent({timeout:100}).catch(()=>''));await shot('err');process.exitCode=1}finally{await b.close()}
 })()
