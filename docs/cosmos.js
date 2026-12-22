@@ -240,11 +240,11 @@ function skyMotion(){
 function spaceView(motion){
  const cutaway=circuitPortrait();
  let velocity=0,detail=1;
- const S=Math.sin,C=Math.cos,stars=$('stars'),sky=$('sky');
- const c=stars.getContext('2d');
+ const S=Math.sin,C=Math.cos,stars=$('stars'),wake=$('wake'),sky=$('sky');
+ const c=stars.getContext('2d'),coat=wake.getContext('2d');
  const column=backbone($('axis')),renderGate=buildGate($('gate'));
  const step=(a,b,x)=>ease((x-a)/(b-a));
- let render;
+ let render,clear=true;
  try{render=cosmos(sky)}catch(e){console.warn('Sky fallback active.')}
  // A few cached soft-edged glints keep the cost of suspended dust
  // proportional to the visible particles, even on the software path.
@@ -265,7 +265,7 @@ function spaceView(motion){
   c.fillRect(u-r,v-r,r*2,r*2)
  }
  return (t,x,dt,wet)=>{
-  if(stars.width!==W||stars.height!==H){stars.width=W;stars.height=H}
+  if(stars.width!==W||stars.height!==H){stars.width=wake.width=W;stars.height=wake.height=H}
   const u=Math.min(W,H),mobile=W<H;
   const gate=passage(x,t,Math.max(W,H)/u);
   const inside=step(9.25,9.93,x)*step(14.68,14.02,x);
@@ -441,5 +441,11 @@ function spaceView(motion){
    c.restore()
   }
   if(wet)cutaway(c,face);
+  if(wet||!clear){
+   coat.clearRect(0,0,W,H);
+   coat.globalAlpha=simple?0:x>15.7?.47:.12;
+   if(wet)water.shimmer(coat);
+   clear=!wet
+  }
  }
 }
