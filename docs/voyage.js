@@ -10,13 +10,13 @@ function journey(){
  // final leg. It never scrubs through the remaining projects.
  function depart(){
   departure=Math.min(13.16,at);at=Math.max(at,13.16);
-  shortcutMode=false;forward=true;lastInput=performance.now();
+  shortcutMode=false;forward=true;lastInput=sceneNow();
   goal=14.89
  }
  function go(p,quick=false){
   if(direction||details.open||stage!==2||hint.hidden)return;
   if(departure!==null&&p<13.16){at=departure;departure=null}
-  forward=p>goal;lastInput=performance.now();shortcutMode=quick;goal=Math.min(end,Math.max(0,p));
+  forward=p>goal;lastInput=sceneNow();shortcutMode=quick;goal=Math.min(end,Math.max(0,p));
  }
  function advance(n){
   const dest=n>0?route.find(p=>p>goal+.04):route.slice().reverse().find(p=>p<goal-.04);

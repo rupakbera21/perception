@@ -118,14 +118,10 @@ function archiveView(go,enter,depart){
  dial.pop.onpointerleave=()=>highlight(-1);
  dial.pop.onpointerdown=e=>e.preventDefault();
  dial.pop.onclick=()=>{if(hover>=0)open(hover)};
- $('jump').onclick=()=>{if(!menu.open){menu.showModal();menu.scrollTop=0}};
- $('north').onclick=()=>{
-  if($('north').disabled)return;
-  $('north').disabled=true;cue('enter');
-  pixelWave.enable();
-  location.assign(pixelWave.reduced.matches?'core.html':'core.html#north')
+ $('jump').onclick=()=>{
+  if(!menu.open){menu.showModal();menu.scrollTop=0;ownerPanel.prepare()}
  };
- addEventListener('pageshow',()=>{$('north').disabled=false});
+ $('north').onclick=()=>ownerPanel.open();
  $('dismiss').onclick=()=>menu.close();
  $('ending').onclick=()=>{menu.close();go(endStop,true)};
  $('nextSheet').hidden=n<2;

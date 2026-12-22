@@ -3,7 +3,23 @@ const field=$('field'),ctx=field.getContext('2d',{alpha:true});
 const enter=$('enter'),controls=$('controls'),hint=$('hint');
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp=x=>Math.max(0,Math.min(x,1)),ease=x=>clamp(x)**2*(3-2*clamp(x));
-let W,H,dpr,scale,px=0,py=0,mx=0,my=0,frame=0,stage=-1,start=performance.now(),last=0,progress=0,goal=0,fly;
+// A virtual scene clock keeps visual time and Web Audio at the same point.
+let pausedAt=null,pausedTime=0;
+function sceneNow(){return (pausedAt??performance.now())-pausedTime}
+function pausePortfolio(pause){
+ if(pause===(pausedAt!==null))return;
+ if(pause){
+  pausedAt=performance.now();swiping=false;quietDrag();
+  if(conversation.speaking)window.speechSynthesis?.pause();
+  if(audio)audio.suspend().catch(()=>{})
+ }else{
+  pausedTime+=performance.now()-pausedAt;pausedAt=null;
+  if(conversation.speaking)window.speechSynthesis?.resume();
+  if(audio&&enabled&&!document.hidden)audio.resume().catch(()=>{})
+ }
+ dispatchEvent(new Event('portfolio-pause'))
+}
+let W,H,dpr,scale,px=0,py=0,mx=0,my=0,frame=0,stage=-1,start=sceneNow(),last=0,progress=0,goal=0,fly;
 let seed=95;
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const random=Float32Array.from({length:65536},rand);
@@ -31,7 +47,12 @@ function fit(){
  water.resize(W,H,dpr);
  scale=Math.min(W*(W<H?.253:.191),H*.32);
 }
-fit();addEventListener('resize',fit);
+// Keep the canvases intact under the return wave, including keyboard resizes.
+let resizePending=false;
+fit();addEventListener('resize',()=>{
+ if(pausedAt!==null){resizePending=true;return}
+ fit()
+});
 const motion=skyMotion();
 const conversation=communicator(),universe=spaceView(motion);
 let velocity=0,pour,ready=false;
@@ -122,8 +143,9 @@ document.documentElement.addEventListener('pointerleave',quietDrag);
 const lens=lensSurface();
 function draw(now){
  requestAnimationFrame(draw);
- // Keep the first star field behind the incoming pixels while the GPU warms up.
- if(stage<0&&last&&typeof pixelWave!=='undefined'&&pixelWave.returning)return;
+ if(pausedAt!==null)return;
+ if(resizePending){resizePending=false;fit()}
+ now-=pausedTime;
  if(now-last<(calm?80:12))return;
  const interval=(now-last)/1000,dt=Math.min(.1,interval);last=now;
  if(!calm&&!document.hidden&&!voyage.inDetail)quality.sample(interval);
@@ -159,7 +181,7 @@ function draw(now){
 function begin(music){
  if(stage!==-1)return;
  $('skip').hidden=false;
- stage=0;start=performance.now();enter.classList.remove('waiting');
+ stage=0;start=sceneNow();enter.classList.remove('waiting');
  $('audio').hidden=$('silent').hidden=true;
  preloadPlaylist();
  sound(music);
@@ -169,7 +191,7 @@ function begin(music){
 $('skip').onclick=()=>{
   stopIntro();resetPour();
   enter.hidden=quote.hidden=$('flight').hidden=$('skip').hidden=true;
-  field.hidden=true;stage=2;start=performance.now()-6200;
+  field.hidden=true;stage=2;start=sceneNow()-6200;
   controls.hidden=hint.hidden=false;
   startSceneSound();hint.focus({preventScroll:true})
 };
@@ -207,7 +229,7 @@ $('back').onclick=()=>{
  field.hidden=true;
  $('quote').hidden=$('flight').hidden=true;
  $('value').textContent='0';$('count').setAttribute('aria-valuenow','0');
- molten.hidden=true;water.resize(W,H,dpr);start=performance.now();controls.hidden=hint.hidden=true;
+ molten.hidden=true;water.resize(W,H,dpr);start=sceneNow();controls.hidden=hint.hidden=true;
  enter.hidden=enter.inert=false;
 };
 function move(v){voyage.go(v)}
@@ -237,24 +259,27 @@ function steer(distance){
 }
 hint.onclick=()=>{if(catalogPending)return;if(voyage.position>=voyage.end-.1)voyage.go(0,true);else voyage.advance(1)};
 addEventListener('wheel',e=>{
+ if(pausedAt!==null)return;
  if(!e.ctrlKey&&!voyage.inDetail)steer(Math.max(-.68,Math.min(.68,e.deltaY*(e.deltaMode===1?28:e.deltaMode===2?500:1)/810)))
 },{passive:true});
 let touch,touchX,swipe,swiping=false;
 for(const name of ["touchend","touchcancel"])addEventListener(name,()=>swiping=false,{passive:true});
-addEventListener('touchstart',e=>{touch=e.touches[0].clientY;touchX=e.touches[0].clientX;swipe=conversation.active?false:null},{passive:true});
-addEventListener('touchmove',e=>{const y=e.touches[0].clientY,x=e.touches[0].clientX;
+addEventListener('touchstart',e=>{if(pausedAt!==null)return;touch=e.touches[0].clientY;touchX=e.touches[0].clientX;swipe=conversation.active?false:null},{passive:true});
+addEventListener('touchmove',e=>{if(pausedAt!==null)return;const y=e.touches[0].clientY,x=e.touches[0].clientX;
  if(swipe===null&&Math.hypot(touch-y,touchX-x)>18)swipe=Math.abs(touch-y)>2*Math.abs(touchX-x);
  if(swipe){swiping=true;steer((touch-y)/(innerHeight*.53));touch=y}},{passive:true});
 addEventListener('pointermove',e=>{
+ if(pausedAt!==null)return;
  if(stage===0&&!calm)solid.steer(e.clientX/innerWidth,e.clientY/innerHeight);
  if(calm||voyage.inDetail)return;
- const now=performance.now();
+ const now=sceneNow();
  if(conversation.active&&e.target.closest?.('#ask,#toggleFace'))return;
  if(!voyage.simple)lens.pull(e.clientX,e.clientY,now);
  water.target(e.clientX*dpr,e.clientY*dpr,now);
  dragSound(e.clientX,e.clientY,now);
  if(!calm){px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1}});
 addEventListener('keydown',e=>{
+ if(pausedAt!==null)return;
  if(catalogPending||stage!==2||e.target.matches('input,textarea'))return;
  if(e.key.toLowerCase()==='m'){sound(!enabled);$('hush').textContent=enabled?'Sound on':'Sound off';return}
  if($("menu").open)return;
@@ -275,5 +300,5 @@ field.hidden=true;
 requestAnimationFrame(()=>{
  pour=chromeSurface(molten);molten=$("fluid");
  fly=flyBy($('flight'));
- start=performance.now();requestAnimationFrame(draw);
+ start=sceneNow();requestAnimationFrame(draw);
 });

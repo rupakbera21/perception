@@ -13,7 +13,7 @@ const files=new Map(),events=[],errors=[],hist=[{revision:1,saved:new Date(),pay
 const live=()=>{let r=structuredClone(hist.at(-1));for(let k of ['works','playlist'])r.payload[k]=r.payload[k].filter(v=>!v.hidden);return r};
 p.on('console',msg=>{if(/violates|Content Security Policy|Refused to/i.test(msg.text()))errors.push(msg.text().slice(0,140))});
 const headers=Object.fromEntries(JSON.parse(fs.readFileSync('docs/vercel.json')).headers[0].headers.map(h=>[h.key,h.value]));
-let mfa=false;
+let mfa=false,holdCore;
 p.on('pageerror',e=>{errors.push(e);console.log(e.message,e.stack?.slice(0,240))});
 p.on('dialog',d=>d.accept());
 await p.route('**/*',async r=>{
@@ -21,6 +21,7 @@ await p.route('**/*',async r=>{
  const respond=json=>r.fulfill({json,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Authorization, Content-Type, apikey, Prefer','Access-Control-Allow-Methods':'*'}});
  if(method==='OPTIONS')return respond({});
  if(url.host==='test.local'){
+  if(path==='core.js'&&holdCore)await holdCore;
   if(path==='')return r.fulfill({path:'docs/index.html',headers});
   if(path&&!path.includes('..')&&fs.existsSync('docs/'+path))return r.fulfill({path:'docs/'+path,headers});
 
@@ -86,47 +87,87 @@ await button('Settings');await button('Edit settings');await label('Page title')
 await button('Set up authenticator');await p.locator('#fields input[autocomplete=one-time-code]').fill('123456');await save(false);assert(mfa);console.log('MFA enrollment OK');
 await p.reload();await login();console.log('password + second factor OK');await button('System');await publishButton('Restore');assert.equal(live().payload.settings.title,seed.settings.title);
 console.log('Core OK',hist.length,files.size);
+// Inspect the actual closed root only in this isolated test page.
+await p.addInitScript(()=>{
+ const attach=Element.prototype.attachShadow;
+ Element.prototype.attachShadow=function(init){
+  const root=attach.call(this,init);
+  if(this.id==='ownerHost')window.testCore=root;
+  return root
+ }
+});
 await p.goto('https://test.local/index.html');await p.click('#silent');await p.click('#skip');await p.waitForTimeout(800);
-console.log('errors',errors);await p.waitForSelector('#selector button',{state:'attached'});
+await p.waitForSelector('#selector button',{state:'attached'});
 assert.equal(await p.locator('#selector button').count(),seed.works.length+1);
 assert.equal(await p.evaluate(()=>typeof mercuryFlight),'function');
 assert.equal(await p.evaluate(()=>typeof skyMotion),'function');
-await p.click('#jump');await shot('menutest');
-// Entry and actual tab changes only. Use the same isolated auth fixtures.
+await p.evaluate(()=>voyage.go(4.22,true));
+await p.waitForFunction(()=>Math.abs(voyage.position-4.22)<.01);
 await p.emulateMedia({reducedMotion:'no-preference'});
 const pixels=p.locator('#newPixels[d]');
 const settled=()=>pixels.waitFor({state:'detached'});
 const sweep=async()=>{await pixels.waitFor({state:'attached'});await settled()};
-await p.click('#north');await p.waitForURL('**/core.html');await sweep();
-await login(true);assert.equal(await pixels.count(),0);
-await button('Projects');await sweep();
-await button('Projects');assert.equal(await pixels.count(),0);
-await button('Analytics');await pixels.waitFor({state:'attached'});await button('Settings');
-await settled();assert.equal(await p.textContent('#title'),'Settings');
-await p.emulateMedia({reducedMotion:'reduce'});
-await button('Overview');assert.equal(await pixels.count(),0);
-console.log('Owner reveal OK');
-await p.evaluate(()=>{Date.now=()=>new Date().getTime()+31*60000;document.dispatchEvent(new Event('visibilitychange'))});
-await p.waitForURL('https://test.local/');
-console.log('Idle sign-out OK');
-// Capture direction as the mask advances, even if the software GPU is slow.
-await p.addInitScript(()=>{
- if(location.pathname!=='/')return;
- document.addEventListener('DOMContentLoaded',()=>{
-  const path=document.getElementById('newPixels');
-  const watcher=new MutationObserver(()=>{
-   if(path.getAttribute('d')?.startsWith('M0 0h'+innerWidth+'v')){
-    window.returnedFromTop=true;watcher.disconnect()
-   }
-  });
-  watcher.observe(path,{attributes:true})
- })
+const enterOwner=async()=>{
+ await p.click('#jump');await p.click('#north');
+ await p.waitForSelector('#owner[open] #ownerHost:not([inert])');
+ assert(await p.evaluate(()=>!testCore.host.shadowRoot&&!testCore.getElementById('email').value&&testCore.getElementById('station').hidden))
+};
+const resumed=async()=>{
+ await p.waitForSelector('#owner',{state:'hidden'});
+ assert.equal(p.url(),'https://test.local/index.html');
+ assert(await p.evaluate(()=>!testCore.host.isConnected&&!testCore.getElementById('email')?.value&&pausedAt===null&&Math.abs(voyage.position-4.22)<.01&&window.sameDocument))
+};
+const unlock=async()=>{
+ const submit=async(id,value)=>p.evaluate(([id,value])=>{
+  testCore.getElementById(id).value=value;testCore.getElementById('submit').click()
+ },[id,value]);
+ await submit('email','example@example.org');
+ await p.waitForFunction(()=>!testCore.getElementById('secretLabel').hidden);
+ await submit('secret','12345678');
+ await p.waitForFunction(()=>testCore.querySelector('#secretLabel span').textContent==='Authenticator code');
+ assert(await p.evaluate(()=>testCore.getElementById('station').hidden));
+ await submit('secret','123456');
+ await p.waitForFunction(()=>testCore.querySelector('.tiles')!==null)
+};
+const nav=name=>p.evaluate(name=>Array.from(testCore.querySelectorAll('#nav button')).find(b=>b.textContent===name).click(),name);
+await p.evaluate(()=>{
+ window.sameDocument=true;
+ const path=document.getElementById('newPixels');
+ new MutationObserver(()=>{
+  if(path.getAttribute('d')?.startsWith('M0 0h'+innerWidth+'v'))window.fromTop=true
+ }).observe(path,{attributes:true})
 });
-await p.goto('https://test.local/core.html');await login();
-await p.emulateMedia({reducedMotion:'no-preference'});
-await p.click('header a');await p.waitForURL('https://test.local/');
-await p.waitForFunction(()=>window.returnedFromTop);await settled();
-console.log('Reverse owner exit OK');
+let releaseCore;
+holdCore=new Promise(resolve=>releaseCore=resolve);
+await p.click('#jump');await p.click('#north');
+await p.goBack();
+await p.waitForFunction(()=>pausedAt===null&&!document.getElementById('menu').open);
+releaseCore();
+await resumed();
+await p.click('#jump');await p.click('#north');
+await pixels.waitFor({state:'attached'});
+const frozen=await p.evaluate(()=>sceneNow());
+await p.setViewportSize({width:390,height:800});await settled();
+assert.equal(await p.evaluate(()=>sceneNow()),frozen);
+assert(!await p.evaluate(()=>window.fromTop));
+await unlock();assert.equal(await pixels.count(),0);
+await nav('Projects');await sweep();
+await nav('Projects');assert.equal(await pixels.count(),0);
+await nav('Analytics');await pixels.waitFor({state:'attached'});await nav('Settings');
+await settled();assert.equal(await p.evaluate(()=>testCore.getElementById('title').textContent),'Settings');
+await p.evaluate(()=>{window.fromTop=false;testCore.querySelector('header a').click()});
+await p.waitForFunction(()=>window.fromTop);await resumed();
+console.log('Same-document star, MFA, tabs, reverse Exit and scene resume OK');
+await p.goForward();await resumed();
+await enterOwner();await p.goBack();await resumed();
+await p.emulateMedia({reducedMotion:'reduce'});
+await enterOwner();await unlock();await nav('Sign out');await resumed();
+await p.waitForFunction(()=>!history.state?.owner);
+await enterOwner();await unlock();
+await nav('Overview');assert.equal(await pixels.count(),0);
+await p.evaluate(()=>{Date.now=()=>new Date().getTime()+31*60000;document.dispatchEvent(new Event('visibilitychange'))});
+await resumed();
+console.log('Forward, browser Back, reduced motion and idle lock OK');
 assert.equal(errors.length,0);console.log('Public OK');
 }catch(e){console.error(e,await p.locator('#warning').textContent({timeout:100}).catch(()=>''));await shot('err');process.exitCode=1}finally{await b.close()}
 })()
