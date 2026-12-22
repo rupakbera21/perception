@@ -55,7 +55,6 @@ dialog::backdrop{background:#020309bb;backdrop-filter:blur(6px)}dialog .toolbar{
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* Keep the two live views separated by the exposed charcoal pixel band. */
-@view-transition{navigation:auto}
 #masks{position:absolute;pointer-events:none}
 .star-entry #auth{animation:none}
 ::view-transition{background:#242424;pointer-events:none}

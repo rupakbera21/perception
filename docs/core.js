@@ -207,10 +207,16 @@ if(location.hash==='#north'){
  history.replaceState(history.state,'',location.pathname+location.search);
  if(!reduced.matches){
   document.documentElement.classList.add('star-entry');
-  const fallback=requestAnimationFrame(()=>pixelReveal(null,true));
-  addEventListener('pagereveal',e=>{
-   cancelAnimationFrame(fallback);pixelReveal(e.viewTransition,true)
-  },{once:true})
+  // Only the incoming document participates. Never snapshot Core on exit.
+  if('onpagereveal' in window){
+   const sheet=new CSSStyleSheet();
+   sheet.replaceSync('@view-transition{navigation:auto}');
+   document.adoptedStyleSheets.push(sheet);
+   addEventListener('pagereveal',e=>{
+    document.adoptedStyleSheets=document.adoptedStyleSheets.filter(s=>s!==sheet);
+    pixelReveal(e.viewTransition,true)
+   },{once:true})
+  }else pixelReveal(null,true)
  }
 }
 function switchTab(key){
