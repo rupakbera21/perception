@@ -91,8 +91,21 @@ console.log('errors',errors);await p.waitForSelector('#selector button',{state:'
 assert.equal(await p.locator('#selector button').count(),seed.works.length+1);
 assert.equal(await p.evaluate(()=>typeof mercuryFlight),'function');
 assert.equal(await p.evaluate(()=>typeof skyMotion),'function');
-await p.click('#jump');await shot('menutest');await p.click('#north');await p.waitForURL('**/core.html');
-await login(true);
+await p.click('#jump');await shot('menutest');
+// Entry and actual tab changes only. Use the same isolated auth fixtures.
+await p.emulateMedia({reducedMotion:'no-preference'});
+const pixels=p.locator('#newPixels[d]');
+const settled=()=>pixels.waitFor({state:'detached'});
+const sweep=async()=>{await pixels.waitFor({state:'attached'});await settled()};
+await p.click('#north');await p.waitForURL('**/core.html');await sweep();
+await login(true);assert.equal(await pixels.count(),0);
+await button('Projects');await sweep();
+await button('Projects');assert.equal(await pixels.count(),0);
+await button('Analytics');await pixels.waitFor({state:'attached'});await button('Settings');
+await settled();assert.equal(await p.textContent('#title'),'Settings');
+await p.emulateMedia({reducedMotion:'reduce'});
+await button('Overview');assert.equal(await pixels.count(),0);
+console.log('Owner reveal OK');
 await p.evaluate(()=>{Date.now=()=>new Date().getTime()+31*60000;document.dispatchEvent(new Event('visibilitychange'))});
 await p.waitForURL('https://test.local/');
 console.log('Idle sign-out OK');
