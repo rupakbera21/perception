@@ -189,8 +189,8 @@ void main(){
   }
  }
  if(portrait.z>.001)sky=visage((p-portrait.xy)/portrait.z,sky,t);
- // The pointer displaces the sky above without adding a visible tint or rim.
- sky+=.008*(hash(grain)-.5);
+ sky+=(.008+wave.b*.028)*(hash(grain)-.5);
+ sky+=wave.b*(.048+gaussian((wave.b-.442)*16.)*.39)*(.51+.49*cos(vec3(.0,2.,4.)+wave.g*20.+wave.r*4.));
  outColor=vec4(sky,1.);
 }`;
 function pipeline(gl,vertex,fragment){

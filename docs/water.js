@@ -1,11 +1,30 @@
 // Local viscoelastic sheet. Strain and thickness travel with the material,
 // while the abrasion needed to see through it stays under the user's strokes.
 function waterSurface(){
+ const film=document.createElement('canvas'),ctx=film.getContext('2d');
+ const S=3, size=1024, lut=new Uint32Array(size*64);
  const stencil=document.createElement('canvas'),mask=stencil.getContext('2d');
  let coverage;
- let texture,thick=false,n,rows,pitch,radius,reach,volume=0;
+ let texture,thick=false,data,rgba,n,rows,pitch,radius,reach,volume=0;
  let clear,dose,wide,open,vx,vy,ux,uy,gel,nx,ny,ng,relief,dx,dy,light;
  let tx=0,ty=0,last=-Infinity,expires=0,clock=0;
+ // Different strip widths model the spectral edges of the studio reflection.
+ for(let y=0;y<64;y++)for(let x=0;x<size;x++){
+  const t=x/(size-1),d=y/63;
+  const shine=(p,r)=>Math.exp(-(((t-p)/r)**2));
+  const white=(.67+.43*d)*shine(.306,.012)+(.88+.26*d)*shine(.613,.018)
+    +.82*shine(.655,.01)+1.15*shine(.723,.017)+.13*shine(.16,.07)+.36*shine(.444,.009)*d;
+  const soft=shine(.514,.062)*(.06+.89*d*d)+shine(.699,.022)*(.49+.3*(1-d));
+  const red=shine(.555,.032)+.46*shine(.715,.025);
+  const gold=shine(.591,.019)+.52*shine(.693,.015);
+  const violet=shine(.382,.036)+.54*shine(.636,.019);
+  const aqua=shine(.345,.022)+.38*shine(.675,.012);
+  const r=clamp(white+soft+.68*red+.73*gold+.19*violet);
+  const g=clamp(white+.93*soft+.14*red+.65*gold+.38*aqua);
+  const b=clamp(white+1.12*soft+.37*violet+.33*aqua+.045*red);
+  const alpha=clamp((t-.045)*4)*clamp((.774-t)*18)*(.62+.35*clamp(white+soft+red+violet));
+  lut[y*size+x]=(alpha*255<<24)|(b*255<<16)|(g*255<<8)|(r*255);
+ }
  function resize(w,h,dpr){
   pitch=Math.max(4.4*dpr,w/336,h/287);
   n=Math.ceil(w/pitch)+4;rows=Math.ceil(h/pitch)+4;
@@ -15,7 +34,8 @@ function waterSurface(){
   reach=radius*2.32;
   [clear,dose,wide,open,vx,vy,ux,uy,gel,nx,ny,ng,relief,dx,dy,light]=Array.from({length:16},()=>new Float32Array(n*rows));
   stencil.width=n;stencil.height=rows;coverage=mask.createImageData(n,rows);
-  texture=new Uint8ClampedArray(n*rows*4);
+  texture=new Uint8ClampedArray(n*rows*4);film.width=n*S;film.height=rows*S;
+  data=ctx.createImageData(n*S,rows*S);rgba=new Uint32Array(data.data.buffer);
   expires=volume=0;last=-Infinity;
  }
  function target(X,Y,now){
@@ -66,7 +86,7 @@ function waterSurface(){
   thick=viscous;dt*=thick?.69:1.42;
   if(!expires)return false;
   if(now>expires){
-   for(const a of [clear,dose,wide,open,vx,vy,ux,uy,gel,relief,dx,dy,light,texture])a.fill(0);
+   for(const a of [clear,dose,wide,open,vx,vy,ux,uy,gel,relief,dx,dy,light,rgba,texture])a.fill(0);
    expires=volume=0;return true;
   }
   clock+=dt;
@@ -107,7 +127,8 @@ function waterSurface(){
    const depth=Math.max(0,roll)+r*6.4*(1+.17*crease);
    relief[i]=depth/(depth+1.04);
   }
-  texture.fill(0);
+  rgba.fill(0);texture.fill(0);
+  const stride=film.width;
   for(let j=1;j<rows-1;j++)for(let u=1,i=j*n+1;u<n-1;u++,i++){
    const a=relief[i],b=relief[i+1],c=relief[i+n],d=relief[i+n+1];
    if(a+b+c+d<.03){dx[i]=dy[i]=light[i]=0;continue}
@@ -118,6 +139,13 @@ function waterSurface(){
    light[i]=bend*.24;
    texture[i*4]=128+110*(gx*z+.36*ux[i]);texture[i*4+1]=128+110*(gy*z+.36*uy[i]);
    texture[i*4+2]=a*255;texture[i*4+3]=255;
+   const row=(clamp(.5+(.22*gx-.43*gy)*z)*63|0)*size;
+   let k=(u+j*stride)*S;
+   for(let yy=0;yy<S;yy++,k+=stride){
+    const v=yy/S;
+    let value=a+(c-a)*v,step=(b+(d-b)*v-value)/S;
+    for(let xx=0;xx<S;xx++,value+=step)rgba[k+xx]=lut[row+(value*1023|0)];
+   }
   }
   return true;
  }
@@ -141,6 +169,11 @@ function waterSurface(){
   context.drawImage(stencil,-2.5*pitch,-2.5*pitch,n*pitch,rows*pitch);
   context.restore()
  }
+ function shimmer(context){
+  if(calm)return;
+  ctx.putImageData(data,0,0);
+  context.drawImage(film,-2*pitch,-2*pitch,n*pitch,rows*pitch);
+ }
  function at(X,Y){return (Math.floor(Y/pitch)+2)*n+Math.floor(X/pitch)+2}
  function upload(gl){
   if(upload.buffer!==texture||upload.gl!==gl){
@@ -151,7 +184,7 @@ function waterSurface(){
   }
   upload.active=!!expires;
  }
- return {upload,resize,target,tick,at,seal,cutout,get dx(){return dx},get dy(){return dy},get light(){return light},get clear(){return clear},get volume(){return volume}};
+ return {upload,resize,target,tick,at,shimmer,seal,cutout,get dx(){return dx},get dy(){return dy},get light(){return light},get clear(){return clear},get volume(){return volume}};
 }
 
 // Refract the composed scene, including live type and the separate GPU surfaces.
