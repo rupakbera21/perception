@@ -53,3 +53,14 @@ dialog::backdrop{background:#020309bb;backdrop-filter:blur(6px)}dialog .toolbar{
 .pair>*{flex:1}input[type=checkbox]{width:18px;height:18px;vertical-align:middle;margin:0 8px 0 0;accent-color:#ff5268}
 @media(max-width:740px){.grid{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}.card{padding:15px}.row{flex-wrap:wrap;gap:9px;padding:12px}.row .actions{width:100%}.row img{width:64px;height:50px}.row audio{width:100%}.actions button{padding:8px 11px;font-size:14px}.toolbar{margin:24px 0 18px}header{height:68px}header strong{font-size:10px;letter-spacing:.08em}header{gap:9px}#lock{min-height:calc(100svh - 68px)}#auth{padding:26px 22px}input,select,textarea{font-size:16px}nav button{padding:8px 10px}.pair{flex-wrap:wrap}.pair>*{min-width:105px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Keep the two live views separated by the exposed charcoal pixel band. */
+#masks{position:absolute;pointer-events:none}
+.star-entry #auth{animation:none}
+::view-transition{background:#242424;pointer-events:none}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-old(root){clip-path:url(#outgoing)}
+::view-transition-new(root){clip-path:url(#incoming)}
+/* Keep snapshots available until the mask finishes, with a safety timeout. */
+::view-transition-group(root){animation:pixel-hold 2.4s linear}
+@keyframes pixel-hold{from,to{opacity:1}}

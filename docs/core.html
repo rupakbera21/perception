@@ -3,10 +3,15 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'self' https://azukjaaylynlctwogust.supabase.co https://api.github.com; img-src 'self' blob: https://azukjaaylynlctwogust.supabase.co; media-src 'self' blob: https://azukjaaylynlctwogust.supabase.co">
-<title>Perception / Core</title><link rel="stylesheet" href="core.css?v=1">
+<title>Perception / Core</title><link rel="stylesheet" href="core.css?v=2">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
+<script defer src="cloud.js?v=2"></script><script defer blocking="render" src="core.js?v=3"></script>
 </head><body>
+<svg width="0" height="0" aria-hidden="true" id="masks"><defs>
+<clipPath id="outgoing"><path id="oldPixels"/></clipPath>
+<clipPath id="incoming"><path id="newPixels"/></clipPath>
+</defs></svg>
 <canvas id="cosmic" aria-hidden="true"></canvas>
 <header>
 <svg viewBox="0 0 324 100" width="52" aria-label="RB"><defs><linearGradient id="foil" x2=".24" y2="1"><stop stop-color="#fffbfd"/><stop offset=".42" stop-color="#858999"/><stop offset=".58" stop-color="#fff"/><stop offset=".94" stop-color="#afb7c3"/><stop offset="1" stop-color="#f54a62"/></linearGradient></defs><path fill="url(#foil)" d="M0 0H142V50H48L142 100H0ZM199 0H324L263 50L324 100H199Z"/></svg>
@@ -30,5 +35,4 @@
 <dialog id="drawer"><form id="edit"><div class="toolbar"><h2 id="heading"></h2><button type="button" id="cancel" aria-label="Cancel">×</button></div>
 <div id="fields"></div><p id="warning" role="alert"></p><button class="primary" id="save">Save & publish ↗</button></form></dialog>
 <output id="status" role="status" hidden></output>
-<script src="cloud.js?v=2"></script><script src="core.js?v=2"></script>
 </body></html>
