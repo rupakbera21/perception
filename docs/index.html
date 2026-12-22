@@ -10,6 +10,8 @@
 <link rel="preload" href="fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
 <script src="cloud.js?v=2"></script><script src="catalog.js?v=2"></script>
 <title>PERCEPTION — Rupak Bera</title>
+<link rel="stylesheet" href="pixels.css?v=1">
+<script defer blocking="render" src="pixels.js?v=1"></script>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
 <meta name="theme-color" content="#000000">
@@ -60,7 +62,10 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
- <defs><filter id="fluidLens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB" primitiveUnits="userSpaceOnUse">
+ <defs>
+  <clipPath id="outgoing"><path id="oldPixels"/></clipPath>
+  <clipPath id="incoming"><path id="newPixels"/></clipPath>
+  <filter id="fluidLens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB" primitiveUnits="userSpaceOnUse">
   <feFlood flood-color="#808080" result="still"/>
   <feImage id="lensMap" width="1" height="1" preserveAspectRatio="none" result="lens"/>
   <feMerge result="vector"><feMergeNode in="still"/><feMergeNode in="lens"/></feMerge>
@@ -151,6 +156,6 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
  </svg>
 </button>
 </main>
-<script src="fluid.js?v=25"></script><script src="flight.js?v=21"></script><script src="water.js?v=21"></script><script src="watcher.js?v=27"></script><script src="sound.js?v=25"></script><script src="chrome.js?v=26"></script><script src="icosahedron.js?v=26"></script><script src="actor.js?v=24"></script><script src="score.js?v=30"></script><script src="directory.js?v=26"></script><script src="archive.js?v=30"></script><script src="lettering.js?v=29"></script><script src="gate.js?v=23"></script><script src="cosmos.js?v=28"></script><script src="voyage.js?v=26"></script><script src="scene.js?v=30"></script>
+<script src="fluid.js?v=25"></script><script src="flight.js?v=21"></script><script src="water.js?v=21"></script><script src="watcher.js?v=27"></script><script src="sound.js?v=25"></script><script src="chrome.js?v=26"></script><script src="icosahedron.js?v=26"></script><script src="actor.js?v=24"></script><script src="score.js?v=30"></script><script src="directory.js?v=26"></script><script src="archive.js?v=31"></script><script src="lettering.js?v=29"></script><script src="gate.js?v=23"></script><script src="cosmos.js?v=28"></script><script src="voyage.js?v=26"></script><script src="scene.js?v=31"></script>
 </body>
 </html>

@@ -122,6 +122,8 @@ document.documentElement.addEventListener('pointerleave',quietDrag);
 const lens=lensSurface();
 function draw(now){
  requestAnimationFrame(draw);
+ // Keep the first star field behind the incoming pixels while the GPU warms up.
+ if(stage<0&&last&&typeof pixelWave!=='undefined'&&pixelWave.returning)return;
  if(now-last<(calm?80:12))return;
  const interval=(now-last)/1000,dt=Math.min(.1,interval);last=now;
  if(!calm&&!document.hidden&&!voyage.inDetail)quality.sample(interval);

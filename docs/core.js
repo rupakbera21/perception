@@ -129,113 +129,32 @@ async function db(path,opts={}){
  }
  return api(path,{...opts,token:session.access_token})
 }
-async function logout(){
+async function logout(manual=false){
  if(ending)return;
  ending=true;document.body.hidden=true;
  const token=session?.access_token;session=release=null;clearInterval(poll);
  try{if(token)await api('/auth/v1/logout?scope=local',{token,method:'POST',signal:AbortSignal.timeout(4000)})}
- catch{}finally{location.replace('./')}
+ catch{}finally{location.replace(manual&&!pixelWave.reduced.matches?'./#core-return':'./')}
 }
 addEventListener('pagehide',()=>{session=release=null;document.body.hidden=true});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-// Two complementary masks let real snapshots meet without a crossfade.
-// Only the scattered rows near the moving edge need individual squares.
-const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let stopReveal;
-function pixelReveal(transition,entry){
- stopReveal?.();
- const target=entry?document.body:$('station');
- const offset=transition?0:target.getBoundingClientRect().top;
- const top=entry?0:Math.max(0,Math.round($('nav').getBoundingClientRect().bottom-offset));
- const w=innerWidth,h=innerHeight-offset,size=20;
- const rows=Math.max(1,Math.ceil((h-top)/size)),cols=Math.ceil(w/size);
- const duration=entry?1600:720,spread=Math.max(2,Math.round(rows*.2));
- const noise=Float32Array.from({length:rows*cols},()=>Math.random());
- const rect=(x,y,width,height)=>height>0?'M'+x+' '+y+'h'+width+'v'+height+'H'+x+'Z':'';
- function draw(t){
-  const edge=rows+spread-t*(rows+2*spread);
-  const a=Math.max(0,Math.floor(edge-spread)),b=Math.min(rows,Math.ceil(edge+spread));
-  let old=rect(0,top,w,a*size);
-  let next=rect(0,0,w,top)+rect(0,top+b*size,w,(rows-b)*size);
-  for(let y=a;y<b;y++){
-   const d=y+.5-edge;
-   let strip='',start=-1;
-   for(let x=0;x<=cols;x++){
-    if(x<cols&&Math.abs(d)>=spread*noise[y*cols+x]){
-     if(start<0)start=x
-    }else if(start>=0){
-     strip+=rect(start*size,top+y*size,(x-start)*size,size);start=-1
-    }
-   }
-   if(d<0)old+=strip;else next+=strip
-  }
-  $('oldPixels').setAttribute('d',old);
-  $('newPixels').setAttribute('d',next)
- }
- // Older browsers can still reveal the incoming content without snapshots.
- let frame,start;
- const yStart=scrollY;
- function onScroll(){if(scrollY!==yStart)finish()}
- function finish(){
-  if(stopReveal!==finish)return;
-  stopReveal=null;cancelAnimationFrame(frame);
-  if(!transition)target.style.removeProperty('clip-path');
-  $('oldPixels').removeAttribute('d');$('newPixels').removeAttribute('d');
-  removeEventListener('resize',finish);removeEventListener('pagehide',finish);removeEventListener('scroll',onScroll);
-  transition?.skipTransition()
- }
- function tick(now){
-  start??=now;
-  const t=(now-start)/duration;
-  if(t>=1||reduced.matches)return finish();
-  draw(t);frame=requestAnimationFrame(tick)
- }
- stopReveal=finish;
- addEventListener('resize',finish);addEventListener('pagehide',finish);addEventListener('scroll',onScroll);
- draw(0);
- if(!transition){
-  target.style.clipPath='url(#incoming)';
-  frame=requestAnimationFrame(tick);return
- }
- transition.ready.then(()=>{
-  if(stopReveal===finish)frame=requestAnimationFrame(tick)
- }).catch(finish);
- transition.finished.then(finish,finish)
-}
-$('auth').addEventListener('submit',()=>stopReveal?.());
-if(location.hash==='#north'){
- history.replaceState(history.state,'',location.pathname+location.search);
- if(!reduced.matches){
-  document.documentElement.classList.add('star-entry');
-  // Only the incoming document participates. Never snapshot Core on exit.
-  if('onpagereveal' in window){
-   const sheet=new CSSStyleSheet();
-   sheet.replaceSync('@view-transition{navigation:auto}');
-   document.adoptedStyleSheets.push(sheet);
-   addEventListener('pagereveal',e=>{
-    document.adoptedStyleSheets=document.adoptedStyleSheets.filter(s=>s!==sheet);
-    pixelReveal(e.viewTransition,true)
-   },{once:true})
-  }else pixelReveal(null,true)
- }
-}
 function switchTab(key){
  if(key===view)return render(key);
- stopReveal?.();
+ pixelWave.stop();
  if($('nav').getBoundingClientRect().bottom<=0)scrollTo(0,0);
- if(reduced.matches)return render(key);
+ if(pixelWave.reduced.matches)return render(key);
  if(!document.startViewTransition){
-  const update=render(key);pixelReveal(null,false);return update
+  const update=render(key);pixelWave.tab(null);return update
  }
  // Never freeze the previous view waiting for a slow metrics request.
  const transition=document.startViewTransition(()=>Promise.race([
   render(key),new Promise(resolve=>setTimeout(resolve,250))
  ]));
- pixelReveal(transition,false);
+ pixelWave.tab(transition);
  return transition.updateCallbackDone
 }
 for(const [key,name] of Object.entries(names))btn($('nav'),name,()=>switchTab(key)).dataset.key=key;
-btn($('nav'),'Sign out',logout);
+btn($('nav'),'Sign out',()=>logout(true));
 async function publish(payload){
  if(busy)throw Error('A save is in progress.');
  if(['works','playlist'].some(k=>!payload[k].some(x=>!x.hidden)))throw Error('Keep at least one visible project and one enabled track.');
