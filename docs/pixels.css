@@ -6,4 +6,10 @@
 /* Keep snapshots available until the mask finishes, with a safety timeout. */
 ::view-transition-group(root){animation:pixel-hold 2.4s linear}
 @keyframes pixel-hold{from,to{opacity:1}}
-html:has(#north)::view-transition-group(root){animation-duration:6s}
+
+#owner{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;background:transparent;touch-action:auto}
+#owner::backdrop{background:transparent;backdrop-filter:none}
+#pixelEdge,#ownerHost{position:absolute;inset:0}
+#pixelEdge{background:#242424;clip-path:url(#edge);pointer-events:none}
+#ownerHost{background:#04050a;isolation:isolate}
+#ownerHost[inert]{pointer-events:none}

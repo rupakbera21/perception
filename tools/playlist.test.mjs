@@ -12,7 +12,7 @@ const urls = ['audio/digitaldeath.mp3', 'audio/likeamelody.mp3', 'audio/loop.mp3
 function player() {
   const requests = [], decoded = [], starts = [];
   const context = {
-    performance, document: { hidden: false }, motion: { start() {} },
+    performance, sceneNow:()=>performance.now(), document: { hidden: false }, motion: { start() {} },
     enter: { classList: { remove() {} } }, $: () => ({}), stage: -1, enabled: false,
     sound(on) { context.enabled = on; },
     fetch(url, { priority }) {

@@ -79,11 +79,11 @@ function observePortfolio(){
  function record(){
   const now=performance.now();
   if(since!==null)active+=now-since;
-  since=document.hidden?null:now;
+  since=document.hidden||pausedAt!==null?null:now;
   peak=Math.max(peak,voyage.position/17);
  }
  function send(){
-  if(paused)return;
+  if(paused||pausedAt!==null)return;
   record();
   const body=JSON.stringify({sid,visitor,device,browser,seconds:Math.round(active/1000),load:Math.round(performance.getEntriesByType('navigation')[0]?.loadEventEnd||0),
    progress:Math.round(100*peak),errors,sound:enabled,projects:[...projects],links:[...links]});
@@ -91,8 +91,9 @@ function observePortfolio(){
   lastSent=body;
   fetch(coreCloud.root+'/functions/v1/collect',{method:'POST',body,keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{})
  }
- addEventListener('error',()=>errors++);
- addEventListener('unhandledrejection',()=>errors++);
+ addEventListener('portfolio-pause',record);
+ addEventListener('error',()=>{if(pausedAt===null)errors++});
+ addEventListener('unhandledrejection',()=>{if(pausedAt===null)errors++});
  addEventListener('projectview',e=>projects.add(e.detail));
  document.addEventListener('click',e=>{
   const a=e.target.closest('a');if(!a)return;

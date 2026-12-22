@@ -330,7 +330,7 @@ console.log('Gate mesh, full aperture coverage, forward/reverse cues and skipped
  };
  const test={Image:class{},$:element,works,fetch:async()=>({json:async()=>data}),
   archiveView:()=>({layout:noop,reset:noop}),testCast:()=>(...args)=>test.pose=args,
-  journeyAudio:noop,pour:noop,quietDrag:noop,performance:{now:()=>7000},
+  journeyAudio:noop,pour:noop,quietDrag:noop,sceneNow:()=>7000,performance:{now:()=>7000},
   mx:0,my:0,start:0,goal:0,dpr:1,swiping:false,hint:element('hint'),field:element('field'),
   molten:element('fluid'),calm:false,stage:2,clamp:clamp21,ease:ease21,data};
  const story=vm.runInNewContext(['chrome.js','actor.js','gate.js'].map(read).join('\n')+

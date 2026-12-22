@@ -1,7 +1,17 @@
 'use strict';
-(()=>{
-const $=id=>document.getElementById(id);
-const api=coreCloud.request,historyPath='/rest/v1/core_history',panel=$('panel'),drawer=$('drawer'),fields=$('fields');
+// Each mount owns its credentials, requests, timers and event handlers.
+export function mountCore(scope,leave){
+if(window.top!==window.self)throw Error('Core requires a top-level window.');
+const $=id=>scope.getElementById(id);
+const surface=$('coreSurface')||document.body;
+const life=new AbortController(),{signal}=life;
+async function api(path,options={}){
+ signal.throwIfAborted();
+ const result=await coreCloud.request(path,{...options,signal});
+ signal.throwIfAborted();
+ return result
+}
+const historyPath='/rest/v1/core_history',panel=$('panel'),drawer=$('drawer'),fields=$('fields');
 const names={overview:'Overview',reports:'Analytics',works:'Projects',playlist:'Soundscape',topics:'Q&A',system:'System',settings:'Settings'};
 let session,refreshing,release,view='overview',days=7,busy=false,version=0,timer,poll;
 function el(tag,parent,text,cls){
@@ -17,6 +27,7 @@ function btn(parent,label,run,cls){
  return b
 }
 function tell(message){
+ if(ending)return;
  if(drawer.open){$('warning').textContent=message;return}
  clearTimeout(timer);$('status').hidden=false;$('status').textContent=message;
  timer=setTimeout(()=>$('status').hidden=true,4600)
@@ -33,10 +44,10 @@ function sky(){
    g.beginPath();g.arc(x*w,y*h,(.24+.75*s**5)*d,0,Math.PI*2);g.fill()
   }
  }
- draw();addEventListener('resize',draw)
+ draw();addEventListener('resize',draw,{signal})
 }
 sky();
-if(window.top!==window.self){document.body.replaceChildren();return}
+
 let mode='email';
 let pendingFactor,expires=0,ending=false;
 function loginMode(next){
@@ -61,11 +72,11 @@ function checkIdle(){
 }
 for(const event of ['pointerdown','keydown','input','wheel'])addEventListener(event,e=>{
  if(e.isTrusted&&!checkIdle())touch()
-},{passive:true,capture:true});
-setInterval(()=>{
+},{passive:true,capture:true,signal});
+const idle=setInterval(()=>{
  if(!checkIdle()&&session&&expires-Date.now()<=60000)tell('Session locks in under a minute. Press a key to stay signed in.')
 },20000);
-document.addEventListener('visibilitychange',checkIdle);
+document.addEventListener('visibilitychange',checkIdle,{signal});
 function verified(user){return user.factors?.find(f=>f.factor_type==='totp'&&f.status==='verified')}
 async function verifyFactor(id,code){
  if(!/^\d{6}$/.test(code.trim()))throw Error('Enter the six-digit code.');
@@ -111,7 +122,7 @@ $('auth').onsubmit=async e=>{
   const [record]=await db(historyPath+'?select=*&order=revision.desc&limit=1');
   if(!record)throw Error('Sign in again.');
   release=record;
-  $('lock').hidden=true;$('station').hidden=false;document.body.classList.add('signed');
+  $('lock').hidden=true;$('station').hidden=false;surface.classList.add('signed');
   await render()
  }catch(err){
   if(!pendingFactor){session=null;if(mode==='factor')loginMode('email')}
@@ -129,28 +140,48 @@ async function db(path,opts={}){
  }
  return api(path,{...opts,token:session.access_token})
 }
+function dispose(){
+ if(ending)return;
+ ending=true;version++;
+ const token=session?.access_token;
+ session=release=refreshing=pendingFactor=null;
+ life.abort();clearInterval(idle);clearInterval(poll);clearTimeout(timer);
+ if(drawer.open)drawer.close();
+ if(previewURL)URL.revokeObjectURL(previewURL);
+ surface.querySelectorAll('audio').forEach(a=>a.pause());
+ surface.querySelectorAll('input,textarea').forEach(input=>input.value='');
+ fields.replaceChildren();$('issue').textContent='';$('status').hidden=true;
+ if(token)return coreCloud.request('/auth/v1/logout?scope=local',{
+  token,method:'POST',signal:AbortSignal.timeout(4000)
+ }).catch(()=>{})
+}
 async function logout(manual=false){
  if(ending)return;
- ending=true;document.body.hidden=true;
- const token=session?.access_token;session=release=null;clearInterval(poll);
- try{if(token)await api('/auth/v1/logout?scope=local',{token,method:'POST',signal:AbortSignal.timeout(4000)})}
- catch{}finally{location.replace(manual&&!pixelWave.reduced.matches?'./#core-return':'./')}
+ const signedOut=dispose();
+ if(leave){leave(manual,true);return}
+ document.body.hidden=true;await signedOut;location.replace('./')
 }
-addEventListener('pagehide',()=>{session=release=null;document.body.hidden=true});
-addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+if(!leave){
+ addEventListener('pagehide',()=>{dispose();document.body.hidden=true},{once:true});
+ addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+}
+scope.querySelector('header a').onclick=e=>{
+ if(e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+ if(leave){e.preventDefault();leave(true,false)}
+};
 function switchTab(key){
  if(key===view)return render(key);
  pixelWave.stop();
- if($('nav').getBoundingClientRect().bottom<=0)scrollTo(0,0);
+ if($('nav').getBoundingClientRect().bottom<=0)(leave?surface:window).scrollTo(0,0);
  if(pixelWave.reduced.matches)return render(key);
  if(!document.startViewTransition){
-  const update=render(key);pixelWave.tab(null);return update
+  const update=render(key);pixelWave.tab(null,scope);return update
  }
  // Never freeze the previous view waiting for a slow metrics request.
  const transition=document.startViewTransition(()=>Promise.race([
   render(key),new Promise(resolve=>setTimeout(resolve,250))
  ]));
- pixelWave.tab(transition);
+ pixelWave.tab(transition,scope);
  return transition.updateCallbackDone
 }
 for(const [key,name] of Object.entries(names))btn($('nav'),name,()=>switchTab(key)).dataset.key=key;
@@ -166,7 +197,7 @@ async function publish(payload){
   release=row;
   if(drawer.open)drawer.close();
   let live=false;
-  try{live=(await coreCloud.live()).revision===revision}catch{}
+  try{live=(await coreCloud.live(signal)).revision===revision}catch{}
   tell(live?'Published · Revision '+revision:'Saved revision '+revision+'. Check the live site before editing again.');
   await render()
  }catch(e){
@@ -235,7 +266,7 @@ async function stats(v){
 }
 async function system(v){
  const start=performance.now();
- const [live,rows]=await Promise.all([coreCloud.live(),db(historyPath+'?select=revision,saved&order=revision.desc&limit=40')]);
+ const [live,rows]=await Promise.all([coreCloud.live(signal),db(historyPath+'?select=revision,saved&order=revision.desc&limit=40')]);
  if(v!==version)return;
  const p=release.payload;
  tiles(panel,[['Public revision',live.revision],['Catalog checks',Math.round(performance.now()-start)+' ms'],['Projects',live.payload.works.length],['Tracks',live.payload.playlist.length]]);
@@ -247,7 +278,7 @@ async function system(v){
   await Promise.all(Array.from({length:4},async()=>{
    while(i<targets.length){
     const link=targets[i++];
-    try{const r=await fetch(link,{method:'HEAD',signal:AbortSignal.timeout(10000)});
+    try{const r=await fetch(link,{method:'HEAD',signal:AbortSignal.any([signal,AbortSignal.timeout(10000)])});
      if(!r.ok||!/^image\/|^audio\//.test(r.headers.get('content-type')||''))failed.push(link)
     }catch{failed.push(link)}
    }
@@ -272,6 +303,7 @@ async function system(v){
  }
 }
 async function render(key=view){
+ if(ending)return;
  const v=++version;view=key;clearInterval(poll);
  $('title').textContent=names[key];$('version').textContent='R'+String(release.revision).padStart(3,'0')+'  /  '+new Date(release.saved).toLocaleDateString();
  for(const b of $('nav').children)b.classList.toggle('active',b.dataset.key===key);
@@ -525,7 +557,7 @@ function editItem(key,index){
   repo.placeholder='https://github.com/owner/repo';
   btn(fields,'Fill from GitHub',async()=>{
    const path=getRepo(repo.value);
-   const res=await fetch('https://api.github.com/repos/'+path,{credentials:'omit'});
+   const res=await fetch('https://api.github.com/repos/'+path,{credentials:'omit',signal});
    if(!res.ok)throw Error('Could not read this public repository. Fill in the details manually.');
    const data=await res.json();
    if(data.private||!data.name)throw Error('Use a public repository.');
@@ -560,4 +592,6 @@ function editItem(key,index){
  }
  el('p',fields,'New uploads are private until published. Hiding an item withdraws its upload unless another live item uses it. Bundled assets remain public.')
 }
-})();
+return dispose
+}
+if(document.getElementById('station'))mountCore(document);

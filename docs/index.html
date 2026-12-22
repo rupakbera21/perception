@@ -8,10 +8,10 @@
 <meta name="description" content="Rupak Bera’s interactive design portfolio. Explore a collection of web apps, data tools and experiments in a journey through space.">
 <link rel="preload" href="fonts/space-grotesk.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
-<script src="cloud.js?v=2"></script><script src="catalog.js?v=2"></script>
+<script src="cloud.js?v=2"></script><script src="catalog.js?v=3"></script>
 <title>PERCEPTION — Rupak Bera</title>
-<link rel="stylesheet" href="pixels.css?v=1">
-<script defer blocking="render" src="pixels.js?v=1"></script>
+<link rel="stylesheet" href="pixels.css?v=2">
+<script defer src="pixels.js?v=2"></script>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
 <meta name="theme-color" content="#000000">
@@ -64,6 +64,7 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
 <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
  <defs>
   <clipPath id="outgoing"><path id="oldPixels"/></clipPath>
+  <clipPath id="edge"><path id="edgePixels" clip-rule="evenodd"/></clipPath>
   <clipPath id="incoming"><path id="newPixels"/></clipPath>
   <filter id="fluidLens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB" primitiveUnits="userSpaceOnUse">
   <feFlood flood-color="#808080" result="still"/>
@@ -156,6 +157,35 @@ nav{gap:5vw;left:5%;right:5%}button{font-size:13px;gap:6px}#count{position:absol
  </svg>
 </button>
 </main>
-<script src="fluid.js?v=25"></script><script src="flight.js?v=21"></script><script src="water.js?v=21"></script><script src="watcher.js?v=27"></script><script src="sound.js?v=25"></script><script src="chrome.js?v=26"></script><script src="icosahedron.js?v=26"></script><script src="actor.js?v=24"></script><script src="score.js?v=30"></script><script src="directory.js?v=26"></script><script src="archive.js?v=31"></script><script src="lettering.js?v=29"></script><script src="gate.js?v=23"></script><script src="cosmos.js?v=28"></script><script src="voyage.js?v=26"></script><script src="scene.js?v=31"></script>
+<dialog id="owner" aria-label="Perception Core">
+ <div id="pixelEdge" aria-hidden="true"></div>
+</dialog>
+<template id="ownerUI">
+<canvas id="cosmic" aria-hidden="true"></canvas>
+<header>
+<svg viewBox="0 0 324 100" width="52" aria-label="RB"><defs><linearGradient id="foil" x2=".24" y2="1"><stop stop-color="#fffbfd"/><stop offset=".42" stop-color="#858999"/><stop offset=".58" stop-color="#fff"/><stop offset=".94" stop-color="#afb7c3"/><stop offset="1" stop-color="#f54a62"/></linearGradient></defs><path fill="url(#foil)" d="M0 0H142V50H48L142 100H0ZM199 0H324L263 50L324 100H199Z"/></svg>
+<strong>PERCEPTION <i>/</i> CORE</strong><a href="./">Exit ↗</a></header>
+<main id="lock">
+<form id="auth">
+<small><i>✦</i> &nbsp;Private access</small><h1>Mission control</h1>
+<label>Owner email<input type="email" autocomplete="username" id="email" required></label>
+<label hidden id="secretLabel"><span>Access key</span><input type="password" id="secret" autocomplete="current-password"></label>
+<p id="help">Use the email linked to this portfolio.</p>
+<button class="primary" id="submit">Send sign-in email ↗</button>
+<button type="button" id="change">Use an access key</button>
+<p id="issue" role="alert"></p>
+</form>
+</main>
+<div id="station" hidden>
+<nav id="nav"></nav>
+<main id="desk"><div class="toolbar"><div><small id="version"></small><h1 id="title"></h1></div><div class="actions" id="actions"></div></div>
+<div id="panel"></div></main>
+</div>
+<dialog id="drawer"><form id="edit"><div class="toolbar"><h2 id="heading"></h2><button type="button" id="cancel" aria-label="Cancel">×</button></div>
+<div id="fields"></div><p id="warning" role="alert"></p><button class="primary" id="save">Save & publish ↗</button></form></dialog>
+<output id="status" role="status" hidden></output>
+</template>
+<script defer src="owner.js?v=1"></script>
+<script src="fluid.js?v=25"></script><script src="flight.js?v=21"></script><script src="water.js?v=21"></script><script src="watcher.js?v=27"></script><script src="sound.js?v=26"></script><script src="chrome.js?v=26"></script><script src="icosahedron.js?v=26"></script><script src="actor.js?v=24"></script><script src="score.js?v=30"></script><script src="directory.js?v=26"></script><script src="archive.js?v=32"></script><script src="lettering.js?v=29"></script><script src="gate.js?v=23"></script><script src="cosmos.js?v=28"></script><script src="voyage.js?v=27"></script><script src="scene.js?v=32"></script>
 </body>
 </html>

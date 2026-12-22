@@ -101,3 +101,9 @@ test('MFA requires challenge and a complete upgraded session',async()=>{
  assert.equal(ctx.session.access_token,'short');
  assert.doesNotMatch(src,/localStorage|sessionStorage|document.cookie/)
 });
+test('the isolated owner form matches standalone Core and retains no browser storage',()=>{
+ const standalone=read('docs/core.html');
+ const template=read('docs/index.html').split('<template id="ownerUI">')[1].split('</template>')[0];
+ assert.equal(template.trim(),standalone.slice(standalone.indexOf('<canvas id="cosmic"'),standalone.indexOf('</body>')).trim());
+ assert.doesNotMatch(read('docs/owner.js')+read('docs/core.js'),/sessionStorage|localStorage|indexedDB|document\.cookie/);
+});
